@@ -25,6 +25,8 @@ cp build/shots/readme/*.png docs/screens/
 GitHub does not check pull requests. So run all of the above before you open one, and say in it what passed. GitHub runs them only on
 `main`, or when someone starts **check** by hand under **Actions**.
 
+Start each change on a new branch from the newest `main`, and delete it once it is merged. [Branches and releases](RELEASES.md) has that, and how a version is tagged.
+
 ## Against the station's own program
 
 The simulated station answers as the contract says. So that the two cannot drift apart, `StationContract` runs against both. Build the station's
