@@ -16,8 +16,8 @@ android {
         minSdk = 31
         // Android 17 asks apps for 37 for a permission to reach the local network, which Tailscale may fall under. See docs/ANDROID.md.
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.5.0-beta.1"
+        versionCode = 7
+        versionName = "0.6.0-beta.1"
     }
     signingConfigs {
         if (signs) create("owner") {

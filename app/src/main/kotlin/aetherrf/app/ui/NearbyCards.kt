@@ -45,7 +45,7 @@ fun SwitchedOff() = Note("Switched off, under Phone", Ink.soft)
 
 /** Says why the phone could not look, and offers what helps. */
 @Composable
-fun CouldNot(why: WhyNot, offer: Boolean = true) {
+fun CouldNot(why: WhyNot, offer: Boolean = true, words: String = why.words) {
     val context = LocalContext.current
     val wants = when (why) {
         WhyNot.NOT_ALLOWED -> "Allow the exact location" to arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
@@ -54,7 +54,7 @@ fun CouldNot(why: WhyNot, offer: Boolean = true) {
     }
     var refused by rememberSaveable(why) { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(RequestMultiplePermissions()) { refused = wants != null && it[wants.second[0]] != true }
-    Note(why.words, Ink.soft)
+    Note(words, Ink.soft)
     if (!offer) return
     val settings = when (why) {
         WhyNot.LOCATION_OFF -> "Turn location on" to Settings.ACTION_LOCATION_SOURCE_SETTINGS

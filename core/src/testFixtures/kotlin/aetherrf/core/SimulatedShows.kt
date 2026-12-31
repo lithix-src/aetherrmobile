@@ -11,7 +11,15 @@ class SimulatedShows(
     /** The phone's own findings: latitude, longitude, and whether there was a network. */
     val places: List<Triple<Double, Double, Boolean>> = emptyList(),
     val sourceId: String = "phone-made-up",
+    /** What the station says about its own place. An older one has no such call. */
+    val station: StationPlace = StationPlace.NotSaid,
 ) {
+    fun stationPlace(now: Instant): String? = when (station) {
+        StationPlace.NotSaid -> null
+        StationPlace.Unknown -> """{"known":false}"""
+        is StationPlace.At -> """{"known":true,"place":{"latitude":${station.latitude},"longitude":${station.longitude},"accuracy_m":${station.accuracyM},"source":"map","set_at":"$now"}}"""
+    }
+
     /** round is what POST /v1/refresh started, as JSON. */
     fun refresh(now: Instant, round: String?): String {
         val at = now.minusSeconds(240)
