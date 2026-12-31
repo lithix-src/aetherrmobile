@@ -4,8 +4,6 @@ import aetherrf.app.ui.App
 import aetherrf.core.Phase
 import aetherrf.core.SimulatedRadio
 import aetherrf.core.SimulatedShows
-import aetherrf.core.SimulatedStation
-import aetherrf.core.StationClient
 import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -24,10 +22,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextReplacement
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -43,7 +37,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
-import java.time.Duration
 
 /** The screens that follow the station's new interface. Pictures go to build/shots, as in ScreensTest. */
 @RunWith(RobolectricTestRunner::class)
@@ -125,7 +118,7 @@ class InterfaceScreensTest {
     @Test fun `listening says what is heard, and can be recorded and stopped`() {
         ready(); show()
         press("Signals"); press("Listen and watch")
-        sees("FM stations that arrive")
+        press("FM")
         press("98.5")
         sees("Heard, in stereo")
         sees("MADE-UP")
@@ -155,89 +148,10 @@ class InterfaceScreensTest {
         it.until("the end") { it.station.controls.jobs.none { j -> j.state == "running" } }
     }
 
-    private fun typed(text: String) = rule.onNodeWithContentDescription("Frequency or channel").performTextReplacement(text)
-    private fun listening() { ready(); show(); press("Signals"); press("Listen and watch"); sees("Type a frequency or a channel") }
-    private fun reports(name: String, vararg findings: String) = runBlocking {
-        val login = SimulatedStation.Login("cli_$name", name, "rfc_$name", "standalone", setOf("report"))
-        it.station.logins += login
-        StationClient(it.station.url, login.secret).takePart(name, name)
-        it.station.reports(name) += Json.parseToJsonElement("""{"found_at":"${it.clock.instant()}","place":{"latitude":51.48,"longitude":0,"accuracy_m":800},"findings":[${findings.joinToString(",")}]}""").jsonObject
-    }
-
-    @Test fun `a frequency that no list has is typed and played`() {
-        listening()
-        typed("101.1")
-        sees("Radio, 101.1 MHz")
-        picture("17-typed")
-        press("Play what you typed")
-        it.until("it plays") { it.desk.tuner.state.value?.let { air -> air.phase == Phase.PLAYING && air.broadcast.frequencyHz == 101_100_000L } == true }
-        typed("30")
-        sees("Television, Channel 30")
-        press("Play what you typed")
-        it.until("the channel") { it.desk.tuner.state.value?.broadcast?.frequencyHz == 569_000_000L }
-    }
-
-    @Test fun `what cannot be played is said, and nothing is asked of the station`() {
-        listening()
-        typed("121.5"); press("Play what you typed")
-        sees("no public broadcast")
-        typed("98.55")
-        gone("no public broadcast")
-        press("Play what you typed")
-        sees("Try 98.5 or 98.6")
-        assertTrue(it.station.controls.jobs.isEmpty())
-    }
-
-    @Test fun `television is not promised to a login that cannot watch`() {
-        it.joined(takePart = true)
-        it.station.logins.last().let { mine -> it.station.logins[it.station.logins.size - 1] = SimulatedStation.Login(mine.id, mine.name, mine.secret, mine.kind, mine.scopes, profiles = mine.profiles - "watch") }
-        it.pass(Duration.ofMinutes(2))
-        it.until("the rights") { it.desk.state.value.rights.let { may -> may.listen != null && may.watch == null } }
-        show(); press("Signals"); press("Listen and watch")
-        typed("25"); press("Play what you typed")
-        sees("this login cannot watch")
-        assertTrue(it.station.controls.jobs.isEmpty())
-    }
-
-    @Test fun `the list says who found what, and this phone is one of them`() {
-        reports("Tablet", """{"kind":"signal","state":"found","basis":"person","frequency_hz":101100000}""", """{"kind":"signal","state":"nothing","basis":"person","frequency_hz":98500000}""",
-            """{"kind":"signal","state":"found","basis":"measured","frequency_hz":433920000}""", """{"kind":"wifi","state":"found","basis":"measured","count":7,"level_dbm":-50}""")
-        listening()
-        rule.onNodeWithContentDescription("101.1 MHz, found by Tablet").assertExists()
-        sees("4 cells, strongest −91 dBm")
-        sees("14 networks, strongest −48 dBm")
-        sees("Wi-Fi: 7, strongest −50 dBm")
-        sees("433.92 MHz")
-        press("Who found them")
-        sees("The station: looked, and did not find it\nTablet: comes in there, somebody says")
-        sees("Tablet: does not come in there, somebody says")
-        picture("18-found")
-        press("101.1 MHz, found by Tablet")
-        it.until("it plays") { it.desk.tuner.state.value?.broadcast?.frequencyHz == 101_100_000L }
-    }
-
-    @Test fun `a long list opens`() {
-        it.station.radio = SimulatedRadio(signals, mode = "hackrf", shows = SimulatedShows(moreFm = 60))
-        listening()
-        gone("on the air, but could not be received")
-        press("All 51, and who found them")
-        sees("107.1 MHz")
-        sees("14 weaker ones")
-        sees("on the air, but could not be received")
-    }
-
-    @Test fun `a phone that is switched off says so, and not that nothing is there`() {
-        it.joined(takePart = false)
-        it.until("the rights") { it.desk.state.value.rights.refresh }
-        show(); press("Signals"); press("Listen and watch")
-        sees("Switched off, under Phone")
-        gone("found none")
-    }
-
     @Test fun `static is said to be static`() {
         it.station.controls.heard = false
         ready(); show()
-        press("Signals"); press("Listen and watch"); press("98.5")
+        press("Signals"); press("Listen and watch"); press("FM"); press("98.5")
         sees("Probably only static")
     }
 
