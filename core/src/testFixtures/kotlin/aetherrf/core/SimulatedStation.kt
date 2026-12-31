@@ -90,6 +90,7 @@ class SimulatedStation(private val now: () -> Instant = Instant::now) : AutoClos
             line == "GET /v1/admin/clients" -> { ownerOnly(who); 200 to buildJsonObject { put("clients", JsonArray(logins.map(::client))) } }
             path.startsWith("/v1/admin/clients/") && path.endsWith("/revoke") -> 200 to revoke(who, path.split("/")[4])
             path.startsWith("/v1/mesh/sources/") -> { needs(who, "report"); mesh(x.requestMethod, who, path, body) }
+            path == "/v1/refresh" -> { needs(who, "observe"); 200 to json(radio.shows?.refresh(now(), null) ?: throw Problem(404, "not_found")) }
             x.requestMethod == "GET" -> { needs(who, "observe"); 200 to json(radio.answer(path, now()) ?: throw Problem(404, "not_found")) }
             else -> throw Problem(404, "not_found")
         }

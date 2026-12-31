@@ -47,4 +47,40 @@ class StationReaderTest {
         read(SimulatedRadio())
         assertTrue(station.requests.all { it.startsWith("GET ") }, "${station.requests}")
     }
+
+    @Test fun `after a check of everything it still shows one band, with what the newer look found there`() {
+        val look = assertNotNull(read(SimulatedRadio(everything = true)).look)
+        assertEquals("FM radio", look.band)
+        assertEquals(3, look.signals)
+        assertEquals(listOf(38.5, 33.5, 32.0), look.strongest.map { it.aboveNoiseDb })
+        assertEquals(170, look.curve.size)
+    }
+
+    @Test fun `every signal comes with its kind and the time it was measured`() {
+        val view = read(SimulatedRadio())
+        assertEquals(listOf("fm_broadcast"), view.signals.map { it.type }.distinct())
+        assertEquals(5, java.time.Duration.between(view.signals.first().at, view.now).toMinutes())
+        assertTrue(view.signals.zipWithNext().all { (a, b) -> a.aboveNoiseDb >= b.aboveNoiseDb })
+    }
+
+    @Test fun `nobody looked and none was there stay apart in what arrives here`() {
+        val here = assertNotNull(read(SimulatedRadio()).here).kinds.associateBy { it.kind }
+        assertEquals(14, here.getValue("aircraft").count)
+        assertNull(here.getValue("weather_radio").count)
+        assertEquals(listOf("new", "busier"), read(SimulatedRadio()).here!!.news.map { it.state })
+    }
+
+    @Test fun `it reads how things are, the channels and who was heard`() {
+        val view = read(SimulatedRadio())
+        assertEquals(listOf("unknown", "good", "attention"), view.situation.map { it.state })
+        assertEquals(listOf(3, 4, 0), view.channels.map { it.channels.size })
+        assertEquals(listOf(14, null), view.heard.map { it.count })
+    }
+
+    @Test fun `an older station without these still shows its signals`() {
+        val view = read(SimulatedRadio(shows = null))
+        assertNull(view.here)
+        assertTrue(view.situation.isEmpty() && view.channels.isEmpty())
+        assertEquals(3, view.signals.size)
+    }
 }
