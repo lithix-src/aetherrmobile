@@ -12,8 +12,10 @@ data class Offers(
     val look: LookAgain = LookAgain.OFF, val show: Boolean = false, val ask: Boolean = false,
     /** Keeps a connection open while the app is out of sight, so that nothing has to wait for the next check. */
     val atOnce: Boolean = false,
+    /** Root may look for the phone, and gets its exact place then, and once before the battery is empty. */
+    val find: Boolean = false,
 ) {
-    val any get() = look != LookAgain.OFF || show || ask
+    val any get() = look != LookAgain.OFF || show || ask || find
 }
 
 /** What the station asks this phone to leave out. It stands beside what the person chose, and never replaces it: of both, the smaller one counts. */
@@ -49,7 +51,7 @@ internal suspend fun StationClient.say(what: DeviceSaid): DeviceAnswer = json.de
 
 internal fun Offers.said(): List<OfferSaid>? = listOfNotNull(
     when (look) { LookAgain.OFF -> null; LookAgain.TAP -> OfferSaid("look", "tap"); LookAgain.ITSELF -> OfferSaid("look", "itself") },
-    OfferSaid("show", "tap").takeIf { show }, OfferSaid("ask", "tap").takeIf { ask },
+    OfferSaid("show", "tap").takeIf { show }, OfferSaid("ask", "tap").takeIf { ask }, OfferSaid("find", "itself").takeIf { find },
 ).ifEmpty { null }
 
 /** What the phone can find now. One that it does not have is left out, and one that Android does not allow just now is not off. */

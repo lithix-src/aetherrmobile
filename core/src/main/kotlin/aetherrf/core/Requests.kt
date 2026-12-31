@@ -24,13 +24,15 @@ data class Wish(
 enum class Press { YES, NO, UNSURE }
 
 @Serializable
-private data class ARequest(val request_id: String, val kind: String, val tap: Boolean = true, val `for`: String = "owner", val until: String, val look: ALook? = null, val show: AShow? = null, val ask: AQuestion? = null) {
+private data class ARequest(val request_id: String, val kind: String, val tap: Boolean = true, val `for`: String = "owner", val until: String, val look: ALook? = null, val show: AShow? = null, val ask: AQuestion? = null, val find: AFind? = null) {
+    @Serializable data class AFind(val every_seconds: Long, val ring: Int? = null)
     @Serializable data class ALook(val senses: List<String>, val newer_than: String)
     @Serializable data class AShow(val screen: String, val frequency_hz: Long? = null)
     @Serializable data class AQuestion(val question: String, val frequency_hz: Long)
 }
 @Serializable private data class AList(val requests: List<ARequest>)
-@Serializable private data class Reply(val state: String, val looked_at: String? = null, val answer: String? = null, val reason: String? = null)
+/** Not a data class, because found has an exact place, which no words may have. */
+@Serializable private class Reply(val state: String, val looked_at: String? = null, val answer: String? = null, val reason: String? = null, val found: FixSaid? = null, val rang: Int? = null)
 @Serializable private data class Replied(val open: Boolean, val request: ARequest? = null)
 
 /**
@@ -46,6 +48,8 @@ class Requests(
     private val opens: () -> Set<Screen>,
     /** Whether a card could be told of while the app is out of sight. */
     private val maySay: () -> Boolean,
+    /** null if this phone cannot be found at all. */
+    private val search: Search? = null,
 ) {
     private val mutable = MutableStateFlow<List<Wish>>(emptyList())
     /** What waits for a tap, oldest first. */
@@ -61,10 +65,10 @@ class Requests(
     private var waitsUntil = Instant.MIN
 
     /** Whether the station can ask, and may. */
-    val possible get() = offers().any && part.state.value.run { trusted != null && ended == null }
+    val possible get() = (offers().any || search?.state?.value != null) && part.state.value.run { trusted != null && ended == null }
 
     /** What came and nobody has begun with. */
-    val fresh get() = open.map { it.request_id }.toSet() - taken
+    val fresh get() = (open.map { it.request_id } - taken + open.mapNotNull { one -> one.find?.ring?.let { "${one.request_id} $it" } }).toSet()
 
     /** Asks what the station wants. With waitSeconds the answer comes as soon as there is something new, or at the end. Returns whether the station answered. */
     suspend fun fetch(waitSeconds: Int = 0): Boolean {
@@ -77,6 +81,7 @@ class Requests(
         listOf(taken, over).forEach { it.retainAll(ids) }
         listOf(pressed, said).forEach { it.keys.retainAll(ids) }
         open = all.filter { it.request_id !in over }
+        if (search?.state?.value?.id.let { it != null && it !in ids }) search?.over() // Root ended it.
         show()
         return true
     }
@@ -103,12 +108,17 @@ class Requests(
     /** Nothing is asked any more, because the phone does not take part. */
     fun forget() {
         open = emptyList()
+        search?.over()
         listOf(taken, over).forEach { it.clear() }
         pressed.clear(); said.clear()
         show()
     }
 
     private suspend fun step(one: ARequest, inSight: Boolean) {
+        if (one.kind == "find" && one.find != null && search != null && !one.tap) return search.step(one.request_id, one.find.ring, one.find.every_seconds) { said ->
+            reply(one, Reply(said.state, reason = said.reason, found = said.found, rang = said.rang))
+            open.firstOrNull { it.request_id == one.request_id }?.let { it.find?.ring ?: 0 }
+        }
         cannot(one)?.let { return reply(one, Reply("cannot", reason = it)) }
         if (one.holds()) return
         val press = pressed[one.request_id]
@@ -120,7 +130,7 @@ class Requests(
         if (one.ask != null) return answer(one, one.ask, press!!)
         if (one.look == null) return reply(one, Reply("done"))
         if (one.request_id !in taken) reply(one, Reply("taken"))
-        if (one !in open) return // The station has ended it meanwhile.
+        if (open.none { it.request_id == one.request_id }) return // The station has ended it meanwhile.
         when (val got = part.lookAgain(one.look.senses.toSet(), Instant.parse(one.look.newer_than))) {
             is Again.Done -> reply(one, Reply("done", looked_at = got.at.toString()))
             is Again.Cannot -> reply(one, Reply("cannot", reason = got.reason))
@@ -161,13 +171,16 @@ class Requests(
             if (e.status in listOf(400, 404, 409)) return ends(one)
             throw e
         }
-        if (now.open && what.state == "taken") taken += one.request_id else ends(one)
+        // A search goes on also if the phone could not find its place just then.
+        if (!now.open || what.state != "taken" && one.kind != "find") return ends(one)
+        taken += one.request_id
+        now.request?.let { new -> open = open.map { if (it.request_id == new.request_id) new else it } }
     }
 
-    private fun ends(one: ARequest) { over += one.request_id; open = open - one }
+    private fun ends(one: ARequest) { over += one.request_id; open = open.filter { it.request_id != one.request_id }; if (one.kind == "find") search?.over() }
 
     private fun show() {
-        mutable.value = open.filter { it.request_id in taken && cannot(it) == null && !it.holds() && it.taps() }.map {
+        mutable.value = open.filter { it.kind != "find" && it.request_id in taken && cannot(it) == null && !it.holds() && it.taps() }.map {
             Wish(it.request_id, when (it.kind) { "look" -> Wish.Kind.LOOK; "show" -> Wish.Kind.SHOW; else -> Wish.Kind.ASK }, it.`for` == "agent", Instant.parse(it.until),
                 it.look?.senses.orEmpty(), it.screen(), it.show?.frequency_hz ?: it.ask?.frequency_hz, busy = it.request_id in pressed)
         }

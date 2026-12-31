@@ -19,12 +19,14 @@ abstract class PhoneContract {
     abstract val ownerSecret: String
     private val owner get() = StationClient(url, ownerSecret)
     private val clock: Clock = Clock.systemUTC()
-    private val offers = Offers(look = LookAgain.ITSELF, show = true, ask = true)
+    private val offers = Offers(look = LookAgain.ITSELF, show = true, ask = true, find = true)
 
     private lateinit var id: String
     private lateinit var phone: StationClient
     private lateinit var part: Participation
     private lateinit var requests: Requests
+    private lateinit var search: Search
+    private val finder = MadeUpFinder(clock)
 
     private fun text(name: String, of: String) = Regex(""""$name":\s*"([^"]+)"""").find(of)!!.groupValues[1]
     private suspend fun start() {
@@ -32,7 +34,8 @@ abstract class PhoneContract {
         id = text("id", made)
         phone = StationClient(url, text("secret", made))
         part = Participation(phone, "phone-1", "My phone", MadeUpSenses(clock), clock, version = numbers("0.7.0-beta.1"), offers = offers)
-        requests = Requests(phone, part, clock, { offers }, { setOf(Screen.NOW) }, { true })
+        search = Search(phone, finder, clock, { offers.find }, { part.state.value.trusted == true }, null) {}
+        requests = Requests(phone, part, clock, { offers }, { setOf(Screen.NOW) }, { true }, search)
     }
     private suspend fun turn() { part.round(); requests.fetch(); requests.work(true) }
 
@@ -41,6 +44,44 @@ abstract class PhoneContract {
     protected abstract suspend fun newest(id: String): String
     protected abstract suspend fun trust(id: String)
     protected abstract suspend fun less(id: String, body: String)
+
+    /** Turns root on, and what only root does and sees. */
+    protected abstract suspend fun rootOn()
+    protected abstract suspend fun find(id: String, ring: Boolean)
+    protected abstract suspend fun found(id: String): String
+
+    @Test fun `root finds it and lets it ring, and it ends that itself`() = runBlocking<Unit> {
+        start()
+        turn()
+        trust(id)
+        rootOn()
+        turn()
+        find(id, ring = false)
+        turn()
+        found(id).let { assertTrue("51.4779" in it && "34" in it, it) }
+        find(id, ring = true)
+        turn()
+        assertEquals(1, finder.rings)
+        search.hush()
+        turn()
+        search.stop()
+        turn()
+        newest(id).let { assertTrue("refused" in it, it) }
+        assertTrue("51.4779" !in owner.get("/v1/mesh?hours=1"))
+    }
+
+    @Test fun `it says where it is before its battery is empty`() = runBlocking<Unit> {
+        start()
+        turn()
+        trust(id)
+        rootOn()
+        part.offer(offers.copy(show = false)) // A change is said at once, and the answer tells of the trust.
+        turn()
+        finder.percent = 9
+        search.low()
+        assertTrue(finder.lastSent != null)
+        found(id).let { assertTrue("51.4779" in it && "low_battery" in it, it) }
+    }
 
     @Test fun `it looks again, asks its person, and says what became of it`() = runBlocking<Unit> {
         start()
@@ -91,6 +132,9 @@ class SimulatedPhoneContract : PhoneContract() {
     override suspend fun newest(id: String) = station.phones.asked.values.maxBy { it.id }.let { "${it.state} ${it.reason} ${it.answer}" }
     override suspend fun trust(id: String) { station.phones.trusted = true }
     override suspend fun less(id: String, body: String) { station.phones.less = body }
+    override suspend fun rootOn() { station.phones.root = true }
+    override suspend fun find(id: String, ring: Boolean) { station.phones.search(ring) }
+    override suspend fun found(id: String) = station.phones.run { "$found ${if (lastPlaces.isEmpty()) "" else "low_battery $lastPlaces"}" }
     @AfterTest fun close() = station.close()
 }
 
@@ -103,6 +147,9 @@ class RealPhoneContract : PhoneContract() {
     override suspend fun newest(id: String) = Json.parseToJsonElement(owner.get("/v1/device-logins/$id/requests")).jsonObject.getValue("requests").jsonArray.first().toString()
     override suspend fun trust(id: String) { owner.put("/v1/admin/device-logins/$id/trust", """{"trusted":true}""") }
     override suspend fun less(id: String, body: String) { owner.put("/v1/admin/device-logins/$id/asked", body) }
+    override suspend fun rootOn() { station!!.ownComputer.run { post("/v1/admin/root/recovery-codes", """{"replace":true}"""); post("/v1/admin/root") } }
+    override suspend fun find(id: String, ring: Boolean) { station!!.ownComputer.put("/v1/admin/device-logins/$id/find", """{"ring":$ring}""") }
+    override suspend fun found(id: String) = station!!.ownComputer.get("/v1/admin/device-logins/$id/find")
 
     @BeforeTest fun start() {
         assumeTrue(RealStation.program != null, "AETHERRF_TEST_STATION is not set, so the station's own program was not tried")

@@ -18,14 +18,17 @@ import kotlin.concurrent.withLock
 class SimulatedPhones(private val now: () -> Instant) {
     /** A station on its main can do none of it, one with a list of devices only the first half, and one that asks both. */
     enum class Knows { NOTHING, DEVICES, REQUESTS }
-    class Asked(val id: String, val kind: String, val details: String, val tap: Boolean, val by: String, val madeAt: Instant, val until: Instant) {
+    class Asked(val id: String, val kind: String, val details: String, val tap: Boolean, val by: String, val madeAt: Instant, @Volatile var until: Instant) {
         @Volatile var state = "waiting"
         @Volatile var open = true
         @Volatile var reason: String? = null
         @Volatile var answer: String? = null
         @Volatile var lookedAt: Instant? = null
+        @Volatile var firstAt: Instant? = null
+        @Volatile var ring = 0
+        @Volatile var rang = 0
         val newerThan: Instant = madeAt.minusSeconds(120)
-        fun json() = """{"request_id":"$id","kind":"$kind","tap":$tap,"for":"$by","made_at":"$madeAt","until":"$until","$kind":$details}"""
+        fun json() = """{"request_id":"$id","kind":"$kind","tap":$tap,"for":"$by","made_at":"$madeAt","until":"$until","$kind":${if (kind == "find") """{"every_seconds":60${if (ring > 0) ""","ring":$ring""" else ""}}""" else details}}"""
     }
 
     @Volatile var knows = Knows.NOTHING
@@ -37,6 +40,11 @@ class SimulatedPhones(private val now: () -> Instant) {
     /** Everything that devices said about themselves, oldest first. */
     val said: MutableList<JsonObject> = java.util.concurrent.CopyOnWriteArrayList()
     val asked = ConcurrentHashMap<String, Asked>()
+    /** Each exact place, from a search or from before the battery was empty. */
+    val found: MutableList<JsonObject> = java.util.concurrent.CopyOnWriteArrayList()
+    val lastPlaces: MutableList<JsonObject> = java.util.concurrent.CopyOnWriteArrayList()
+    /** Whether root is on. Without it no phone can be found. */
+    @Volatile var root = true
     /** Every answer to a request, as "id state". */
     val replies: MutableList<String> = java.util.concurrent.CopyOnWriteArrayList()
     /** wait_seconds of each time that a phone came for its requests. */
@@ -56,6 +64,15 @@ class SimulatedPhones(private val now: () -> Instant) {
         Asked(id, kind, what, tap = how != "itself" || !trusted, by, at, at.plusSeconds(3600)).also { asked[id] = it; more.signalAll() }
     }
 
+    /** Root looks for the phone, or lets it ring once more. */
+    fun search(ring: Boolean = false): Asked = lock.withLock {
+        check(root && trusted && "find" in offers()) { "409 invalid_state" }
+        val one = asked.values.firstOrNull { it.kind == "find" && it.open } ?: Asked("req_${asked.size + 1}", "find", "", false, "owner", now(), now().plusSeconds(86_400)).also { asked[it.id] = it }
+        if (ring) one.ring++
+        more.signalAll()
+        one
+    }
+
     private fun open() = asked.values.filter { it.open && now().isBefore(it.until) }.sortedWith(compareBy({ it.madeAt }, { it.id }))
 
     /** null if this station does not know the call. */
@@ -63,6 +80,13 @@ class SimulatedPhones(private val now: () -> Instant) {
         knows == Knows.NOTHING || !path.startsWith("/v1/me/device") -> null
         line == "PUT /v1/me/device" -> { check(body()); 200 to if (knows == Knows.REQUESTS) less.dropLast(1) + ""","name":"$name","trusted":$trusted}""" else less }
         knows != Knows.REQUESTS -> null
+        line == "PUT /v1/me/device/last-place" -> {
+            val at = body()
+            if (!root || !trusted || "find" !in offers()) throw SimulatedControls.Problem(409, "invalid_state")
+            if (fix(at) > 10) throw SimulatedControls.Problem(409, "invalid_state")
+            if (lastPlaces.lastOrNull()?.text("found_at") != at.text("found_at")) lastPlaces += at
+            200 to """{"kept_until":"${now().plusSeconds(86_400)}"}"""
+        }
         line == "GET /v1/me/device/requests" -> {
             val wait = query?.removePrefix("wait_seconds=")?.toInt() ?: 0
             waits += wait
@@ -79,13 +103,23 @@ class SimulatedPhones(private val now: () -> Instant) {
         val done = state == "done"
         fun bad(): Nothing = throw SimulatedControls.Problem(400, "invalid_parameter")
         if (!one.open || !now().isBefore(one.until)) { if (one.state == state) return 200 to """{"open":false}"""; throw SimulatedControls.Problem(409, "invalid_state") }
-        if ((body.keys - setOf("state", "looked_at", "answer", "reason")).isNotEmpty() || state !in setOf("taken", "done", "refused", "cannot")) bad()
+        if ((body.keys - setOf("state", "looked_at", "answer", "reason") - if (one.kind == "find") setOf("found", "rang") else emptySet()).isNotEmpty() || state !in setOf("taken", "done", "refused", "cannot")) bad()
         if ((lookedAt != null) != (one.kind == "look" && done) || lookedAt != null && (lookedAt.isBefore(one.newerThan) || lookedAt.isAfter(now().plusSeconds(120)))) bad()
         if ((body.text("answer") in setOf("yes", "no", "unsure")) != (one.kind == "ask" && done)) bad()
         if ((body.text("reason") in REASONS) != (state == "cannot")) bad()
+        val at = body["found"]?.jsonObject?.also { if (state != "taken") bad(); fix(it) }
+        if (at != null) { found += at; if (one.firstAt == null) { one.firstAt = now(); one.until = now().plusSeconds(1800) } }
+        body.text("rang")?.let { one.rang = it.toInt() }
         replies += "${one.id} $state"
-        one.state = state!!; one.open = state == "taken"; one.reason = body.text("reason"); one.answer = body.text("answer"); one.lookedAt = lookedAt
+        one.state = state!!; one.open = state == "taken" || one.kind == "find" && body.text("reason") in setOf("location_off", "battery_saver", "screen_off", "try_later"); one.reason = body.text("reason"); one.answer = body.text("answer"); one.lookedAt = lookedAt
         return 200 to if (one.open) """{"open":true,"request":${one.json()}}""" else """{"open":false}"""
+    }
+
+    /** Checks an exact place, and returns the battery. */
+    private fun fix(at: JsonObject): Int {
+        val ok = at.keys == setOf("latitude", "longitude", "accuracy_m", "found_at", "battery_percent") && java.time.Duration.between(Instant.parse(at.text("found_at")), now()).abs().toHours() < 24
+        if (!ok) throw SimulatedControls.Problem(400, "invalid_parameter")
+        return at.text("battery_percent")!!.toInt()
     }
 
     private fun check(body: JsonObject) {
