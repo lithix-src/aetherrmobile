@@ -41,7 +41,7 @@ enum class Ended(val words: String) {
     REMOVED("The station removed this phone from its sources. Turn it on to take part again."),
     LOGIN_ENDED("The login of this phone was ended at the station. Join again with a new code."),
     NOT_ALLOWED("The station does not let this login report. Join again with a new code."),
-    FULL("As many sources as fit take part already. Remove one at the station first."),
+    FULL("As many sources as fit take part already, or this login is one already. Remove one at the station first."),
 }
 
 /** How often the phone reports, and how often it looks whether it moved while the app is out of sight. */
@@ -99,6 +99,7 @@ class Participation(
     private var opened = false
     private var said: Said? = null
     private var checkedAt = Instant.MIN
+    private var waitsUntil = Instant.MIN
 
     /** inSight is false while nobody looks at the app. The phone may then lie still for long, so it asks for a fresh place. */
     suspend fun round(inSight: Boolean = true) {
@@ -243,6 +244,7 @@ class Participation(
     private suspend fun gone() = outbox.remove(queue.removeFirst())
 
     private suspend fun send() {
+        if (clock.instant() < waitsUntil) return
         try {
             if (!registered) { station.takePart(sourceId, name); registered = true }
             while (queue.isNotEmpty()) {
@@ -261,6 +263,7 @@ class Participation(
             mutable.update { it.copy(sentAt = clock.instant(), lastSent = next, problem = null) }
         } catch (e: Refused) {
             if (e.status in listOf(401, 403, 404)) throw e
+            if (e.status == 429) waitsUntil = clock.instant().plusSeconds((e.waitSeconds ?: 0).coerceAtMost(LONGEST_WAIT_S))
             if (e.status >= 500 || e.status == 429) return false
             mutable.update { it.copy(problem = "The station refused a report: ${e.detail}") }
         }
@@ -290,6 +293,7 @@ class Participation(
         private val PLACE_LASTS: Duration = Duration.ofMinutes(2)
         private val REMEMBERS: Duration = Duration.ofHours(1)
         private val TAKES_WITHIN: Duration = Duration.ofHours(24)
+        private const val LONGEST_WAIT_S = 900L
         private const val MOST_WAITING = 1_000 // More than a day at the fastest pace.
     }
 }

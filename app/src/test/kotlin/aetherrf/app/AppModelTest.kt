@@ -162,7 +162,7 @@ class AppModelTest {
     @Test fun `disconnecting forgets the login`() {
         it.joined(takePart = true)
         it.model.disconnect()
-        assertNull(it.store.read())
+        it.until("the station ended it") { it.store.read() == null }
         assertTrue(shown.stage is Stage.Scan)
         assertFalse(it.sensing)
         assertEquals("", shown.host)

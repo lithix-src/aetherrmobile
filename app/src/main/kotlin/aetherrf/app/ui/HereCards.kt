@@ -74,7 +74,7 @@ private fun Fresh(one: News, does: DeskShown, ways: Ways) = Line(one.title, one.
     when {
         "watch" in one.actions && hz != null && does.rights.watch != null -> Small("Watch", icon = Icons.television) { ways.play(Broadcast(Medium.WATCH, hz, one.title)) }
         "listen" in one.actions && hz != null && does.rights.listen != null -> Small("Listen", icon = Icons.sound) { ways.play(Broadcast(Medium.LISTEN, hz, one.title)) }
-        "show_map" in one.actions -> Small("Map", icon = Icons.place, label = "Show the map", press = ways.map)
+        "show_map" in one.actions -> ways.map?.let { Small("Map", icon = Icons.place, label = "Show the map", press = it) }
     }
 }
 

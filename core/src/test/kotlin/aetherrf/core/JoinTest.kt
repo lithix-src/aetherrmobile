@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 
 class JoinTest {
     private val station = SimulatedStation()
-    private val joiner = Joiner { base, secret -> StationClient(base, secret, timeoutMs = 400) }
+    private val joiner = Joiner { base, secret, _ -> StationClient(base, secret, timeoutMs = 400) }
     private val kept = mutableListOf<Login>()
     private fun join(secret: String = station.owner.secret) = runBlocking { joiner.join(JoinLink(station.url, secret)) { kept += it } }
     @AfterTest fun close() = station.close()

@@ -12,7 +12,7 @@ concurrency:
 
 env:
   # The station that the tests run against. See docs/DEVELOP.md.
-  STATION: 483a3e4
+  STATION: d701e45
 
 jobs:
   core:

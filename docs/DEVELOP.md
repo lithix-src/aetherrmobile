@@ -20,10 +20,12 @@ GitHub does not check pull requests. So run all of the above before you open one
 ## Against the station's own program
 
 The simulated station answers as the contract says. So that the two cannot drift apart, `StationContract` runs against both. Build the station's
-test program from the commit that `.github/workflows/check.yml` names, and tell the tests where it is. Without it they are skipped, and say so.
+test program from the commit that `.github/workflows/check.yml` names, and tell the tests where it is. Without it they are skipped, and say so. `DeviceContract` does the same for one-time codes, over the encrypted port with the station's own certificate.
+
+The commit is the one that brought one-time codes. A station from before it (`483a3e4`) is still supported, and `--tests '*RealStationContract'` passes against it.
 
 ```sh
-git clone https://github.com/lithix-src/aethrf station && cd station && git checkout 483a3e4
+git clone https://github.com/lithix-src/aethrf station && cd station && git checkout d701e45
 go build -o /tmp/station ./tests/ui/station
 cd ../aetherrmobile/core && AETHERRF_TEST_STATION=/tmp/station ../gradlew test
 ```

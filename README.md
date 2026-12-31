@@ -5,7 +5,7 @@ station's radio when you press a button, and makes the phone one of the station'
 
 | | State |
 | --- | --- |
-| Join your station with the code from `task phone:link`, or its link | **Built.** Tested against the station's own test program, **not yet** with a real phone or Tailscale |
+| Join your station with a code that works once, over Tailscale or the station's own port. **Disconnect** ends the login again | **Built.** Tested against the station's own test program, **not yet** with a real phone or Tailscale |
 | **Now**: what arrives at the station, what is new there, the strongest signals, what this phone senses, and how things are | **Built**, tested in the same way |
 | **Signals**: every signal the station detected, and what it read from messages | **Built**, tested in the same way |
 | **Map**: aircraft and ships that the station heard, and where this phone had a network or none | **Built**, tested in the same way |
@@ -17,9 +17,9 @@ station's radio when you press a button, and makes the phone one of the station'
 | Go on with the screen off, with a notification. Reports wait encrypted on the phone while there is no network | **Built**, tested with a made-up Android, **not yet** on a phone. Nobody measured the battery it takes |
 | Strength over days | Planned |
 
-It needs Android 12 or newer, and a station of `main` from 2026-12-31 or newer. Phones that joined with an older version of the app [join again once](docs/USE.md#join) to refresh, listen, watch and ask.
+It needs Android 12 or newer, and a station of `main` from 2026-12-31 or newer. One-time codes need a station with **Add a device**, and an older one is [joined as before](docs/USE.md#with-a-station-that-has-no-add-a-device). Phones that joined with an older version of the app [join again once](docs/USE.md#join) to refresh, listen, watch and ask.
 
-<img src="docs/screens/now.png" width="190" alt="What is here now"> <img src="docs/screens/signals.png" width="190" alt="Every detected signal"> <img src="docs/screens/map.png" width="190" alt="The map"> <img src="docs/screens/listen.png" width="190" alt="Listening"> <img src="docs/screens/ask.png" width="190" alt="Asking the agent"> <img src="docs/screens/phone.png" width="190" alt="What the phone senses"> <img src="docs/screens/off.png" width="190" alt="Switched off"> <img src="docs/screens/confirm.png" width="190" alt="Joining a station">
+<img src="docs/screens/now.png" width="190" alt="What is here now"> <img src="docs/screens/signals.png" width="190" alt="Every detected signal"> <img src="docs/screens/map.png" width="190" alt="The map"> <img src="docs/screens/listen.png" width="190" alt="Listening"> <img src="docs/screens/ask.png" width="190" alt="Asking the agent"> <img src="docs/screens/phone.png" width="190" alt="What the phone senses"> <img src="docs/screens/off.png" width="190" alt="Switched off"> <img src="docs/screens/confirm.png" width="190" alt="Joining a station"> <img src="docs/screens/report-only.png" width="190" alt="A phone that only reports">
 
 Everything in these pictures is made up: the station, its address, the levels and the places.
 

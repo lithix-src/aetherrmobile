@@ -94,6 +94,8 @@ class SimulatedControls(private val now: () -> Instant) {
     private fun Job.end(state: String, reason: String) { if (this.state in listOf("queued", "running")) { this.state = state; this.reason = reason } }
     /** Ends the running session as the station would by itself. */
     fun endAll(reason: String) = jobs.filter { it.state == "running" }.forEach { it.end("succeeded", reason) }
+    /** The login that these belong to ended. */
+    fun endOf(login: String) = jobs.filter { it.owner == login }.forEach { it.end("cancelled", "client_revoked") }
     private fun asJson(one: Job) = """{"id":"${one.id}","kind":"commissioned","live":true,"profile_id":"${one.profile}","requested_at":"${now()}","state":"${one.state}"${one.reason?.let { ""","reason":"$it"""" } ?: ""}}"""
 
     private fun stream(x: HttpExchange, job: Job) {

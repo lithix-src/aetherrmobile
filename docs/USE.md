@@ -4,18 +4,33 @@ Back to the [README](../README.md).
 
 ## Join
 
-1. Turn Tailscale on, on the phone and on the station's computer. The app takes only the [address of Tailscale](https://github.com/lithix-src/aethrf/blob/main/docs/PHONE.md#tailscale), or another with a certificate that Android knows.
-   The station's direct port has a certificate of its own, and is not supported yet.
-2. On the station's computer, run `task phone:link`. In the app, scan the code. Or copy the link to the phone and press **Paste the link instead**. The app then removes it from the clipboard.
+1. On the station's page, as an owner, open **Map**, **Sources**, **Add a device**. Name the phone and choose what it may do. The page then shows a code.
+2. In the app, scan the code within 15 minutes. Or copy the link to the phone and press **Paste the link instead**. The app then removes it from the clipboard.
 3. Check the address, name the phone, and press **Join**.
-4. Allow the exact location, for cell towers and Wi-Fi, and nearby devices, for Bluetooth. You can say no to each. Then press **Take part**. Or only look.
+4. Allow the exact location, for cell towers and Wi-Fi, and nearby devices, for Bluetooth. You can say no to each. Then press **Take part**. Or do not.
 
-The code is an owner's login, so whoever has it controls the station. The app makes a login for the phone that may read, see places and report
-(`observe`, `locate`, `report`), use the radio and ask (`submit`, `cancel`, `live`, `discuss`), and never change a setting, a schedule or a login. If the station has no
-recipe for listening or television yet, the app adds one, as the station's own page does. It then checks the new login, keeps it encrypted, and ends the owner's. If ending it fails, the app says **Still valid**
-until it worked.
+| Choice at the station | What the app then has |
+| --- | --- |
+| **Report only** | **Now** with what this phone senses, and **Phone**. Nothing of the station |
+| **Report and view** | Also what the station receives, **Signals** and the **Map** |
+| **Report, view and control** | Also **Refresh**, **Listen**, **Watch** and **Ask** |
 
-**Joined with a version before 0.4?** That login only looks and reports. To refresh, listen, watch and ask, press **Disconnect** under **Phone**, end the old login at the station, and join again.
+- **The code works once.** The phone makes a secret of its own, and the station gets only its SHA-256. If the answer gets lost, press **Join** again, also later or after the app was closed. The same phone gets the same login.
+- **“Somebody used this code before this phone”?** If that was not you, revoke this login at the station at once, under Settings, Access & agents. Then make a new code.
+- **Which address?** With [Tailscale](https://github.com/lithix-src/aethrf/blob/main/docs/PHONE.md#tailscale), turn it on, on the phone and on the station's computer. The code for the station's own port works only in the same network, such as your Wi-Fi at home.
+  It names the station's own certificate, and the app takes no other. If the station makes a new one, for example for a new address, join again.
+- **To change what a phone may do**, disconnect it and join again with another code.
+
+### With a station that has no “Add a device”
+
+Its owner's codes still work. Run `task phone:link` on the station's computer, with Tailscale on both, and scan the code. That code is an owner's login, so whoever has it controls the station.
+The app makes a login for the phone that may read, see places and report (`observe`, `locate`, `report`), use the radio and ask (`submit`, `cancel`, `live`, `discuss`), and never change a setting, a schedule or a login. If the
+station has no recipe for listening or television yet, the app adds one, as the station's own page does. It then checks the new login, keeps it encrypted, and ends the owner's. If ending it fails, the app says **Still valid** until it worked.
+
+A newer station prints a one-time code for a browser with that command, which the app refuses. Use **Add a device**, or `task phone:app` for a login that reports and views. What `task phone:app` prints today is the login
+itself and no one-time code, so clear the window after scanning.
+
+**Joined with a version before 0.4?** That login only looks and reports. To refresh, listen, watch and ask, disconnect and join again.
 
 ## The screens
 
@@ -45,6 +60,7 @@ until it worked.
 | Probably only static | The station hears no broadcast on this frequency |
 | Written by a model, no evidence | A model can be wrong. What the station recorded is the evidence |
 | No network | The phone itself has none. That is reported later, with the time and square of then |
+| Not your station | Something else answered at the address, with another certificate. You may be in another network. Nothing was sent to it |
 | The station does not answer | The phone has a network. Nobody knows the reason, so it is not reported as a dead spot |
 | As it was at 14:05. It is not live | The station could not be reached since then |
 | Made up: the station simulates | The station runs in simulation. Nothing it shows was received |
@@ -82,5 +98,6 @@ It also reports sooner, after you moved to another square or the network changed
 - **One sense:** under **Phone**, each of cell towers, Wi-Fi, Bluetooth and the magnetic field has a switch of its own, which stays as you left it. Connection and place go on.
 - **The switch** on top, or **Stop** in the notification, stops the sensors and the reports at once. Reports that still waited are deleted. What was reported stays at the station for up to 7 days.
 - **Delete what this phone reported** removes that at once, and turns the phone off.
-- **Disconnect** makes the phone forget the station. The station's owner ends the login under Settings, Access & agents. The app cannot do that itself.
-- **Lost the phone?** Revoke its login `phone-app-…` at the station.
+- **Disconnect** has the station end the login of this phone and delete what it reported. Then the phone forgets the station. If the station does not answer, you can try again, stay connected, or forget it anyway. Then the login
+  stays valid until its owner ends it under Settings, Access & agents. The same holds for a station from before one-time codes.
+- **Lost the phone?** Revoke its login at the station, under Settings, Access & agents. **Phone** shows its name.

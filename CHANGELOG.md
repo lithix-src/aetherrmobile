@@ -2,6 +2,18 @@
 
 Back to the [README](README.md).
 
+## 0.5.0, not released yet
+
+- Joins with a code that works once, from **Add a device** on the station's page. The phone makes its own secret, and the station gets only its SHA-256.
+- Reaches the station over its own encrypted port too, without Tailscale, and takes only the certificate that the code names.
+- Takes each of the station's three choices, and shows only what the login may do. A login that only reports has **Now** and **Phone**.
+- **Disconnect** ends the phone's login at the station, which deletes what the phone reported. If there is no answer, you decide.
+- Waits as long as the station says when it gets too many reports, and keeps them.
+- Says so when something else answers at the station's address, instead of “no answer”.
+- Phones that joined before go on as they are. The codes of `task phone:link` of an older station still work.
+
+Not tried: a real phone, and a station of someone's home network. The certificate was checked against the station's own test program, on one computer.
+
 ## 0.4.0, not released yet
 
 - The screens of the station's new interface: **Now** with what is here and what is new, **Signals** with every detected signal, and a **Map**.
