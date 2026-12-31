@@ -14,11 +14,15 @@ receives, and makes the phone one of the station's [sources](https://github.com/
 
 It needs Android 12 or newer, and a station that has the mesh, which is on the branch `claude/project-thread-rz55pj` today.
 
+<img src="docs/screens/4-now.png" width="200" alt="The live screen"> <img src="docs/screens/6-phone.png" width="200" alt="What the phone senses"> <img src="docs/screens/7-off.png" width="200" alt="Switched off"> <img src="docs/screens/2-confirm.png" width="200" alt="Joining a station">
+
+Everything in these pictures is made up: the station, its address, the levels and the place.
+
 ## Documents
 
 | For | Read |
 | --- | --- |
-| Putting it on your phone by cable | [Install](docs/INSTALL.md) |
+| Putting it on your phone, with Android Studio, by cable or without | [Install](docs/INSTALL.md) |
 | What the screens say, and what to do when it does not work | [Use](docs/USE.md) |
 | What leaves the phone, and what never does | [Privacy](docs/PRIVACY.md) |
 | Your signing key, which updates need | [Signing](docs/SIGNING.md) |

@@ -65,7 +65,7 @@ fun TakesPart(phone: PhoneState, now: Instant, press: (Boolean) -> Unit) {
     when {
         !phone.on -> SwitchBar("This phone is not taking part", "Nothing is measured or sent", false, Ink.raised, Ink.line2, press)
         AppModel.noNetwork(phone) ->
-            SwitchBar("No network", "$waits here while the app stays open. They are sent when there is a network.", true, Ink.amberGround, Ink.amberLine, press)
+            SwitchBar("No network", "$waits here until there is a network, while the app stays open.", true, Ink.amberGround, Ink.amberLine, press)
         phone.connection is ConnectionLook.Silent ->
             SwitchBar("The station does not answer", "$waits here while the app stays open.", true, Ink.amberGround, Ink.amberLine, press)
         else -> SwitchBar("This phone takes part", if (phone.waiting > 0) waits else sent ?: "Looking for the first time", true, Ink.limeGround, Ink.limeLine, press)

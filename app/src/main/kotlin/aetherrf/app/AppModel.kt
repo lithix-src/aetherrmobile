@@ -168,7 +168,11 @@ class AppModel(
         mutable.update { it.copy(phone = part.state.value) }
         looking = scope.launch {
             launch { part.state.collect { now -> mutable.update { it.copy(phone = now) } } }
-            while (part.state.value.ended == null) { part.round(); delay(pace.lookMs) }
+            while (true) {
+                part.round()
+                if (part.state.value.ended != null) break
+                delay(pace.lookMs)
+            }
             // It ended at the station. The switch goes off, and the reason stays on the screen.
             sensors.stop()
             remember { it.with(takesPart = false) }

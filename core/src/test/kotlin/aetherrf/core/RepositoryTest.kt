@@ -14,7 +14,7 @@ class RepositoryTest {
     private val texts = root.walkTopDown().onEnter { it == root || it.name !in skipped }
         .filter { it.isFile && (it.extension in setOf("kt", "kts", "md", "xml", "yml", "properties")) }.toList()
     private val documents = texts.filter { it.extension == "md" }
-    private fun File.path() = relativeTo(root).path
+    private fun File.path() = relativeTo(root).invariantSeparatorsPath
 
     @Test fun `no file has more than 400 lines`() = assertEquals(emptyList(), texts.filter { it.readLines().size > 400 }.map { it.path() })
 
@@ -41,7 +41,7 @@ class RepositoryTest {
 
     @Test fun `the app writes no log`() {
         val writes = Regex("""\bLog\.|println\(|printStackTrace|Timber|HttpLoggingInterceptor""")
-        assertEquals(emptyList(), texts.filter { it.extension == "kt" && "/main/" in it.path && writes.containsMatchIn(it.readText()) }.map { it.path() })
+        assertEquals(emptyList(), texts.filter { it.extension == "kt" && "/main/" in it.path() && writes.containsMatchIn(it.readText()) }.map { it.path() })
     }
 
     @Test fun `no login, station or place of anyone is in the repository`() {

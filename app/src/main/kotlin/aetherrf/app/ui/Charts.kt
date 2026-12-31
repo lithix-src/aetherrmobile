@@ -24,8 +24,12 @@ import androidx.compose.ui.unit.dp
 import java.time.Duration
 import java.time.Instant
 
-private const val HIGH = -50
-private const val LOW = -130
+/** A scale of tens around the levels, and never of less than 30 dB, so that small changes do not look large. */
+fun scale(known: List<Int>): IntRange {
+    if (known.isEmpty()) return -110..-80
+    val low = Math.floorDiv(known.min() - 5, 10) * 10
+    return low..maxOf(low + 30, -Math.floorDiv(-known.max() - 5, 10) * 10)
+}
 
 /** Draws a line through the points, and leaves a gap where there is none. A point alone between two gaps is a dot. */
 private fun DrawScope.curve(points: List<Offset?>, widthDp: Double) {
@@ -46,19 +50,21 @@ private fun DrawScope.curve(points: List<Offset?>, widthDp: Double) {
 fun LevelChart(history: List<Level>, now: Instant) {
     val known = history.mapNotNull { it.strongestDbm }
     val said = if (known.isEmpty()) "No level of a cell tower yet" else "Strongest cell tower lately, between ${known.min()} and ${known.max()} dBm"
+    val scale = scale(known)
+    val (low, high) = scale.first to scale.last
     val newest = history.lastOrNull()?.at ?: now
     val span = Duration.between(history.firstOrNull()?.at ?: now, newest).toMillis().coerceAtLeast(60_000)
     Column(Modifier.semantics { contentDescription = said }) {
         Row(Modifier.fillMaxWidth().height(84.dp)) {
             Column(Modifier.width(34.dp).height(84.dp).padding(end = 6.dp), Arrangement.SpaceBetween) {
-                for (v in listOf(HIGH, (HIGH + LOW) / 2, LOW)) Words(minus(v), Type.mono(10.5, color = Ink.dim).copy(textAlign = TextAlign.End), Modifier.fillMaxWidth())
+                for (v in listOf(high, (high + low) / 2, low)) Words(minus(v), Type.mono(10.5, color = Ink.dim).copy(textAlign = TextAlign.End), Modifier.fillMaxWidth())
             }
             Canvas(Modifier.weight(1f).height(84.dp).padding(vertical = 7.dp)) {
                 for (i in 0..2) (size.height * i / 2).let { drawLine(Ink.line, Offset(0f, it), Offset(size.width, it), 1.dp.toPx()) }
                 val points = history.map { one ->
                     one.strongestDbm?.let { dbm ->
                         val x = 1f - Duration.between(one.at, newest).toMillis().toFloat() / span
-                        Offset(size.width * x, size.height * ((HIGH - dbm).toFloat() / (HIGH - LOW)).coerceIn(0f, 1f))
+                        Offset(size.width * x, size.height * ((high - dbm).toFloat() / (high - low)).coerceIn(0f, 1f))
                     }
                 }
                 curve(points, 1.8)

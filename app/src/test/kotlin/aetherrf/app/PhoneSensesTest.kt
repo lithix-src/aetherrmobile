@@ -65,7 +65,7 @@ class PhoneSensesTest {
     }
 
     @Test fun `an error is not none`() {
-        radio.setRequestCellInfoUpdateValues(TelephonyManager.CellInfoCallback.ERROR_MODEM_ERROR, RuntimeException("made up"))
+        radio.setRequestCellInfoUpdateErrorValues(TelephonyManager.CellInfoCallback.ERROR_MODEM_ERROR, RuntimeException("made up"))
         assertEquals(CellLook.NotLooked(WhyNot.NO_ANSWER), look())
     }
 

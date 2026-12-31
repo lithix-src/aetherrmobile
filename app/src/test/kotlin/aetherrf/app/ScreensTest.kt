@@ -3,6 +3,7 @@ package aetherrf.app
 import aetherrf.app.ui.App
 import aetherrf.app.ui.Ink
 import aetherrf.app.ui.ScanScreen
+import aetherrf.app.ui.scale
 import aetherrf.core.CellGroup
 import aetherrf.core.CellLook
 import aetherrf.core.Network
@@ -28,6 +29,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -38,7 +41,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.time.Duration
 
-/** The screens, with a made-up station. Each picture in docs/screens was made here. */
+/** The screens, with a made-up station. It writes the pictures to build/shots, and those in docs/screens come from there. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w390dp-h844dp-xhdpi")
 class ScreensTest {
@@ -68,7 +71,7 @@ class ScreensTest {
     @Test fun `someone scans the code, joins and takes part`() {
         rule.setContent {
             val shown by it.model.shown.collectAsState()
-            if (shown.stage is Stage.Scan) ScanScreen((shown.stage as Stage.Scan).problem, it.model::scanned) { m, _ -> Box(m.background(Ink.raised)) }
+            if (shown.stage is Stage.Scan) Box(Modifier.background(Ink.ground)) { ScanScreen((shown.stage as Stage.Scan).problem, it.model::scanned) { m, _ -> Box(m.background(Ink.raised)) } }
             else App(shown, it.model) { it.clock.instant() }
         }
         it.model.inSight(true)
@@ -94,8 +97,7 @@ class ScreensTest {
         for (dbm in listOf(-88, -86, -90, -95, null, null, -99, -97, -93, -91)) {
             it.senses.cells = if (dbm == null) CellLook.NotLooked(WhyNot.TOO_OLD) else CellLook.Found(listOf(CellGroup("5g", 1, -103), CellGroup("4g", 3, dbm)))
             val before = it.senses.looks
-            it.pass(Duration.ofSeconds(10))
-            it.until("a look") { it.senses.looks > before }
+            it.until("a look", { it.pass(Duration.ofSeconds(2)) }) { it.senses.looks > before }
         }
         show()
         sees("Strongest of 4")
@@ -138,6 +140,14 @@ class ScreensTest {
         sees("Off means off")
         rule.onNode(isToggleable()).assertIsOff()
         picture("7-off")
+    }
+
+    @Test fun `the scale of the curve fits the levels`() {
+        assertEquals(-110..-80, scale(emptyList()))
+        for (known in listOf(listOf(-91), listOf(-86, -99), listOf(-60, -125), listOf(-140), listOf(-44))) {
+            val scale = scale(known)
+            assertTrue("$known in $scale", known.all { it in scale } && scale.last - scale.first >= 30)
+        }
     }
 
     @Test fun `could not look is never shown as none`() {

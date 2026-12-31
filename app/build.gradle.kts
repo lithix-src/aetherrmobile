@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application") version "9.5.3"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
 }
 
 // The release is signed only where the key is given, as docs/SIGNING.md explains. The key is never in the repository.
