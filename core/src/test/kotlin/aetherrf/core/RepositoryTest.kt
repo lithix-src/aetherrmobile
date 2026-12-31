@@ -54,4 +54,10 @@ class RepositoryTest {
         }
         assertEquals(emptyList(), root.walkTopDown().onEnter { it.name !in skipped }.filter { it.extension in setOf("jks", "keystore", "p12", "apk") }.map { it.path() }.toList())
     }
+
+    @Test fun `every picture in the README has the size of the same phone`() {
+        val shown = Regex("""src="(docs/screens/[^"]+)"""").findAll(File(root, "README.md").readText()).map { it.groupValues[1] }.toList()
+        assertEquals(File(root, "docs/screens").listFiles()!!.map { "docs/screens/${it.name}" }.sorted(), shown.sorted())
+        assertEquals(emptyMap(), shown.associateWith { javax.imageio.ImageIO.read(File(root, it)).run { "$width x $height" } }.filterValues { it != "780 x 1688" })
+    }
 }

@@ -19,7 +19,11 @@ station's radio when you press a button, and makes the phone one of the station'
 
 It needs Android 12 or newer, and a station of `main` from 2026-12-31 or newer. One-time codes need a station with **Add a device**, and an older one is [joined as before](docs/USE.md#with-a-station-that-has-no-add-a-device). Phones that joined with an older version of the app [join again once](docs/USE.md#join) to refresh, listen, watch and ask.
 
-<img src="docs/screens/now.png" width="190" alt="What is here now"> <img src="docs/screens/signals.png" width="190" alt="Every detected signal"> <img src="docs/screens/map.png" width="190" alt="The map"> <img src="docs/screens/listen.png" width="190" alt="Listening"> <img src="docs/screens/ask.png" width="190" alt="Asking the agent"> <img src="docs/screens/phone.png" width="190" alt="What the phone senses"> <img src="docs/screens/off.png" width="190" alt="Switched off"> <img src="docs/screens/confirm.png" width="190" alt="Joining a station"> <img src="docs/screens/report-only.png" width="190" alt="A phone that only reports">
+| | | |
+| :---: | :---: | :---: |
+| <img src="docs/screens/now.png" width="240" alt="What is here now"><br>Now | <img src="docs/screens/signals.png" width="240" alt="Every detected signal"><br>Signals | <img src="docs/screens/map.png" width="240" alt="The map"><br>Map |
+| <img src="docs/screens/listen.png" width="240" alt="Listening to radio"><br>Listen and watch | <img src="docs/screens/ask.png" width="240" alt="Asking the agent"><br>Ask | <img src="docs/screens/phone.png" width="240" alt="What the phone senses"><br>Phone |
+| <img src="docs/screens/confirm.png" width="240" alt="Joining a station"><br>Joining a station | <img src="docs/screens/report-only.png" width="240" alt="A phone that only reports"><br>A login that only reports | <img src="docs/screens/off.png" width="240" alt="Switched off"><br>Switched off |
 
 Everything in these pictures is made up: the station, its address, the levels and the places.
 
