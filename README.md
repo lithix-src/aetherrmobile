@@ -33,6 +33,8 @@ Open `main` in Android Studio, connect the phone, and press **Run**. [Install](d
 
 ## Documents
 
+Looking for one thing? The [index](docs/INDEX.md) has every section, and every subject with its code and tests.
+
 | For | Read |
 | --- | --- |
 | Putting it on your phone for the first time, updating and removing it | [Install](docs/INSTALL.md) |

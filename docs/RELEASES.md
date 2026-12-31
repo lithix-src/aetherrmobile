@@ -1,6 +1,6 @@
 # Branches and releases
 
-Back to the [README](../README.md). The station works [the same way](https://github.com/lithix-src/aethrf/blob/main/docs/RELEASES.md).
+Back to the [README](../README.md) and the [index](INDEX.md). The station works [the same way](https://github.com/lithix-src/aethrf/blob/main/docs/RELEASES.md).
 
 ## Branches
 
@@ -38,7 +38,7 @@ Android refuses to go back. The first tag is `v0.5.0-beta.1`. The versions befor
 1. On a new branch, set `versionName`, without the `v`, and `versionCode` in `app/build.gradle.kts`. If the three numbers changed, set them in
    `core/build.gradle.kts` and for `aetherrf:core` too.
 2. In the changelog, replace “not released yet” at the top with the date. `RepositoryTest` checks that this version is the one that the app has.
-3. Run [all tests](DEVELOP.md), and open a pull request.
+3. Run [all tests](DEVELOP.md#build-and-test), and open a pull request.
 4. After it is merged, tag that commit of `main`:
 
    ```sh
@@ -61,7 +61,7 @@ git fetch --tags
 git switch --detach v0.5.0-beta.1       # "git tag" lists them. "git switch main" goes back
 ```
 
-Then [install it](INSTALL.md) as usual. Android refuses an older version over a newer one, so uninstall the app first, and join again.
+Then [install it](INSTALL.md) as usual. Android refuses an older version over a newer one, so [uninstall the app first](INSTALL.md#remove-it), and join again.
 
 ## Settings, once
 
@@ -73,3 +73,10 @@ An owner sets these on GitHub. Cloud sessions of Claude cannot change settings, 
 | The same page, **Pull Requests** | **Automatically delete head branches** |
 | The same page, **Releases** | **Enable release immutability**. It covers GitHub releases and their tags from then on |
 | [Settings, Rules, Rulesets](https://github.com/lithix-src/aetherrmobile/settings/rules), a new **tag** ruleset | **Active**, target `v*`, with **Restrict updates**, **Restrict deletions** and **Block force pushes**. It covers tags without a GitHub release too |
+
+## See also
+
+- [Rules](DEVELOP.md#rules): what holds for every change, whatever its branch.
+- [Changelog](../CHANGELOG.md): each version, and what nobody tried in it.
+- [Your signing key](SIGNING.md): what a release is signed with.
+- [One key for every update](INSTALL.md#one-key-for-every-update): why a new version may not install over the old one.

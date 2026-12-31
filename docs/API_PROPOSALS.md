@@ -1,10 +1,10 @@
 # Proposed changes to the station's API
 
-Back to the [README](../README.md). For whoever builds the station. Read at commit `d701e45`. Nothing there was changed, and the app works without all of them.
+Back to the [README](../README.md) and the [index](INDEX.md). For whoever builds the station. Read at commit `d701e45`. Nothing there was changed, and the app works without all of them.
 
 ## 1. A kind for the magnetic field
 
-Today the station answers `400` to it. The app shows the value only on the phone until this exists.
+Today the station answers `400` to it. The app [shows the value](USE.md#what-the-counts-mean) only on the phone until this exists.
 
 ```json
 {"kind": "magnetic", "state": "found", "basis": "measured", "field_ut": 48.2}
@@ -23,8 +23,14 @@ The app says `nothing` for each technology that it saw before and that is gone.
 ## 3. A connection says when a new certificate is coming
 
 The station makes a new certificate of its own when its addresses change, and before the old one ends. A phone that joined with the old fingerprint then
-trusts nothing at that address, which is right, and has to join again. While the old one is still valid, the station could tell a login the fingerprint of the next one.
+trusts nothing at that address, which is right, and has to [join again](USE.md#join). While the old one is still valid, the station could tell a login the fingerprint of the next one.
 
 ## Done since
 
 The station's one-time codes brought what stood here before: a code only for a device, logins without a recipe, and a login that ends itself.
+
+## See also
+
+- [A whole report](PRIVACY.md#a-whole-report): what the app sends today.
+- [Against the station's own program](DEVELOP.md#against-the-stations-own-program): how to try a changed station with the app.
+- At the station: [reports from a program](https://github.com/lithix-src/aethrf/blob/main/docs/MESH.md#from-a-program) and its [contract](https://github.com/lithix-src/aethrf/blob/main/docs/specs/CONTRACT.md).

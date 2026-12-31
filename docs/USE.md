@@ -1,13 +1,15 @@
 # Use the app
 
-Back to the [README](../README.md).
+Back to the [README](../README.md) and the [index](INDEX.md).
+
+New here? [Install](INSTALL.md) it first.
 
 ## Join
 
 1. On the station's page, as an owner, open **Map**, **Sources**, **Add a device**. Name the phone and choose what it may do. The page then shows a code.
 2. In the app, scan the code within 15 minutes. Or copy the link to the phone and press **Paste the link instead**. The app then removes it from the clipboard.
 3. Check the address, name the phone, and press **Join**.
-4. Allow the exact location, for cell towers and Wi-Fi, and nearby devices, for Bluetooth. You can say no to each. Then press **Take part**. Or do not.
+4. Allow the exact location, for cell towers and Wi-Fi, and nearby devices, for Bluetooth. [Android asks for them](ANDROID.md#what-the-phone-may-sense), and you can say no to each. Then press **Take part**. Or do not.
 
 | Choice at the station | What the app then has |
 | --- | --- |
@@ -40,7 +42,7 @@ itself and no one-time code, so clear the window after scanning.
 | **Signals** | Every signal of the last 24 hours that the station lists, strongest first. **Listen and watch** has the broadcasts that arrive |
 | **Map** | Aircraft and ships at the last place they sent, and squares where this phone had a network or none. Looking at it never uses the radio |
 | **Ask** | The station's agent. Only if the station has a [model](https://github.com/lithix-src/aethrf/blob/main/docs/MODELS.md) |
-| **Phone** | What this phone senses and sends, and its login |
+| **Phone** | What this phone senses and [sends](PRIVACY.md), and its login |
 
 - **Listening and watching hold the station's radio.** Its other scans wait. It ends with **Stop**, when you leave the app or lock the phone, and at the station's limit. Only public broadcasts can be played.
 - **Record** keeps sound or video at the station, not on the phone.
@@ -66,6 +68,8 @@ itself and no one-time code, so clear the window after scanning.
 | Made up: the station simulates | The station runs in simulation. Nothing it shows was received |
 | The station has not looked | No scan in the last 24 hours. Not the same as nothing there |
 
+### What the counts mean
+
 A “tower” is a cell: one mast can carry several. The level is the strongest one, in dBm, and −70 is stronger than −110.
 
 **Wi-Fi** counts networks by name, so a home with three senders of one name is one network, and so are two neighbors who use the same name. Each hidden
@@ -73,7 +77,7 @@ network counts by itself. **Bluetooth** counts devices that announce themselves 
 not how many are there, and less how many people. A person can carry several, or none. The phone looks for both once a minute, and sooner in another square.
 
 **Magnetic field** is the strength in all directions together, in microtesla. The Earth alone has about 25 to 65, and steel, a car or a speaker nearby changes it.
-It is only shown. The station gets nothing of it.
+It is only shown. The station gets nothing of it, because it [cannot take it yet](API_PROPOSALS.md#1-a-kind-for-the-magnetic-field).
 
 ## With the screen off
 
@@ -85,10 +89,10 @@ While the phone takes part, it goes on when you lock it or open another app. A n
 | Usual | About every 5 minutes | |
 | Often | About every 2 minutes | Needs the most battery |
 
-It also reports sooner, after you moved to another square or the network changed. Android may be late, above all when the phone lies still for long: then expect 9 minutes or more.
+It also reports sooner, after you moved to another square or the network changed. Android [may be late](ANDROID.md#with-the-screen-off), above all when the phone lies still for long: then expect 9 minutes or more.
 
 - **Bluetooth** is counted only while the screen is on, and **the magnetic field** is read only while you look at the app.
-- **Without a network** reports wait on the phone, encrypted, for up to 24 hours. They have the time and square of then.
+- **Without a network** reports [wait on the phone](PRIVACY.md#what-stays-on-the-phone), encrypted, for up to 24 hours. They have the time and square of then.
 - **After a restart**, after an update, or if Android ended the app, a notification says that it stopped. Tap it to go on. Without the permission for notifications you do not see that.
 - **It stops by itself?** In Android's settings for the app, under **Battery**, choose **Unrestricted**. Some makers have a list of their own of apps that may go on.
 - **Battery:** nobody has measured it yet. Android shows it under **Battery**, by app.
@@ -96,8 +100,16 @@ It also reports sooner, after you moved to another square or the network changed
 ## Turn it off
 
 - **One sense:** under **Phone**, each of cell towers, Wi-Fi, Bluetooth and the magnetic field has a switch of its own, which stays as you left it. Connection and place go on.
-- **The switch** on top, or **Stop** in the notification, stops the sensors and the reports at once. Reports that still waited are deleted. What was reported stays at the station for up to 7 days.
+- **The switch** on top, or **Stop** in the notification, stops the sensors and the reports at once. Reports that still waited are deleted. What was reported [stays at the station](PRIVACY.md#what-the-station-keeps) for up to 7 days.
 - **Delete what this phone reported** removes that at once, and turns the phone off.
 - **Disconnect** has the station end the login of this phone and delete what it reported. Then the phone forgets the station. If the station does not answer, you can try again, stay connected, or forget it anyway. Then the login
   stays valid until its owner ends it under Settings, Access & agents. The same holds for a station from before one-time codes.
 - **Lost the phone?** Revoke its login at the station, under Settings, Access & agents. **Phone** shows its name.
+
+## See also
+
+- [Install](INSTALL.md): updating, another computer, and [removing it](INSTALL.md#remove-it).
+- [What leaves the phone](PRIVACY.md): a whole report, word for word.
+- [What Android allows](ANDROID.md): why the app says “could not look”.
+- [Changelog](../CHANGELOG.md): what is new, and what nobody tried yet.
+- At the station: [its page](https://github.com/lithix-src/aethrf/blob/main/docs/ON_THE_PAGE.md), [its map](https://github.com/lithix-src/aethrf/blob/main/docs/MAP.md), [its agent](https://github.com/lithix-src/aethrf/blob/main/docs/DISCUSS.md) and [talking](https://github.com/lithix-src/aethrf/blob/main/docs/VOICE.md).
