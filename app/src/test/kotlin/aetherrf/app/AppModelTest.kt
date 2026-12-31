@@ -1,7 +1,9 @@
 package aetherrf.app
 
 import aetherrf.core.Ended
+import aetherrf.core.Nearby
 import aetherrf.core.Network
+import aetherrf.core.Sense
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -130,6 +132,31 @@ class AppModelTest {
         it.station.silent = false
         it.pass(Duration.ofSeconds(10))
         it.until("it is back") { shown.reach == Reach.ONLINE }
+    }
+
+    @Test fun `a sense that is switched off stays off, also after a new start`() {
+        it.joined(takePart = true)
+        it.until("a report") { shown.phone.sentAt != null }
+        it.model.switchSense(Sense.WIFI, false)
+        assertEquals(setOf(Sense.WIFI), shown.off)
+        assertNull(shown.phone.nearby[Nearby.WIFI])
+        val looks = it.senses.nearbyLooks[Nearby.WIFI]
+        it.pass(Duration.ofMinutes(6))
+        it.until("another report") { it.source.reports.size >= 2 }
+        assertEquals(looks, it.senses.nearbyLooks[Nearby.WIFI])
+        assertFalse("wifi" in it.source.reports.last().toString())
+        assertEquals(setOf(Sense.WIFI), it.open().shown.value.off)
+        it.model.switchSense(Sense.WIFI, true)
+        it.pass(Duration.ofSeconds(10))
+        it.until("it looks again") { shown.phone.nearby[Nearby.WIFI] != null }
+    }
+
+    @Test fun `a sense can be switched off while the phone does not take part`() {
+        it.joined(takePart = false)
+        it.model.switchSense(Sense.MAGNETIC, false)
+        it.model.takePart(true)
+        it.until("a report") { shown.phone.sentAt != null }
+        assertEquals(0, it.senses.fieldLooks)
     }
 
     @Test fun `disconnecting forgets the login`() {

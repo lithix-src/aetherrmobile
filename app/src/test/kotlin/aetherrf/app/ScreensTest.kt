@@ -6,6 +6,7 @@ import aetherrf.app.ui.ScanScreen
 import aetherrf.app.ui.scale
 import aetherrf.core.CellGroup
 import aetherrf.core.CellLook
+import aetherrf.core.FieldLook
 import aetherrf.core.Nearby
 import aetherrf.core.NearbyLook
 import aetherrf.core.Network
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -99,6 +101,7 @@ class ScreensTest {
         it.joined(takePart = true)
         for (dbm in listOf(-88, -86, -90, -95, null, null, -99, -97, -93, -91)) {
             it.senses.cells = if (dbm == null) CellLook.NotLooked(WhyNot.TOO_OLD) else CellLook.Found(listOf(CellGroup("5g", 1, -103), CellGroup("4g", 3, dbm)))
+            it.senses.field = FieldLook.Measured(48 + listOf(0.3, 1.6, -0.8, 0.4)[-(dbm ?: 0) % 4], reliable = true)
             val before = it.senses.looks
             it.until("a look", { it.pass(Duration.ofSeconds(2)) }) { it.senses.looks > before }
         }
@@ -109,6 +112,8 @@ class ScreensTest {
         sees("14 networks")
         sees("9 devices")
         sees("Strongest −62 dBm")
+        sees("48 µT")
+        sees("Lately 47 to 50 µT")
         sees("To the station over mobile data")
         rule.onNodeWithContentDescription("Strongest cell tower lately", substring = true).assertIsDisplayed()
         picture("4-now")
@@ -142,6 +147,7 @@ class ScreensTest {
         sees("3, −91 dBm")
         sees("14, −48 dBm")
         sees("9, −62 dBm")
+        sees("The station cannot take it yet")
         picture("6-phone")
         press("Now")
         rule.onNode(isToggleable()).performClick()
@@ -177,6 +183,32 @@ class ScreensTest {
         sees("Could not look")
         sees("Allow nearby devices")
         picture("8-could-not-look")
+    }
+
+    @Test @Config(qualifiers = "w390dp-h1420dp-xhdpi")
+    fun `a sense that is switched off says so, and never none`() {
+        it.joined(takePart = true)
+        it.until("a report") { it.model.shown.value.phone.sentAt != null }
+        show()
+        press("Phone")
+        for (name in listOf("Cell towers", "Wi-Fi", "Bluetooth", "Magnetic field")) {
+            val one = rule.onNode(isToggleable() and hasText(name))
+            one.performScrollIfNeeded().assertIsOn().performClick()
+            one.assertIsOff()
+        }
+        press("Now")
+        rule.onAllNodesWithText("Switched off", substring = true).assertCountEquals(4)
+        rule.onNodeWithText("Looked, and found none").assertDoesNotExist()
+        rule.onNodeWithText("Could not look").assertDoesNotExist()
+        picture("9-switched-off")
+    }
+
+    @Test fun `a magnetic field that the phone does not trust says so`() {
+        it.senses.field = FieldLook.Measured(212.0, reliable = false)
+        it.joined(takePart = true)
+        show()
+        sees("212 µT")
+        sees("not sure of this value")
     }
 
     @Test fun `a permission that two senses need is offered once`() {

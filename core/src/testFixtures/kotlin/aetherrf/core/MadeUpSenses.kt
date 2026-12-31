@@ -20,6 +20,8 @@ class MadeUpSenses(private val clock: Clock) : Senses {
     /** 14 networks and 9 devices. None has a name or an address, not even a made-up one. */
     val nearby = java.util.concurrent.ConcurrentHashMap<Nearby, NearbyLook>(mapOf(Nearby.WIFI to NearbyLook.Found(14, -48), Nearby.BLUETOOTH to NearbyLook.Found(9, -62)))
     val nearbyLooks = java.util.concurrent.ConcurrentHashMap<Nearby, Int>()
+    @Volatile var field: FieldLook = FieldLook.Measured(48.2, reliable = true)
+    @Volatile var fieldLooks = 0
     @Volatile var network: Network = Network.Has(Via.CELLULAR, 24_000)
     @Volatile var latitude = GREENWICH.first
     @Volatile var longitude = GREENWICH.second
@@ -28,6 +30,7 @@ class MadeUpSenses(private val clock: Clock) : Senses {
 
     override suspend fun cells(): CellLook = cells.also { looks++ }
     override suspend fun nearby(kind: Nearby): NearbyLook = nearby.getValue(kind).also { nearbyLooks.merge(kind, 1, Int::plus) }
+    override suspend fun field(): FieldLook = field.also { fieldLooks++ }
     override fun network(): Network = network
     override fun fix(): Fix? = if (located) Fix(latitude, longitude, 12.0, clock.instant()) else null
 
