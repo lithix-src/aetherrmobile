@@ -1,0 +1,217 @@
+package aetherrf.app
+
+import aetherrf.app.ui.App
+import aetherrf.core.Phase
+import aetherrf.core.SimulatedRadio
+import aetherrf.core.SimulatedShows
+import android.graphics.Bitmap
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+/** The screens that follow the station's new interface. Pictures go to build/shots, as in ScreensTest. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w390dp-h1500dp-xhdpi")
+class InterfaceScreensTest {
+    @get:Rule(order = 0) val folder = TemporaryFolder()
+    @get:Rule(order = 1) val rule = createComposeRule()
+    private lateinit var it: Setup
+    private val signals = listOf(94_913_347L to 39.2, 103_691_195L to 32.7, 98_492_877L to 31.2, 92_500_000L to 29.2, 100_700_000L to 23.7)
+
+    @Before fun start() { it = Setup(folder.root); it.station.radio = SimulatedRadio(signals, mode = "hackrf") }
+    @After fun close() = it.close()
+
+    private fun show(model: AppModel = it.model) = rule.setContent {
+        val shown by model.shown.collectAsState()
+        App(shown, model) { it.clock.instant() }
+    }
+
+    private fun ready() { it.joined(takePart = true); it.until("the rights") { it.desk.state.value.rights.refresh }; it.until("a report") { it.model.shown.value.phone.sentAt != null } }
+    private fun sees(text: String) = it.until("“$text” on the screen", rule::waitForIdle) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun gone(text: String) = rule.onNodeWithText(text, substring = true).assertDoesNotExist()
+    private fun press(text: String) { val one = rule.onAllNodes(hasClickAction() and (hasText(text) or hasContentDescription(text))).onFirst(); runCatching { one.performScrollTo() }; one.performClick() }
+
+    private fun picture(name: String) {
+        rule.waitForIdle()
+        val file = File(System.getProperty("shots")!!, "$name.png").apply { parentFile!!.mkdirs() }
+        file.outputStream().use { out -> rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, out) }
+    }
+
+    @Test fun `the first screen says what arrives here, what is new and how things are`() {
+        ready(); show()
+        sees("Channel 25")
+        sees("usually 5 in the same time")
+        sees("Looked 4 min ago, looks by itself every 30 min")
+        sees("Strongest signals")
+        sees("The station was off for 65 minutes")
+        sees("Look here")
+        // Nobody looked for weather radio, which is not none.
+        rule.onNodeWithContentDescription("Weather radio: nobody looked", substring = true).assertExists()
+        rule.onNodeWithContentDescription("Aircraft: 14", substring = true).assertExists()
+        picture("10-now")
+    }
+
+    @Test fun `a refresh shows how far it is, and can be stopped`() {
+        ready(); show()
+        sees("Channel 25")
+        press("Refresh")
+        sees("2 of 9 looks done")
+        picture("11-refresh")
+        press("Stop looking")
+        it.until("it ended") { "DELETE /v1/refresh" in it.station.requests }
+        sees("Refresh")
+    }
+
+    @Test fun `a phone that joined before sees everything and is told how to get the buttons`() {
+        it.joinedBefore()
+        val old = it.open()
+        old.inSight(true)
+        it.until("the rights were read") { old.desk.value!!.state.value.known && old.shown.value.station != null }
+        show(old)
+        sees("Strongest signals")
+        for (text in listOf("Refresh", "Listen", "Watch", "Ask")) rule.onNode(hasClickAction() and hasText(text)).assertDoesNotExist()
+        press("Phone")
+        sees("join again once")
+        old.inSight(false)
+    }
+
+    @Test fun `all signals can be filtered by kind`() {
+        ready(); show()
+        press("All 5 detected signals")
+        sees("Detected signals")
+        sees("Every kind 5")
+        sees("92.5 MHz")
+        sees("14 heard")
+        sees("Nobody listened")
+        picture("12-signals")
+    }
+
+    @Test fun `listening says what is heard, and can be recorded and stopped`() {
+        ready(); show()
+        press("Signals"); press("Listen and watch")
+        sees("FM stations that arrive")
+        press("98.5")
+        sees("Heard, in stereo")
+        sees("MADE-UP")
+        sees("A song, by An artist")
+        sees("the station’s other scans wait")
+        picture("13-listen")
+        press("Record")
+        sees("Recording")
+        press("Now")
+        sees("Stop") // What plays stays in reach on every screen.
+        press("Stop")
+        it.until("it is kept") { it.station.controls.jobs.single().state == "succeeded" }
+        gone("Recording")
+    }
+
+    @Test fun `a television channel shows its programs, and never offers a closed one`() {
+        ready(); show()
+        press("Watch")
+        sees("9.1 MADE-UP")
+        sees("9.2 KIDS")
+        sees("9.3 CLOSED, encrypted")
+        rule.onNode(hasClickAction() and hasText("9.3 CLOSED, encrypted")).assertDoesNotExist()
+        picture("14-watch")
+        press("9.2 KIDS")
+        it.until("the other program") { it.desk.tuner.state.value?.broadcast?.program == 4 }
+        press("Stop")
+        it.until("the end") { it.station.controls.jobs.none { j -> j.state == "running" } }
+    }
+
+    @Test fun `static is said to be static`() {
+        it.station.controls.heard = false
+        ready(); show()
+        press("Signals"); press("Listen and watch"); press("98.5")
+        sees("Probably only static")
+    }
+
+    @Test fun `asking shows the answer, its sources, and that a model wrote it`() {
+        ready(); show()
+        press("Ask")
+        sees("Ask Maxwell")
+        rule.onNodeWithContentDescription("Your question").performTextInput("What is on the air right now?")
+        press("Ask the question")
+        sees("WRITTEN BY A MODEL, NO EVIDENCE")
+        sees("1 Scan")
+        sees("12 km")
+        sees("in none of its sources")
+        picture("15-ask")
+    }
+
+    @Test fun `what the agent offers to play starts with a press`() {
+        ready(); show()
+        press("Ask")
+        press("Play 94.9 MHz")
+        sees("Listen to MADE-UP, 94.9 MHz")
+        assertTrue(it.station.controls.jobs.isEmpty())
+        press("Listen to MADE-UP, 94.9 MHz")
+        it.until("it plays") { it.desk.tuner.state.value?.phase == Phase.PLAYING }
+    }
+
+    @Test fun `without a model it says who can add one`() {
+        it.station.controls.agent = null
+        ready(); show()
+        press("Ask")
+        sees("no model to ask")
+    }
+
+    @Test fun `the map shows who said where, and where this phone had no network`() {
+        it.joined(takePart = false)
+        it.until("the rights") { it.desk.state.value.rights.refresh }
+        it.station.radio = SimulatedRadio(signals, mode = "hackrf", shows = SimulatedShows(sourceId = it.store.read()!!.sourceId, places = listOf(Triple(51.48, 0.0, true), Triple(52.1, 0.3, false))))
+        show()
+        press("Map")
+        sees("1 place")
+        sees("does not say where it is itself")
+        it.until("the map itself") { "world" in it.desk.tiles.value }
+        picture("16-map")
+        press("Heard 2")
+        sees("KLM1023")
+        sees("38,000 ft, descending")
+        press("Key")
+        sees("An aircraft")
+        press("Aircraft and ships")
+        press("Heard 0")
+        sees("switched off above")
+        assertEquals(0, it.station.requests.count { r -> r.startsWith("POST /v1/jobs") || r == "POST /v1/refresh" })
+    }
+
+    @Test fun `a map on which nobody listened says so`() {
+        it.station.radio = SimulatedRadio(signals, shows = SimulatedShows(listened = false))
+        ready(); show()
+        press("Map")
+        press("Heard 0")
+        sees("Nobody listened for aircraft")
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-hdpi")
+    fun `every screen fits a small phone`() {
+        ready(); show()
+        for (tab in listOf("Signals", "Map", "Ask", "Phone", "Now")) { press(tab); picture("small-$tab") }
+    }
+}

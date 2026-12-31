@@ -17,8 +17,11 @@ class ManifestTest {
     @Test fun `the app asks for no more than it uses`() {
         val asked = app.packageManager.getPackageInfo(app.packageName, GET_PERMISSIONS).requestedPermissions!!.filter { it.startsWith("android.permission.") }.toSet()
         assertEquals(setOf("INTERNET", "ACCESS_NETWORK_STATE", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA", "ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE", "BLUETOOTH_SCAN",
-            "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION", "POST_NOTIFICATIONS", "WAKE_LOCK", "RECEIVE_BOOT_COMPLETED").map { "android.permission.$it" }.toSet(), asked)
+            "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION", "POST_NOTIFICATIONS", "WAKE_LOCK", "RECEIVE_BOOT_COMPLETED", "RECORD_AUDIO").map { "android.permission.$it" }.toSet(), asked)
     }
+
+    /** The microphone is for one press at a time. A service that could open it out of sight would need another permission. */
+    @Test fun `the microphone cannot be open out of sight`() = assertTrue("FOREGROUND_SERVICE_MICROPHONE" !in File("src/main/AndroidManifest.xml").readText())
 
     /** The service starts only in sight, so the location is enough “while using the app”. */
     @Test fun `it never asks for the location all the time, or to be spared by the battery saver`() {

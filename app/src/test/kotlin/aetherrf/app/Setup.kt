@@ -3,8 +3,13 @@ package aetherrf.app
 import aetherrf.app.keep.Keeper
 import aetherrf.app.store.Locker
 import aetherrf.app.store.LoginStore
+import aetherrf.app.store.Saved
 import aetherrf.core.HandClock
+import aetherrf.core.Joiner
+import aetherrf.core.Login
+import aetherrf.core.MadeUpPlayer
 import aetherrf.core.MadeUpSenses
+import aetherrf.core.MadeUpVoice
 import aetherrf.core.Outbox
 import aetherrf.core.SimulatedStation
 import aetherrf.core.StationClient
@@ -52,6 +57,8 @@ class Setup(folder: File) : AutoCloseable {
     /** Android as it would keep the app going. Off unless a test says otherwise, so the app pauses out of sight. */
     val keeper = MadeUpKeeper()
     val outbox = Outbox.InMemory()
+    val player = MadeUpPlayer()
+    val ears = MadeUpVoice()
     var placesEvery: Duration? = null
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -60,7 +67,7 @@ class Setup(folder: File) : AutoCloseable {
     val model = open()
 
     fun open() = AppModel(store, SensesSwitch(senses, { sensing = true; placesEvery = it }, { sensing = false }), clock, scope,
-        { _, secret -> StationClient(station.url, secret, timeoutMs = 700) }, keeper = keeper, outbox = outbox)
+        { _, secret -> StationClient(station.url, secret, timeoutMs = 700) }, keeper = keeper, outbox = outbox, media = Media(player, ears))
 
     /** Android ends the app without a word. What is on the disk stays. */
     fun end() { scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.Main); keeper.stop() }
@@ -90,6 +97,15 @@ class Setup(folder: File) : AutoCloseable {
         model.join("My phone")
         until("it joined") { model.shown.value.stage == Stage.Allow }
         model.answered(takePart)
+    }
+
+    val desk get() = model.desk.value!!
+
+    /** A phone that joined with a version of the app that could only look. */
+    fun joinedBefore() {
+        val old = SimulatedStation.Login("cli_old", "phone-app-old", "rfc_old", "standalone", Joiner.SCOPES)
+        station.logins += old
+        store.write(Saved(Login("https://station.example.ts.net", old.secret, old.name), "phone-made-up", "My phone", takesPart = false, asked = true))
     }
 
     val source get() = station.sources.values.single()
