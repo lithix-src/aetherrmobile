@@ -6,6 +6,8 @@ import aetherrf.app.ui.ScanScreen
 import aetherrf.app.ui.scale
 import aetherrf.core.CellGroup
 import aetherrf.core.CellLook
+import aetherrf.core.Nearby
+import aetherrf.core.NearbyLook
 import aetherrf.core.Network
 import aetherrf.core.SimulatedRadio
 import aetherrf.core.WhyNot
@@ -16,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -103,6 +106,9 @@ class ScreensTest {
         sees("Strongest of 4")
         sees("94.9 MHz")
         sees("38.5 dB")
+        sees("14 networks")
+        sees("9 devices")
+        sees("Strongest −62 dBm")
         sees("To the station over mobile data")
         rule.onNodeWithContentDescription("Strongest cell tower lately", substring = true).assertIsDisplayed()
         picture("4-now")
@@ -134,6 +140,8 @@ class ScreensTest {
         press("Phone")
         sees("51.48, 0.00")
         sees("3, −91 dBm")
+        sees("14, −48 dBm")
+        sees("9, −62 dBm")
         picture("6-phone")
         press("Now")
         rule.onNode(isToggleable()).performClick()
@@ -157,6 +165,27 @@ class ScreensTest {
         sees("Could not look")
         sees("Allow the exact location")
         rule.onNodeWithText("Looked, and found none").assertDoesNotExist()
+    }
+
+    @Test @Config(qualifiers = "w390dp-h1420dp-xhdpi")
+    fun `each of Wi-Fi and Bluetooth says for itself that there was none, or why it could not look`() {
+        it.senses.nearby[Nearby.WIFI] = NearbyLook.Nothing
+        it.senses.nearby[Nearby.BLUETOOTH] = NearbyLook.NotLooked(WhyNot.NEARBY_NOT_ALLOWED)
+        it.joined(takePart = true)
+        show()
+        sees("Looked, and found none")
+        sees("Could not look")
+        sees("Allow nearby devices")
+        picture("8-could-not-look")
+    }
+
+    @Test fun `a permission that two senses need is offered once`() {
+        it.senses.cells = CellLook.NotLooked(WhyNot.NOT_ALLOWED)
+        it.senses.nearby[Nearby.WIFI] = NearbyLook.NotLooked(WhyNot.NOT_ALLOWED)
+        it.joined(takePart = true)
+        show()
+        sees("Allow the exact location")
+        rule.onAllNodesWithText("Allow the exact location").assertCountEquals(1)
     }
 
     @Test fun `disconnecting asks once more`() {

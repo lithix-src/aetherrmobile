@@ -11,6 +11,8 @@ This is a whole report, and the tests send this very text:
   "place": {"latitude": 51.48, "longitude": 0.0, "accuracy_m": 812},
   "findings": [
     {"kind": "connection", "state": "found", "basis": "measured", "via": "cellular", "delay_ms": 38, "speed_kbps": 24000},
+    {"kind": "wifi", "state": "found", "basis": "measured", "count": 14, "level_dbm": -48},
+    {"kind": "bluetooth", "state": "found", "basis": "measured", "count": 9, "level_dbm": -62},
     {"kind": "cellular", "state": "found", "basis": "measured", "technology": "4g", "count": 3, "level_dbm": -91},
     {"kind": "cellular", "state": "nothing", "basis": "measured", "technology": "5g"}
   ]
@@ -21,7 +23,8 @@ A phone that could not look says so, and one that had no network says that later
 
 <!-- report -->
 ```json
-{"found_at": "NOW", "findings": [{"kind": "connection", "state": "nothing", "basis": "device"}, {"kind": "cellular", "state": "not_looked", "basis": "device"}]}
+{"found_at": "NOW", "findings": [{"kind": "connection", "state": "nothing", "basis": "device"}, {"kind": "wifi", "state": "nothing", "basis": "measured"},
+  {"kind": "bluetooth", "state": "not_looked", "basis": "device"}, {"kind": "cellular", "state": "not_looked", "basis": "device"}]}
 ```
 
 | | |

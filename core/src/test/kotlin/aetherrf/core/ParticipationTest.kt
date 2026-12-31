@@ -35,7 +35,7 @@ class ParticipationTest {
 
     @Test fun `the first round takes part and reports`() {
         round()
-        assertEquals(listOf("connection:found", "cellular:found", "cellular:found"), kinds(sent.single()))
+        assertEquals(listOf("connection:found", "wifi:found", "bluetooth:found", "cellular:found", "cellular:found"), kinds(sent.single()))
         assertEquals("51.48", sent.single()["place"]!!.jsonObject["latitude"].toString())
         assertEquals(clock.instant(), now.sentAt)
         assertEquals(0, now.waiting)

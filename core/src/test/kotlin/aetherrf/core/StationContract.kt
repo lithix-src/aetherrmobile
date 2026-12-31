@@ -46,6 +46,13 @@ abstract class StationContract {
         assertEquals(404, assertFailsWith<Refused> { phone.report("phone-made-up", report(Finding.notLooked())) }.status)
     }
 
+    @Test fun `a phone reports how many Wi-Fi networks and Bluetooth devices, none, or that it could not look`() = runBlocking<Unit> {
+        val phone = client(joined().login.secret)
+        phone.takePart("phone-made-up", "My phone")
+        for (kind in Nearby.entries) for (look in listOf(NearbyLook.Found(14, -48), NearbyLook.Found(1, null), NearbyLook.Nothing, NearbyLook.NotLooked(WhyNot.REFUSED)))
+            phone.report("phone-made-up", report(Finding.nearby(kind, look), place = Place.of(51.4779, -0.0015, 12.0)))
+    }
+
     @Test fun `a report that is too old is refused`() = runBlocking<Unit> {
         val phone = client(joined().login.secret)
         phone.takePart("phone-made-up", "My phone")
