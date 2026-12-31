@@ -42,6 +42,7 @@ Open `main` in Android Studio, connect the phone, and press **Run**. [Install](d
 | What Android allows, and where it was looked up | [Android](docs/ANDROID.md) |
 | Building, testing and changing it | [Develop](docs/DEVELOP.md) |
 | Changes that the station would need. None was made | [Proposed API changes](docs/API_PROPOSALS.md) |
+| Branches, versions and their tags | [Branches and releases](docs/RELEASES.md) |
 | What changed in each version | [Changelog](CHANGELOG.md) |
 
 License: [AGPL 3.0](LICENSE), as the station. The typefaces have [their own](docs/fonts/inter.LICENSE.txt): the SIL Open Font License, also for
