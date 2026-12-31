@@ -1,13 +1,13 @@
 # Changelog
 
-Back to the [README](README.md).
+Back to the [README](README.md) and the [index](docs/INDEX.md).
 
 ## 0.5.0, not released yet
 
-- Joins with a code that works once, from **Add a device** on the station's page. The phone makes its own secret, and the station gets only its SHA-256.
+- [Joins](docs/USE.md#join) with a code that works once, from **Add a device** on the station's page. The phone makes its own secret, and the station gets only its SHA-256.
 - Reaches the station over its own encrypted port too, without Tailscale, and takes only the certificate that the code names.
 - Takes each of the station's three choices, and shows only what the login may do. A login that only reports has **Now** and **Phone**.
-- **Disconnect** ends the phone's login at the station, which deletes what the phone reported. If there is no answer, you decide.
+- [**Disconnect**](docs/USE.md#turn-it-off) ends the phone's login at the station, which deletes what the phone reported. If there is no answer, you decide.
 - Waits as long as the station says when it gets too many reports, and keeps them.
 - Says so when something else answers at the station's address, instead of “no answer”.
 - Phones that joined before go on as they are. The codes of `task phone:link` of an older station still work.
@@ -18,7 +18,7 @@ Not tried: a real phone, and a station of someone's home network. The certificat
 
 - The screens of the station's new interface: **Now** with what is here and what is new, **Signals** with every detected signal, and a **Map**.
 - **Refresh** has the station look at everything once, and shows how far it is.
-- **Listen and watch**: FM, weather radio and television play on the phone. You can choose a program, pause, and record at the station. It ends when you leave the app.
+- [**Listen and watch**](docs/USE.md#the-screens): FM, weather radio and television play on the phone. You can choose a program, pause, and record at the station. It ends when you leave the app.
 - **Ask** the station's agent, by typing or talking. What it writes is marked as no evidence, and figures that are in none of its sources are marked too.
 - The login of the phone may now also use the radio and ask. **Phones that joined before have to join again once** for that. Everything else goes on without it.
 - The spectrum no longer shows a check of all frequencies as one band.
@@ -28,8 +28,8 @@ Not tried: a real phone. So nobody has yet heard sound, seen television, or used
 
 ## 0.3.0, not released yet
 
-- Goes on with the screen off, or while you use another app, with a notification that says what it counted and has **Stop**. This is on by default, and has a switch under **Phone**.
-- Reports that wait for a network are kept encrypted on the phone for up to 24 hours, also when the app ends. Turning the phone off deletes them.
+- [Goes on with the screen off](docs/USE.md#with-the-screen-off), or while you use another app, with a notification that says what it counted and has **Stop**. This is on by default, and has a switch under **Phone**.
+- [Reports that wait](docs/PRIVACY.md#what-stays-on-the-phone) for a network are kept encrypted on the phone for up to 24 hours, also when the app ends. Turning the phone off deletes them.
 - A choice of how often it reports: about every 15, 5 or 2 minutes.
 - Says in a notification that it stopped after a restart of the phone or an update of the app. One tap goes on.
 - A phone that changes from Wi-Fi to mobile data is no longer reported as one without a network for that moment.
@@ -40,10 +40,10 @@ Not tried: a real phone. So nobody knows yet how much battery it takes, how punc
 
 ## 0.2.0, not released yet
 
-- Counts Wi-Fi networks and Bluetooth devices, shows how strong the strongest is, and reports both. No name and no address is shown, kept or sent.
+- [Counts](docs/USE.md#what-the-counts-mean) Wi-Fi networks and Bluetooth devices, shows how strong the strongest is, and reports both. No name and no address is shown, kept or sent.
 - Says why it could not look: not allowed, turned off, refused by Android, or the screen was off. That is never “none”.
 - Asks for one more permission, “Nearby devices”, only to count Bluetooth devices.
-- Shows the strength of the magnetic field, and its range in the last hour while the app is open. It is not reported, because the station cannot take it yet.
+- Shows the strength of the magnetic field, and its range in the last hour while the app is open. It is not reported, because the station [cannot take it yet](docs/API_PROPOSALS.md#1-a-kind-for-the-magnetic-field).
 - A switch for each sense, under **Phone**. What is off is neither measured nor reported.
 
 Not tried: a real phone, so no real network or device was ever counted, and no real magnetic sensor read.

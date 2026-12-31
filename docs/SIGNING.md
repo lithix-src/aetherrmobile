@@ -1,7 +1,7 @@
 # Your signing key
 
-Back to the [README](../README.md). Android takes an update only if it is signed with the same key as what is installed. The key is yours. It is
-never in this repository, and Claude never sees it. Until you made one, there is only the debug APK.
+Back to the [README](../README.md) and the [index](INDEX.md). Android takes an update only if it is signed with the same key as what is installed. The key is yours. It is
+never in this repository, and Claude never sees it. Until you made one, there is only the [debug APK](INSTALL.md#build-the-package-and-install-it-with-adb).
 
 ## Make the key
 
@@ -38,4 +38,10 @@ gh secret set AETHERRF_KEYSTORE_PASSWORD -R lithix-src/aetherrmobile
 gh secret set AETHERRF_KEY_ALIAS -R lithix-src/aetherrmobile --body aetherrf
 ```
 
-The next run of **check** then also builds `aetherrf.apk`. None of the steps with GitHub was tried.
+The next run of [**check**](../.github/workflows/check.yml) then also builds `aetherrf.apk`. None of the steps with GitHub was tried.
+
+## See also
+
+- [One key for every update](INSTALL.md#one-key-for-every-update): when you need a key at all.
+- [Remove it](INSTALL.md#remove-it): what to do first when the key changes.
+- [Build and test](DEVELOP.md#build-and-test): what to run before you sign something.

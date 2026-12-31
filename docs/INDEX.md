@@ -1,0 +1,129 @@
+# Index
+
+Back to the [README](../README.md). Every document with every section, and every subject with its code and tests. For people and for agents.
+
+- **You have a question:** [start here](#start-here).
+- **You have a subject, or a file, and look for what belongs to it:** [by subject](#by-subject).
+- **You want to see what there is:** [by document](#by-document).
+
+Each document ends with **See also**, which leads to the ones beside it. [How this stays complete](DEVELOP.md#the-documents).
+
+## Start here
+
+| You want to | Read | Then |
+| --- | --- | --- |
+| Get the app on your phone | [Install](INSTALL.md) | [Join](USE.md#join) |
+| Know what a screen or a message means | [What it says](USE.md#what-it-says) | [What Android allows](ANDROID.md) |
+| Repair something | [Installing](INSTALL.md#when-it-does-not-work), [joining](USE.md#join), [in the background](USE.md#with-the-screen-off) | [What it says](USE.md#what-it-says) |
+| Know what the station learns about you | [What leaves the phone](PRIVACY.md) | [Turn it off](USE.md#turn-it-off) |
+| Install a new version over the old one | [One key for every update](INSTALL.md#one-key-for-every-update) | [Your signing key](SIGNING.md) |
+| Know what works, and what nobody tried on a phone | [README](../README.md) | [Changelog](../CHANGELOG.md) |
+| Change the app, as a person or an agent | [Rules](DEVELOP.md#rules) | [By subject](#by-subject), [Build and test](DEVELOP.md#build-and-test) |
+| Change what the station does | [Proposed API changes](API_PROPOSALS.md) | [The station's documents](#the-stations-documents) |
+
+## By subject
+
+| Subject | Read | Code | Tests |
+| --- | --- | --- | --- |
+| Joining, one-time codes, the certificate | [Join](USE.md#join), [the login](PRIVACY.md#what-stays-on-the-phone), [certificates](ANDROID.md#the-network-and-installing) | [`Join`](../core/src/main/kotlin/aetherrf/core/Join.kt), [`OneCertificate`](../core/src/main/kotlin/aetherrf/core/OneCertificate.kt), [`LoginStore`](../app/src/main/kotlin/aetherrf/app/store/LoginStore.kt), [`JoinScreens`](../app/src/main/kotlin/aetherrf/app/ui/JoinScreens.kt), [`Scanner`](../app/src/main/kotlin/aetherrf/app/ui/Scanner.kt) | [`JoinTest`](../core/src/test/kotlin/aetherrf/core/JoinTest.kt), [`DeviceCodeTest`](../core/src/test/kotlin/aetherrf/core/DeviceCodeTest.kt), [`CertificateTest`](../core/src/test/kotlin/aetherrf/core/CertificateTest.kt), [`DeviceModelTest`](../app/src/test/kotlin/aetherrf/app/DeviceModelTest.kt) |
+| What the login may do | [The three choices](USE.md#join) | [`Rights`](../core/src/main/kotlin/aetherrf/core/Rights.kt), [`PhoneScreen`](../app/src/main/kotlin/aetherrf/app/ui/PhoneScreen.kt) | [`DeviceContract`](../core/src/test/kotlin/aetherrf/core/DeviceContract.kt), [`DeviceScreensTest`](../app/src/test/kotlin/aetherrf/app/DeviceScreensTest.kt) |
+| Leaving the station | [Turn it off](USE.md#turn-it-off), [Remove it](INSTALL.md#remove-it), [what the station keeps](PRIVACY.md#what-the-station-keeps) | [`AppModel`](../app/src/main/kotlin/aetherrf/app/AppModel.kt), [`StationClient`](../core/src/main/kotlin/aetherrf/core/StationClient.kt) | [`DeviceModelTest`](../app/src/test/kotlin/aetherrf/app/DeviceModelTest.kt) |
+| Cell towers | [What the counts mean](USE.md#what-the-counts-mean), [limits](ANDROID.md#what-the-phone-may-sense), [a proposal](API_PROPOSALS.md#2-one-answer-about-cell-towers-for-each-square) | [`Cells`](../core/src/main/kotlin/aetherrf/core/Cells.kt), [`PhoneSenses`](../app/src/main/kotlin/aetherrf/app/sense/PhoneSenses.kt) | [`CellsTest`](../core/src/test/kotlin/aetherrf/core/CellsTest.kt), [`PhoneSensesTest`](../app/src/test/kotlin/aetherrf/app/PhoneSensesTest.kt) |
+| Wi-Fi and Bluetooth | [What the counts mean](USE.md#what-the-counts-mean), [limits](ANDROID.md#what-the-phone-may-sense) | [`Nearby`](../core/src/main/kotlin/aetherrf/core/Nearby.kt), [`WifiSense`](../app/src/main/kotlin/aetherrf/app/sense/WifiSense.kt), [`BluetoothSense`](../app/src/main/kotlin/aetherrf/app/sense/BluetoothSense.kt) | [`NearbyTest`](../core/src/test/kotlin/aetherrf/core/NearbyTest.kt), [`NearbySensesTest`](../app/src/test/kotlin/aetherrf/app/NearbySensesTest.kt) |
+| Magnetic field | [What the counts mean](USE.md#what-the-counts-mean), [why it is not sent](API_PROPOSALS.md#1-a-kind-for-the-magnetic-field) | [`Sense`](../core/src/main/kotlin/aetherrf/core/Sense.kt), [`FieldSense`](../app/src/main/kotlin/aetherrf/app/sense/FieldSense.kt) | [`SwitchesTest`](../core/src/test/kotlin/aetherrf/core/SwitchesTest.kt), [`FieldSenseTest`](../app/src/test/kotlin/aetherrf/app/FieldSenseTest.kt) |
+| Place, and how it is rounded | [What the phone measures](PRIVACY.md#what-the-phone-measures) | [`Place`](../core/src/main/kotlin/aetherrf/core/Place.kt), [`PlaceSense`](../app/src/main/kotlin/aetherrf/app/sense/PlaceSense.kt) | [`PlaceTest`](../core/src/test/kotlin/aetherrf/core/PlaceTest.kt) |
+| Network and dead spots | [The network](ANDROID.md#the-network-and-installing), [the map](USE.md#the-screens) | [`NetworkSense`](../app/src/main/kotlin/aetherrf/app/sense/NetworkSense.kt), [`Participation`](../core/src/main/kotlin/aetherrf/core/Participation.kt) | [`ParticipationTest`](../core/src/test/kotlin/aetherrf/core/ParticipationTest.kt), [`PhoneSensesTest`](../app/src/test/kotlin/aetherrf/app/PhoneSensesTest.kt) |
+| Reports: what and when | [A whole report](PRIVACY.md#a-whole-report), [how often](USE.md#with-the-screen-off) | [`Finding`](../core/src/main/kotlin/aetherrf/core/Finding.kt), [`Participation`](../core/src/main/kotlin/aetherrf/core/Participation.kt) | [`ParticipationTest`](../core/src/test/kotlin/aetherrf/core/ParticipationTest.kt), [`TooManyTest`](../core/src/test/kotlin/aetherrf/core/TooManyTest.kt) |
+| Reports that wait | [What stays on the phone](PRIVACY.md#what-stays-on-the-phone) | [`Outbox`](../core/src/main/kotlin/aetherrf/core/Outbox.kt), [`ReportStore`](../app/src/main/kotlin/aetherrf/app/store/ReportStore.kt) | [`BackgroundTest`](../core/src/test/kotlin/aetherrf/core/BackgroundTest.kt), [`ReportStoreTest`](../app/src/test/kotlin/aetherrf/app/ReportStoreTest.kt) |
+| Going on with the screen off | [Use](USE.md#with-the-screen-off), [limits](ANDROID.md#with-the-screen-off) | [`Keeper`](../app/src/main/kotlin/aetherrf/app/keep/Keeper.kt), [`AndroidKeeper`](../app/src/main/kotlin/aetherrf/app/keep/AndroidKeeper.kt), [`KeepService`](../app/src/main/kotlin/aetherrf/app/keep/KeepService.kt), [`Notices`](../app/src/main/kotlin/aetherrf/app/keep/Notices.kt) | [`AndroidKeeperTest`](../app/src/test/kotlin/aetherrf/app/AndroidKeeperTest.kt), [`BackgroundModelTest`](../app/src/test/kotlin/aetherrf/app/BackgroundModelTest.kt) |
+| **Now** and **Signals**, and **Refresh** | [The screens](USE.md#the-screens) | [`Here`](../core/src/main/kotlin/aetherrf/core/Here.kt), [`StationReader`](../core/src/main/kotlin/aetherrf/core/StationReader.kt), [`NowScreen`](../app/src/main/kotlin/aetherrf/app/ui/NowScreen.kt), [`SignalsScreen`](../app/src/main/kotlin/aetherrf/app/ui/SignalsScreen.kt) | [`StationReaderTest`](../core/src/test/kotlin/aetherrf/core/StationReaderTest.kt), [`InterfaceScreensTest`](../app/src/test/kotlin/aetherrf/app/InterfaceScreensTest.kt) |
+| The map | [The screens](USE.md#the-screens), [what is private](PRIVACY.md#what-you-use-at-the-station) | [`MapReader`](../core/src/main/kotlin/aetherrf/core/MapReader.kt), [`Mercator`](../core/src/main/kotlin/aetherrf/core/Mercator.kt), [`MapScreen`](../app/src/main/kotlin/aetherrf/app/ui/MapScreen.kt) | [`MapReaderTest`](../core/src/test/kotlin/aetherrf/core/MapReaderTest.kt) |
+| Listening and television | [The screens](USE.md#the-screens), [limits](ANDROID.md#sound-television-and-the-microphone) | [`Tuner`](../core/src/main/kotlin/aetherrf/core/Tuner.kt), [`Live`](../core/src/main/kotlin/aetherrf/core/Live.kt), [`Fragments`](../core/src/main/kotlin/aetherrf/core/Fragments.kt), [`AndroidPlayer`](../app/src/main/kotlin/aetherrf/app/play/AndroidPlayer.kt), [`ListenScreen`](../app/src/main/kotlin/aetherrf/app/ui/ListenScreen.kt) | [`TunerTest`](../core/src/test/kotlin/aetherrf/core/TunerTest.kt), [`LiveVideoTest`](../app/src/test/kotlin/aetherrf/app/LiveVideoTest.kt) |
+| Asking and talking | [The screens](USE.md#the-screens), [the microphone](PRIVACY.md#what-you-use-at-the-station) | [`Asker`](../core/src/main/kotlin/aetherrf/core/Asker.kt), [`PhoneEars`](../app/src/main/kotlin/aetherrf/app/play/PhoneEars.kt), [`AskScreen`](../app/src/main/kotlin/aetherrf/app/ui/AskScreen.kt) | [`AskerTest`](../core/src/test/kotlin/aetherrf/core/AskerTest.kt) |
+| “Nothing” and “could not look” | [What it says](USE.md#what-it-says), [Rules](DEVELOP.md#rules) | [`Nearby`](../core/src/main/kotlin/aetherrf/core/Nearby.kt), [`InWords`](../app/src/main/kotlin/aetherrf/app/ui/InWords.kt) | [`ScreensTest`](../app/src/test/kotlin/aetherrf/app/ScreensTest.kt) |
+| The simulated station | [Against the station's own program](DEVELOP.md#against-the-stations-own-program) | [`SimulatedStation`](../core/src/testFixtures/kotlin/aetherrf/core/SimulatedStation.kt), [`MeshRules`](../core/src/testFixtures/kotlin/aetherrf/core/MeshRules.kt), [`RealStation`](../core/src/testFixtures/kotlin/aetherrf/core/RealStation.kt) | [`StationContract`](../core/src/test/kotlin/aetherrf/core/StationContract.kt) |
+| The look, and the README's pictures | [The pictures in the README](DEVELOP.md#the-pictures-in-the-readme) | [`Look`](../app/src/main/kotlin/aetherrf/app/ui/Look.kt), [`Parts`](../app/src/main/kotlin/aetherrf/app/ui/Parts.kt) | [`ReadmePicturesTest`](../app/src/test/kotlin/aetherrf/app/ReadmePicturesTest.kt) |
+| The rules of this repository | [Rules](DEVELOP.md#rules), [The documents](DEVELOP.md#the-documents) |  | [`RepositoryTest`](../core/src/test/kotlin/aetherrf/core/RepositoryTest.kt), [`DocumentsTest`](../core/src/test/kotlin/aetherrf/core/DocumentsTest.kt), [`ManifestTest`](../app/src/test/kotlin/aetherrf/app/ManifestTest.kt) |
+
+What all of it comes together in is [`AppModel`](../app/src/main/kotlin/aetherrf/app/AppModel.kt), with [`AppModelTest`](../app/src/test/kotlin/aetherrf/app/AppModelTest.kt). All requests to the station go through [`StationClient`](../core/src/main/kotlin/aetherrf/core/StationClient.kt).
+
+## By document
+
+### [Install](INSTALL.md)
+
+- [What you need](INSTALL.md#what-you-need)
+- [Prepare the phone](INSTALL.md#prepare-the-phone)
+- [Prepare the computer](INSTALL.md#prepare-the-computer)
+- [With Android Studio](INSTALL.md#with-android-studio), also [without a cable](INSTALL.md#without-a-cable)
+- [Build the package, and install it with adb](INSTALL.md#build-the-package-and-install-it-with-adb)
+- [An APK that you were given](INSTALL.md#an-apk-that-you-were-given)
+- [An APK without a computer](INSTALL.md#an-apk-without-a-computer)
+- [Is it the right one?](INSTALL.md#is-it-the-right-one)
+- [One key for every update](INSTALL.md#one-key-for-every-update)
+- [Remove it](INSTALL.md#remove-it)
+- [When it does not work](INSTALL.md#when-it-does-not-work)
+
+### [Use](USE.md)
+
+- [Join](USE.md#join), also [with a station that has no “Add a device”](USE.md#with-a-station-that-has-no-add-a-device)
+- [The screens](USE.md#the-screens)
+- [What it says](USE.md#what-it-says), and [what the counts mean](USE.md#what-the-counts-mean)
+- [With the screen off](USE.md#with-the-screen-off)
+- [Turn it off](USE.md#turn-it-off)
+
+### [Privacy](PRIVACY.md)
+
+- [A whole report](PRIVACY.md#a-whole-report), word for word
+- [What the phone measures](PRIVACY.md#what-the-phone-measures), and what is left of it when it is sent
+- [What stays on the phone](PRIVACY.md#what-stays-on-the-phone): the login, reports that wait, the camera
+- [What you use at the station](PRIVACY.md#what-you-use-at-the-station): the radio, the agent, the microphone, the map
+- [What the station keeps](PRIVACY.md#what-the-station-keeps)
+
+### [Signing](SIGNING.md)
+
+- [Make the key](SIGNING.md#make-the-key)
+- [Sign an APK that you were given](SIGNING.md#sign-an-apk-that-you-were-given)
+- [Let GitHub sign](SIGNING.md#let-github-sign)
+
+### [Android](ANDROID.md)
+
+- [What the phone may sense](ANDROID.md#what-the-phone-may-sense): cell towers, Wi-Fi, Bluetooth, the magnetic field
+- [The network and installing](ANDROID.md#the-network-and-installing): VPN, certificates, developer registration
+- [Sound, television and the microphone](ANDROID.md#sound-television-and-the-microphone)
+- [With the screen off](ANDROID.md#with-the-screen-off)
+
+### [Develop](DEVELOP.md)
+
+- [The folders](DEVELOP.md#the-folders)
+- [Build and test](DEVELOP.md#build-and-test)
+- [The pictures in the README](DEVELOP.md#the-pictures-in-the-readme)
+- [Against the station's own program](DEVELOP.md#against-the-stations-own-program)
+- [The documents](DEVELOP.md#the-documents)
+- [Rules](DEVELOP.md#rules)
+
+### [Proposed API changes](API_PROPOSALS.md)
+
+- [1. A kind for the magnetic field](API_PROPOSALS.md#1-a-kind-for-the-magnetic-field)
+- [2. One answer about cell towers for each square](API_PROPOSALS.md#2-one-answer-about-cell-towers-for-each-square)
+- [3. A connection says when a new certificate is coming](API_PROPOSALS.md#3-a-connection-says-when-a-new-certificate-is-coming)
+- [Done since](API_PROPOSALS.md#done-since)
+
+### Beside these
+
+- [README](../README.md): what the app does, what is built and what was not tried
+- [Changelog](../CHANGELOG.md): what changed in each version
+- [CLAUDE.md](../CLAUDE.md): where an agent begins
+
+## The station's documents
+
+The station is another repository. These are the ones that the app depends on, on its `main`.
+
+| Subject | Read there |
+| --- | --- |
+| Phones and others as sources, and what is done with their data | [MESH.md](https://github.com/lithix-src/aethrf/blob/main/docs/MESH.md) |
+| Reaching it with Tailscale or at home | [PHONE.md](https://github.com/lithix-src/aethrf/blob/main/docs/PHONE.md) |
+| Logins, and codes that work once | [CLIENTS.md](https://github.com/lithix-src/aethrf/blob/main/docs/CLIENTS.md), [the authority matrix](https://github.com/lithix-src/aethrf/blob/main/docs/specs/AUTH_MATRIX.md) |
+| What each answer means | [CONTRACT.md](https://github.com/lithix-src/aethrf/blob/main/docs/specs/CONTRACT.md), [openapi.yaml](https://github.com/lithix-src/aethrf/blob/main/api/openapi.yaml) |
+| Refreshing, channels and television | [REFRESH.md](https://github.com/lithix-src/aethrf/blob/main/docs/REFRESH.md), [CHANNELS.md](https://github.com/lithix-src/aethrf/blob/main/docs/CHANNELS.md), [TELEVISION.md](https://github.com/lithix-src/aethrf/blob/main/docs/TELEVISION.md) |
+| Its agent, its model and its voice | [DISCUSS.md](https://github.com/lithix-src/aethrf/blob/main/docs/DISCUSS.md), [MODELS.md](https://github.com/lithix-src/aethrf/blob/main/docs/MODELS.md), [VOICE.md](https://github.com/lithix-src/aethrf/blob/main/docs/VOICE.md) |
+| Its map | [MAP.md](https://github.com/lithix-src/aethrf/blob/main/docs/MAP.md) |

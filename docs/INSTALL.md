@@ -1,6 +1,6 @@
 # Install
 
-Back to the [README](../README.md). From a new phone to an app that opens, on a Windows PC. macOS and Linux differ only where it says PowerShell.
+Back to the [README](../README.md) and the [index](INDEX.md). From a new phone to an app that opens, on a Windows PC. macOS and Linux differ only where it says PowerShell.
 The app is in no app store, and there is no download on GitHub yet.
 
 **Nobody has installed it on a real phone yet.** The steps come from Android's and Samsung's own pages, looked up on 2026-12-31, and from building the app on Linux.
@@ -173,3 +173,10 @@ Uninstalled it first? Then the login still exists. End it on the station's page,
 | `more than one device/emulator` | Close the emulator, or disconnect the other phone. `& $adb -d install …` takes the one at the cable |
 | The app refuses the code of `task phone:link` | That one is for a browser. Use **Add a device** on the station's page |
 | It opens, but does not join | [Join](USE.md#join) and [what the app says](USE.md#what-it-says) |
+
+## See also
+
+- [Use the app](USE.md): joining, the screens, and turning it off.
+- [Your signing key](SIGNING.md): for APKs from another computer, and releases.
+- [What Android allows](ANDROID.md#the-network-and-installing): what is known about apps from outside of a store.
+- [Develop](DEVELOP.md#build-and-test): the tests, if you want to change the app.

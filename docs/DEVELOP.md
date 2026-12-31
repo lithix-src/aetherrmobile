@@ -1,12 +1,20 @@
 # Develop
 
-Back to the [README](../README.md).
+Back to the [README](../README.md) and the [index](INDEX.md).
+
+## The folders
 
 | Folder | Has | Needs |
 | --- | --- | --- |
-| `core` | The station's API, joining, what is reported and when. No Android | Java 17 or newer |
-| `core/src/testFixtures` | The simulated station and the made-up senses | |
-| `app` | What asks Android, the encrypted login, and the screens | The Android SDK |
+| [`core`](../core) | The station's API, joining, what is reported and when. No Android | Java 17 or newer |
+| [`core/src/testFixtures`](../core/src/testFixtures/kotlin/aetherrf/core) | The simulated station and the made-up senses | |
+| [`app`](../app) | What asks Android, the encrypted login, and the screens | The Android SDK |
+
+Which file does what, with its tests, is in the [index by subject](INDEX.md#by-subject).
+
+## Build and test
+
+What has to be installed: [prepare the computer](INSTALL.md#prepare-the-computer).
 
 ```sh
 cd core && ../gradlew test                    # the core, on any computer
@@ -14,16 +22,18 @@ cd core && ../gradlew test                    # the core, on any computer
 ./gradlew :app:lintDebug :app:assembleDebug   # the APK, in app/build/outputs/apk/debug
 ```
 
-The pictures in the README are all as one phone shows them, 780 x 1688 pixels. `ReadmePicturesTest` makes them, and `RepositoryTest` checks
+GitHub does not check pull requests. So run all three before you open one, and say in it what passed. GitHub runs them only on
+`main`, or when someone starts [**check**](../.github/workflows/check.yml) by hand under **Actions**.
+
+## The pictures in the README
+
+They are all as one phone shows them, 780 x 1688 pixels. `ReadmePicturesTest` makes them, and `RepositoryTest` checks
 that each has this size and is in the README. After a change of a screen, make them again. The map in them comes from a clone of the station:
 
 ```sh
 AETHERRF_MAP=/path/to/aethrf/internal/ui/static/map ./gradlew :app:testDebugUnitTest --tests '*ReadmePicturesTest'
 cp build/shots/readme/*.png docs/screens/
 ```
-
-GitHub does not check pull requests. So run all of the above before you open one, and say in it what passed. GitHub runs them only on
-`main`, or when someone starts **check** by hand under **Actions**.
 
 ## Against the station's own program
 
@@ -38,11 +48,27 @@ go build -o /tmp/station ./tests/ui/station
 cd ../aetherrmobile/core && AETHERRF_TEST_STATION=/tmp/station ../gradlew test
 ```
 
+## The documents
+
+`DocumentsTest` fails if a link leads nowhere, a section is missing from the [index](INDEX.md), or a document does not lead on. So:
+
+- **A new document** begins with the way back to the README and the index, and ends with **See also**: two related documents or more, each with why. It goes into the README and the index.
+- **A new or renamed section** goes into the [index](INDEX.md#by-document) under its document.
+- **A new subject** gets a row in [By subject](INDEX.md#by-subject), with its code and tests. No test notices if that is missing.
+- Say a thing in one place, and link to that section from the others. The links to the station go to its `main`, and no test looks at them.
+
 ## Rules
 
 - Tests before code. Never weaken one to make code pass.
-- Receive only. Counts and levels, never a name or an address. “Nothing” and “could not look” stay apart.
+- Receive only. Counts and levels, never a name or an address: [what leaves the phone](PRIVACY.md). “Nothing” and “could not look” stay apart.
 - No location, station address, login or key in the repository, logs, tests or pictures. Tests use the observatory of Greenwich and `station.example.ts.net`.
-- No file over 400 lines. Every document is linked from the README. `RepositoryTest` checks all of this.
+- No file over 400 lines. Every document is linked from the README. `RepositoryTest` and `DocumentsTest` check all of this.
 - The station is another repository. What it would need goes into [Proposed API changes](API_PROPOSALS.md).
 - Say what was not tried on a real phone.
+
+## See also
+
+- [What Android allows](ANDROID.md): read it before you change a sense or what happens out of sight.
+- [What leaves the phone](PRIVACY.md): its two reports are samples that a test sends.
+- [Signing](SIGNING.md): a release with the owner's key.
+- [Changelog](../CHANGELOG.md): a change that someone can notice is told there.
