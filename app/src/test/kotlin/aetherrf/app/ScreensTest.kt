@@ -46,7 +46,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.time.Duration
 
-/** The screens, with a made-up station. It writes the pictures to build/shots, and those in docs/screens come from there. */
+/** The screens, with a made-up station. It writes the pictures to build/shots, and those in docs/screens come from ReadmePicturesTest. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w390dp-h844dp-xhdpi")
 class ScreensTest {

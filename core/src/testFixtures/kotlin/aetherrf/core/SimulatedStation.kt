@@ -28,6 +28,12 @@ import java.util.concurrent.TimeUnit
  * The tests in StationContract also run against the station's own program, so the two cannot drift apart.
  */
 class SimulatedStation(certificate: HeldCertificate? = null, private val now: () -> Instant = Instant::now) : AutoCloseable {
+    companion object {
+        /** The folder with the map of a real station, for the picture in the README. Without it there is a tiny made-up one. */
+        val map: String? = System.getenv("AETHERRF_MAP")?.takeIf { it.isNotBlank() }
+        private fun mapFile(name: String) = if (map != null) java.io.File(map, name).takeIf { it.isFile }?.readText() else SimulatedStation::class.java.getResource("/map/$name")?.readText()
+    }
+
     /** With a code, nobody has a secret yet: [secret] is empty, and [hash] is what the device set. */
     class Login(val id: String, val name: String, val secret: String, val kind: String, val scopes: Set<String>, @Volatile var active: Boolean = true, val profiles: List<String> = listOf("fm_baseline"),
         val code: String? = null, val codeUntil: Instant? = null) {
@@ -131,7 +137,7 @@ class SimulatedStation(certificate: HeldCertificate? = null, private val now: ()
             path.endsWith("/speech") -> { needs(who, "discuss"); bytes(x, controls.speech()); null }
             listOf("/v1/jobs", "/v1/discussions", "/v1/voice").any(path::startsWith) -> controls.answer(x, path, who, raw)?.let { (status, text) -> status to text.takeIf { it.isNotEmpty() }?.let(::json) }
             line == "GET /v1/mesh" -> { needs(who, "locate"); 200 to json(radio.shows?.mesh(now(), reported()) ?: throw Problem(404, "not_found")) }
-            path.startsWith("/assets/map/") -> 200 to json(javaClass.getResource("/map/${path.substringAfterLast("/")}")?.readText() ?: throw Problem(404, "not_found"))
+            path.startsWith("/assets/map/") -> 200 to json(mapFile(path.substringAfterLast("/")) ?: throw Problem(404, "not_found"))
             x.requestMethod == "GET" -> { needs(who, "observe"); 200 to json(radio.answer(path, now()) ?: throw Problem(404, "not_found")) }
             else -> throw Problem(404, "not_found")
         }

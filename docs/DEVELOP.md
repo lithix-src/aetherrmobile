@@ -14,6 +14,14 @@ cd core && ../gradlew test                    # the core, on any computer
 ./gradlew :app:lintDebug :app:assembleDebug   # the APK, in app/build/outputs/apk/debug
 ```
 
+The pictures in the README are all as one phone shows them, 780 x 1688 pixels. `ReadmePicturesTest` makes them, and `RepositoryTest` checks
+that each has this size and is in the README. After a change of a screen, make them again. The map in them comes from a clone of the station:
+
+```sh
+AETHERRF_MAP=/path/to/aethrf/internal/ui/static/map ./gradlew :app:testDebugUnitTest --tests '*ReadmePicturesTest'
+cp build/shots/readme/*.png docs/screens/
+```
+
 GitHub does not check pull requests. So run all of the above before you open one, and say in it what passed. GitHub runs them only on
 `main`, or when someone starts **check** by hand under **Actions**.
 

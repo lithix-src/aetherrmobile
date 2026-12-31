@@ -35,7 +35,7 @@ android {
     buildFeatures { compose = true }
     testOptions.unitTests {
         isIncludeAndroidResources = true
-        all { it.systemProperty("robolectric.graphicsMode", "NATIVE"); it.systemProperty("robolectric.pixelCopyRenderMode", "hardware"); it.systemProperty("shots", rootProject.layout.buildDirectory.dir("shots").get().asFile.path); it.maxHeapSize = "2g" }
+        all { it.systemProperty("robolectric.graphicsMode", "NATIVE"); it.systemProperty("robolectric.pixelCopyRenderMode", "hardware"); it.systemProperty("shots", rootProject.layout.buildDirectory.dir("shots").get().asFile.path); it.maxHeapSize = "2g"; it.inputs.property("map", System.getenv("AETHERRF_MAP") ?: "") }
     }
     lint { abortOnError = true; warningsAsErrors = false; disable += listOf("OldTargetApi", "GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion") }
 }
