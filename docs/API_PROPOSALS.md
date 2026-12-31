@@ -2,6 +2,14 @@
 
 Back to the [README](../README.md) and the [index](INDEX.md). For whoever builds the station. Read at commit `d701e45`. Nothing there was changed, and the app works without all of them.
 
+## Contents
+
+- [1. A kind for the magnetic field](#1-a-kind-for-the-magnetic-field)
+- [2. One answer about cell towers for each square](#2-one-answer-about-cell-towers-for-each-square)
+- [3. A connection says when a new certificate is coming](#3-a-connection-says-when-a-new-certificate-is-coming)
+- [Done since](#done-since)
+- [See also](#see-also)
+
 ## 1. A kind for the magnetic field
 
 Today the station answers `400` to it. The app [shows the value](USE.md#what-the-counts-mean) only on the phone until this exists.

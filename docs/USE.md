@@ -4,6 +4,17 @@ Back to the [README](../README.md) and the [index](INDEX.md).
 
 New here? [Install](INSTALL.md) it first.
 
+## Contents
+
+- [Join](#join)
+  - [With a station that has no “Add a device”](#with-a-station-that-has-no-add-a-device)
+- [The screens](#the-screens)
+- [What it says](#what-it-says)
+  - [What the counts mean](#what-the-counts-mean)
+- [With the screen off](#with-the-screen-off)
+- [Turn it off](#turn-it-off)
+- [See also](#see-also)
+
 ## Join
 
 1. On the station's page, as an owner, open **Map**, **Sources**, **Add a device**. Name the phone and choose what it may do. The page then shows a code.

@@ -23,7 +23,7 @@ class DocumentsTest {
     private fun File.sections(): Map<String, String> {
         val seen = mutableMapOf<String, Int>()
         return prose().filter { Regex("#{1,6} .*").matches(it) }.associate { line ->
-            val title = line.trimStart('#').trim()
+            val title = line.trimStart('#').trim().replace(Regex("""\[([^\]]*)]\([^)]*\)"""), "$1")
             val plain = title.lowercase().replace(Regex("""[^\p{L}\p{N} _-]"""), "").replace(' ', '-')
             val before = seen.merge(plain, 1, Int::plus)!! - 1
             (if (before == 0) plain else "$plain-$before") to line
@@ -43,15 +43,26 @@ class DocumentsTest {
 
     @Test fun `the index has every section of every document`() {
         val listed = links(index).toSet()
-        val missing = guides.flatMap { one -> one.sections().filterValues { it != "## See also" }.keys.map { one to it } }.filter { it !in listed }
+        val missing = guides.flatMap { one -> one.sections().filterValues { it !in setOf("## Contents", "## See also") }.keys.map { one to it } }.filter { it !in listed }
         assertEquals(emptyList(), missing.map { (one, part) -> "${one.path()}#$part" })
         assertEquals(emptyList(), documents.filter { one -> one != index && listed.none { it.first == one } }.map { it.path() })
+    }
+
+    @Test fun `every document opens with its contents, complete and in order`() {
+        for (one in guides + index + File(root, "README.md")) {
+            val sections = one.sections()
+            assertEquals("## Contents", sections.values.firstOrNull(), "${one.path()} does not open with its contents")
+            val list = one.prose().dropWhile { it != "## Contents" }.drop(1).takeWhile { !it.startsWith("#") }
+            assertEquals(sections.keys.drop(1), links(one, list).filter { it.first == one }.map { it.second }, "the contents of ${one.path()}")
+        }
+        val readme = File(root, "README.md")
+        assertEquals(emptyList(), (guides + index).filter { one -> links(readme, readme.prose().take(30)).none { it.first == one } }.map { it.path() }, "not near the top of the README")
     }
 
     @Test fun `every document leads back to the index, and on to related ones`() {
         for (one in documents - index) assertEquals(true, links(one).any { it.first == index }, "${one.path()} does not link to the index")
         for (one in guides) {
-            val related = links(one, one.prose().dropWhile { it != "## See also" }).map { it.first }.filter { it != one }.toSet()
+            val related = links(one, one.prose().dropWhile { it !in setOf("## Contents", "## See also") }).map { it.first }.filter { it != one }.toSet()
             assertEquals(true, related.size >= 2, "${one.path()} needs a section “See also” with two other documents or more")
         }
     }

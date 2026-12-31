@@ -3,6 +3,14 @@
 Back to the [README](../README.md) and the [index](INDEX.md). Looked up on 2026-12-30 and 31. Nothing of it was tried on a phone.
 What each “could not look” is on the screen: [what the app says](USE.md#what-it-says).
 
+## Contents
+
+- [What the phone may sense](#what-the-phone-may-sense)
+- [The network and installing](#the-network-and-installing)
+- [Sound, television and the microphone](#sound-television-and-the-microphone)
+- [With the screen off](#with-the-screen-off)
+- [See also](#see-also)
+
 ## What the phone may sense
 
 | Subject | The limit | What the app does |
