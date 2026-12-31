@@ -19,6 +19,7 @@ Each document ends with **See also**, which leads to the ones beside it. [How th
 | Install a new version over the old one | [One key for every update](INSTALL.md#one-key-for-every-update) | [Your signing key](SIGNING.md) |
 | Know what works, and what nobody tried on a phone | [README](../README.md) | [Changelog](../CHANGELOG.md) |
 | Change the app, as a person or an agent | [Rules](DEVELOP.md#rules) | [By subject](#by-subject), [Build and test](DEVELOP.md#build-and-test) |
+| Publish a version, or clear old branches | [Branches and releases](RELEASES.md) | [Changelog](../CHANGELOG.md) |
 | Change what the station does | [Proposed API changes](API_PROPOSALS.md) | [The station's documents](#the-stations-documents) |
 
 ## By subject
@@ -43,6 +44,7 @@ Each document ends with **See also**, which leads to the ones beside it. [How th
 | “Nothing” and “could not look” | [What it says](USE.md#what-it-says), [Rules](DEVELOP.md#rules) | [`Nearby`](../core/src/main/kotlin/aetherrf/core/Nearby.kt), [`InWords`](../app/src/main/kotlin/aetherrf/app/ui/InWords.kt) | [`ScreensTest`](../app/src/test/kotlin/aetherrf/app/ScreensTest.kt) |
 | The simulated station | [Against the station's own program](DEVELOP.md#against-the-stations-own-program) | [`SimulatedStation`](../core/src/testFixtures/kotlin/aetherrf/core/SimulatedStation.kt), [`MeshRules`](../core/src/testFixtures/kotlin/aetherrf/core/MeshRules.kt), [`RealStation`](../core/src/testFixtures/kotlin/aetherrf/core/RealStation.kt) | [`StationContract`](../core/src/test/kotlin/aetherrf/core/StationContract.kt) |
 | The look, and the README's pictures | [The pictures in the README](DEVELOP.md#the-pictures-in-the-readme) | [`Look`](../app/src/main/kotlin/aetherrf/app/ui/Look.kt), [`Parts`](../app/src/main/kotlin/aetherrf/app/ui/Parts.kt) | [`ReadmePicturesTest`](../app/src/test/kotlin/aetherrf/app/ReadmePicturesTest.kt) |
+| Versions | [Versions](RELEASES.md#versions), [Publish one](RELEASES.md#publish-one) | [`app/build.gradle.kts`](../app/build.gradle.kts), [`core/build.gradle.kts`](../core/build.gradle.kts) | [`RepositoryTest`](../core/src/test/kotlin/aetherrf/core/RepositoryTest.kt) |
 | The rules of this repository | [Rules](DEVELOP.md#rules), [The documents](DEVELOP.md#the-documents) |  | [`RepositoryTest`](../core/src/test/kotlin/aetherrf/core/RepositoryTest.kt), [`DocumentsTest`](../core/src/test/kotlin/aetherrf/core/DocumentsTest.kt), [`ManifestTest`](../app/src/test/kotlin/aetherrf/app/ManifestTest.kt) |
 
 What all of it comes together in is [`AppModel`](../app/src/main/kotlin/aetherrf/app/AppModel.kt), with [`AppModelTest`](../app/src/test/kotlin/aetherrf/app/AppModelTest.kt). All requests to the station go through [`StationClient`](../core/src/main/kotlin/aetherrf/core/StationClient.kt).
@@ -84,6 +86,14 @@ What all of it comes together in is [`AppModel`](../app/src/main/kotlin/aetherrf
 - [Make the key](SIGNING.md#make-the-key)
 - [Sign an APK that you were given](SIGNING.md#sign-an-apk-that-you-were-given)
 - [Let GitHub sign](SIGNING.md#let-github-sign)
+
+### [Branches and releases](RELEASES.md)
+
+- [Branches](RELEASES.md#branches), and how merged ones are cleared
+- [Versions](RELEASES.md#versions), and what each tag promises
+- [Publish one](RELEASES.md#publish-one)
+- [Run a certain version](RELEASES.md#run-a-certain-version)
+- [Settings, once](RELEASES.md#settings-once), on GitHub
 
 ### [Android](ANDROID.md)
 

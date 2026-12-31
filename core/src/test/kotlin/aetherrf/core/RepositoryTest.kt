@@ -55,6 +55,17 @@ class RepositoryTest {
         assertEquals(emptyList(), root.walkTopDown().onEnter { it.name !in skipped }.filter { it.extension in setOf("jks", "keystore", "p12", "apk") }.map { it.path() }.toList())
     }
 
+    @Test fun `the newest version in the changelog is the one that the app has`() {
+        val built = Regex("""versionName = "([^"]+)"""").find(File(root, "app/build.gradle.kts").readText())!!.groupValues[1]
+        val heads = File(root, "CHANGELOG.md").readLines().filter { it.startsWith("## ") }
+        val head = Regex("""## (\d+\.\d+\.\d+(?:-(?:beta|rc)\.[1-9]\d*)?), (?:\d{4}-\d\d-\d\d|not released yet|never released)""")
+        assertEquals(emptyList(), heads.filter { !head.matches(it) })
+        val versions = heads.map { head.matchEntire(it)!!.groupValues[1] }
+        assertEquals(built, versions.first())
+        assertEquals(versions.distinct(), versions)
+        assertEquals(emptyList(), heads.drop(1).filter { it.endsWith("not released yet") }, "only the newest version can still be waiting")
+    }
+
     @Test fun `every picture in the README has the size of the same phone`() {
         val shown = Regex("""src="(docs/screens/[^"]+)"""").findAll(File(root, "README.md").readText()).map { it.groupValues[1] }.toList()
         assertEquals(File(root, "docs/screens").listFiles()!!.map { "docs/screens/${it.name}" }.sorted(), shown.sorted())

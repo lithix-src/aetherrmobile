@@ -25,6 +25,8 @@ cd core && ../gradlew test                    # the core, on any computer
 GitHub does not check pull requests. So run all three before you open one, and say in it what passed. GitHub runs them only on
 `main`, or when someone starts [**check**](../.github/workflows/check.yml) by hand under **Actions**.
 
+Start each change on a new branch from the newest `main`, and delete it once it is merged. [Branches and releases](RELEASES.md#branches) has that, and [how a version is tagged](RELEASES.md#publish-one).
+
 ## The pictures in the README
 
 They are all as one phone shows them, 780 x 1688 pixels. `ReadmePicturesTest` makes them, and `RepositoryTest` checks
@@ -70,5 +72,6 @@ cd ../aetherrmobile/core && AETHERRF_TEST_STATION=/tmp/station ../gradlew test
 
 - [What Android allows](ANDROID.md): read it before you change a sense or what happens out of sight.
 - [What leaves the phone](PRIVACY.md): its two reports are samples that a test sends.
+- [Branches and releases](RELEASES.md): from a merged change to a version.
 - [Signing](SIGNING.md): a release with the owner's key.
 - [Changelog](../CHANGELOG.md): a change that someone can notice is told there.

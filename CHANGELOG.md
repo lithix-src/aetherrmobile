@@ -2,7 +2,7 @@
 
 Back to the [README](README.md) and the [index](docs/INDEX.md).
 
-## 0.5.0, not released yet
+## 0.5.0-beta.1, 2026-12-31
 
 - [Joins](docs/USE.md#join) with a code that works once, from **Add a device** on the station's page. The phone makes its own secret, and the station gets only its SHA-256.
 - Reaches the station over its own encrypted port too, without Tailscale, and takes only the certificate that the code names.
@@ -14,7 +14,7 @@ Back to the [README](README.md) and the [index](docs/INDEX.md).
 
 Not tried: a real phone, and a station of someone's home network. The certificate was checked against the station's own test program, on one computer.
 
-## 0.4.0, not released yet
+## 0.4.0, never released
 
 - The screens of the station's new interface: **Now** with what is here and what is new, **Signals** with every detected signal, and a **Map**.
 - **Refresh** has the station look at everything once, and shows how far it is.
@@ -26,7 +26,7 @@ Not tried: a real phone, and a station of someone's home network. The certificat
 
 Not tried: a real phone. So nobody has yet heard sound, seen television, or used the microphone, and it is not known how far the picture is behind.
 
-## 0.3.0, not released yet
+## 0.3.0, never released
 
 - [Goes on with the screen off](docs/USE.md#with-the-screen-off), or while you use another app, with a notification that says what it counted and has **Stop**. This is on by default, and has a switch under **Phone**.
 - [Reports that wait](docs/PRIVACY.md#what-stays-on-the-phone) for a network are kept encrypted on the phone for up to 24 hours, also when the app ends. Turning the phone off deletes them.
@@ -38,7 +38,7 @@ Not tried: a real phone. So nobody has yet heard sound, seen television, or used
 
 Not tried: a real phone. So nobody knows yet how much battery it takes, how punctual it is, and whether the maker of a phone stops it.
 
-## 0.2.0, not released yet
+## 0.2.0, never released
 
 - [Counts](docs/USE.md#what-the-counts-mean) Wi-Fi networks and Bluetooth devices, shows how strong the strongest is, and reports both. No name and no address is shown, kept or sent.
 - Says why it could not look: not allowed, turned off, refused by Android, or the screen was off. That is never “none”.
@@ -48,7 +48,7 @@ Not tried: a real phone. So nobody knows yet how much battery it takes, how punc
 
 Not tried: a real phone, so no real network or device was ever counted, and no real magnetic sensor read.
 
-## 0.1.0, not released yet
+## 0.1.0, never released
 
 - Joins a station with the code from `task phone:link`. The app makes a small login for the phone and ends the owner's login of the code.
 - The live screen: cell towers by technology with the strongest level, the connection to the station, whether the place is known, and the newest look of the station.

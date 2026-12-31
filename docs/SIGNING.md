@@ -44,4 +44,4 @@ The next run of [**check**](../.github/workflows/check.yml) then also builds `ae
 
 - [One key for every update](INSTALL.md#one-key-for-every-update): when you need a key at all.
 - [Remove it](INSTALL.md#remove-it): what to do first when the key changes.
-- [Build and test](DEVELOP.md#build-and-test): what to run before you sign something.
+- [Publish one](RELEASES.md#publish-one): the steps of a release, before and after signing.

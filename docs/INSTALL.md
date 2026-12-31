@@ -40,10 +40,10 @@ Once, for the two ways that build the app. The first time downloads a lot.
 2. Get the code. In PowerShell, in the folder where it should go:
 
    ```powershell
-   git clone -b main https://github.com/lithix-src/aetherrmobile
+   git clone https://github.com/lithix-src/aetherrmobile
    ```
 
-   Keep `-b main`. Without it you may get an old version.
+   That is `main`, the newest state, and so is every later `git pull`. For a fixed version instead: [run a certain version](RELEASES.md#run-a-certain-version).
 3. In Android Studio choose **File**, **Open**, and the new folder `aetherrmobile`. Trust the project. Wait until the bar at the bottom is done. If it offers to install something that is
    missing, such as the Android 17 platform, accept, and also its license. Do this for the commands too: it notes in the project where Android's tools are.
 
@@ -133,7 +133,7 @@ You can [allow such apps](https://support.google.com/android/answer/17588095) un
 ## Is it the right one?
 
 Open **AetherRF**. It asks for the code of your station. The version is in Android's settings, under **Apps**, **AetherRF**, at the bottom. It should be the newest one in the
-[changelog](../CHANGELOG.md), with `-debug` behind it unless you signed it yourself as a release.
+[changelog](../CHANGELOG.md), with `-debug` behind it unless you signed it yourself as a release: for example `0.5.0-beta.1-debug`.
 
 Now [join your station](USE.md#join). On the station's page, open **Map**, **Sources**, **Add a device**, and scan the code that it shows. A page without **Add a device** is of an [older station](USE.md#with-a-station-that-has-no-add-a-device),
 which is best updated first. Android asks for each permission only when the app needs it, and you can say no to all of them.
@@ -166,7 +166,7 @@ Uninstalled it first? Then the login still exists. End it on the station's page,
 | `SDK location not found` | The same step, or open the project in Android Studio once |
 | `licences have not been accepted` | Open the project in Android Studio. Under **Settings**, **Languages & Frameworks**, **Android SDK**, install the packages that the message names, and accept the license |
 | Android Studio says that the project needs a newer version of it | **Help**, **Check for Updates**. It has to be Rabbit 2 (2026.2.2) or newer |
-| Android Studio shows version 0.1.0, or `git` refuses to switch because of `gradlew.bat` | You have the old branch. Delete the folder and get the code again, with `-b main` |
+| Android Studio shows version 0.1.0, or `git` refuses to switch because of `gradlew.bat` | You have the old branch. Delete the folder and [get the code again](#prepare-the-computer) |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, or **App not installed** | What is installed has [another key](#one-key-for-every-update) |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | The phone has a newer version. Uninstall it first if you want the old one |
 | `INSTALL_FAILED_OLDER_SDK` | The phone has an Android older than 12 |
