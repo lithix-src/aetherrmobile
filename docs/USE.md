@@ -20,6 +20,8 @@ until it worked.
 | --- | --- |
 | Looked, and found none | Android answered, and there was no cell tower, network or device that this phone could hear |
 | Could not look | Nobody knows. The reason stands below, such as a permission or airplane mode |
+| Switched off, under Phone | You turned this sense off. Nobody looked |
+| The phone is not sure of this value | Its magnetic sensor has to find its bearings. Move the phone in the shape of an 8 |
 | No network | The phone itself has none. That is reported later, with the time and square of then |
 | The station does not answer | The phone has a network. Nobody knows the reason, so it is not reported as a dead spot |
 | As it was at 14:05. It is not live | The station could not be reached since then |
@@ -32,11 +34,15 @@ A “tower” is a cell: one mast can carry several. The level is the strongest 
 network counts by itself. **Bluetooth** counts devices that announce themselves within 6 seconds. Many do not, such as headphones that are in use, so the count is
 not how many are there, and less how many people. A person can carry several, or none. The phone looks for both once a minute, and sooner in another square.
 
+**Magnetic field** is the strength in all directions together, in microtesla. The Earth alone has about 25 to 65, and steel, a car or a speaker nearby changes it.
+It is only shown. The station gets nothing of it.
+
 This version works only while the app is open and in sight. Reports that wait for a network are kept in memory, up to 200, and are lost when Android ends the app.
 
 ## Turn it off
 
-- **The switch** stops the sensors and the reports at once. What was reported stays at the station for up to 7 days.
+- **One sense:** under **Phone**, each of cell towers, Wi-Fi, Bluetooth and the magnetic field has a switch of its own, which stays as you left it. Connection and place go on.
+- **The switch** on top stops the sensors and the reports at once. What was reported stays at the station for up to 7 days.
 - **Delete what this phone reported** removes that at once, and turns the phone off.
 - **Disconnect** makes the phone forget the station. The station's owner ends the login under Settings, Access & agents. The app cannot do that itself.
 - **Lost the phone?** Revoke its login `phone-app-…` at the station.

@@ -2,6 +2,7 @@ package aetherrf.app.ui
 
 import aetherrf.app.AppModel
 import aetherrf.app.Shown
+import aetherrf.core.Sense
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,12 +20,17 @@ fun PhoneScreen(shown: Shown, model: AppModel) = Screen(shown) {
     phone.ended?.let { Problem(it.words) }
     Card("WHAT IT SENSES", Ink.lime) {
         Column {
-            TwoSides("Cell towers", "How many, and the strongest")
-            TwoSides("Wi-Fi", "How many, and the strongest")
-            TwoSides("Bluetooth", "How many, and the strongest")
+            for ((sense, icon, words) in listOf(
+                Triple(Sense.CELLS, Icons.tower, "How many, and the strongest"), Triple(Sense.WIFI, Icons.wifi, "How many, and the strongest"),
+                Triple(Sense.BLUETOOTH, Icons.bluetooth, "How many, and the strongest"), Triple(Sense.MAGNETIC, Icons.magnet, "Shown here. The station cannot take it yet"),
+            )) {
+                SwitchRow(icon, name(sense), words, sense !in shown.off) { model.switchSense(sense, it) }
+                Rule()
+            }
             TwoSides("Connection", "How long the station takes to answer")
             TwoSides("Place", "A square of about 1 km")
         }
+        Note("What is switched off is neither measured nor reported. What the station already has stays there for up to 7 days.")
         Note("It reports every 5 minutes, and sooner after you moved to another square or changed the network. Only while the app is open: reporting with the screen off comes in a later version, as does the map.")
     }
     val last = phone.lastSent

@@ -15,6 +15,19 @@ Or in Android Studio: **Build**, **Generate Signed App Bundle or APK**, **APK**,
 
 Keep `aetherrf.jks` and the password in a safe place outside of this folder, such as a password manager. If you lose them, you have to uninstall the app and join again.
 
+## Sign an APK that you were given
+
+This replaces the key of whoever built it with yours. So each new one installs over the last one, and you stay joined. In PowerShell, in the folder
+with `aetherrf.jks` and the APK. It asks for the password:
+
+```powershell
+$tools = (Get-ChildItem "$env:LOCALAPPDATA\Android\Sdk\build-tools" | Sort-Object { [version]($_.Name -replace '-.*') } | Select-Object -Last 1).FullName
+& "$tools\apksigner.bat" sign --ks aetherrf.jks --out aetherrf-mine.apk aetherrf-debug.apk
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r aetherrf-mine.apk
+```
+
+`apksigner` was tried on Linux with a throwaway key. The lines above were not tried on Windows.
+
 ## Let GitHub sign
 
 Only if the repository's workflow should build signed APKs. In PowerShell, with the [GitHub CLI](https://cli.github.com). The second line asks for the password:
@@ -25,4 +38,4 @@ gh secret set AETHERRF_KEYSTORE_PASSWORD -R lithix-src/aetherrmobile
 gh secret set AETHERRF_KEY_ALIAS -R lithix-src/aetherrmobile --body aetherrf
 ```
 
-The next run of **check** then also builds `aetherrf.apk`. None of these steps was tried.
+The next run of **check** then also builds `aetherrf.apk`. None of the steps with GitHub was tried.

@@ -7,12 +7,16 @@ import aetherrf.core.CellGroup
 import aetherrf.core.CellLook
 import aetherrf.core.ConnectionLook
 import aetherrf.core.PhoneState
+import aetherrf.core.Sense
 import aetherrf.core.StationView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,9 +37,12 @@ fun NowScreen(shown: Shown, now: Instant, model: AppModel) = Screen(shown) {
     phone.ended?.let { Problem(it.words) }
     phone.problem?.let { Problem(it) }
     if (phone.on) {
-        CellsCard(phone, now)
-        NearbyCards(phone)
-        ConnectionCard(phone, now)
+        CellsCard(phone, Sense.CELLS in shown.off, now)
+        NearbyCards(phone, shown.off)
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
+            FieldCard(phone, Sense.MAGNETIC in shown.off, Modifier.weight(1f).fillMaxHeight())
+            ConnectionCard(phone, Modifier.weight(1f).fillMaxHeight())
+        }
         PlaceLine(phone)
     } else Card("THIS PHONE", Ink.state) {
         Title("Off means off")
@@ -63,13 +70,13 @@ fun TakesPart(phone: PhoneState, now: Instant, press: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun CellsCard(phone: PhoneState, now: Instant) = Card("MEASURED", Ink.teal) {
+private fun CellsCard(phone: PhoneState, off: Boolean, now: Instant) = Card("MEASURED", Ink.teal) {
     val look = phone.cells
     val level = (look as? CellLook.Found)?.strongestDbm
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
         Column(Modifier.weight(1f)) {
             Title("Cell towers")
-            Note(when (look) {
+            if (off) SwitchedOff() else Note(when (look) {
                 null -> "Looking"
                 is CellLook.Found -> "Strongest of ${look.count}"
                 CellLook.Nothing -> "Looked, and found none"
@@ -82,7 +89,7 @@ private fun CellsCard(phone: PhoneState, now: Instant) = Card("MEASURED", Ink.te
         }
     }
     if (look is CellLook.NotLooked) CouldNot(look.why)
-    if (phone.history.any { it.strongestDbm != null }) LevelChart(phone.history, now)
+    if (!off && phone.history.any { it.strongestDbm != null }) LevelChart(phone.history, now)
     if (look is CellLook.Found) look.groups.forEach { Group(it) }
 }
 
@@ -95,19 +102,16 @@ private fun Group(one: CellGroup) = Row(Modifier.fillMaxWidth(), Arrangement.spa
 }
 
 @Composable
-private fun ConnectionCard(phone: PhoneState, now: Instant) = Card("", Ink.teal) {
+private fun ConnectionCard(phone: PhoneState, modifier: Modifier) = Card("", Ink.teal, modifier) {
     val look = phone.connection
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.connection, Ink.soft, 18)
-        Words("Connection", Type.text(13, color = Ink.soft))
-    }
+    Named(Icons.connection, "Connection")
     val (big, unit) = when (look) {
         is ConnectionLook.Reached -> "${look.delayMs}" to " ms"
         is ConnectionLook.None -> "None" to ""
         is ConnectionLook.Silent -> "No answer" to ""
         null -> "Asking" to ""
     }
-    Row(verticalAlignment = Alignment.Bottom) { Words(big, Type.head(28)); Words(unit, Type.head(14, 500, Ink.soft), Modifier.padding(bottom = 3.dp)) }
+    Row(verticalAlignment = Alignment.Bottom) { Words(big, Type.head(22)); Words(unit, Type.head(14, 500, Ink.soft), Modifier.padding(bottom = 3.dp)) }
     Note(when (look) {
         is ConnectionLook.Reached -> "To the station over ${via(look.via)}" + (look.speedKbps?.let { ". Android expects ${speed(it)}" } ?: "")
         is ConnectionLook.None -> "Since ${clock(look.since)}. This place is reported as one without a network."

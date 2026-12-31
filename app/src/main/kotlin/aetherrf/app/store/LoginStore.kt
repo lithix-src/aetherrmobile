@@ -1,6 +1,7 @@
 package aetherrf.app.store
 
 import aetherrf.core.Login
+import aetherrf.core.Sense
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
@@ -17,8 +18,8 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** What the app remembers. It has no place and nothing that was measured. */
 @Serializable
-class Saved(val login: Login, val sourceId: String, val phoneName: String, val takesPart: Boolean, val asked: Boolean) {
-    fun with(takesPart: Boolean = this.takesPart, asked: Boolean = this.asked) = Saved(login, sourceId, phoneName, takesPart, asked)
+class Saved(val login: Login, val sourceId: String, val phoneName: String, val takesPart: Boolean, val asked: Boolean, val off: Set<Sense> = emptySet()) {
+    fun with(takesPart: Boolean = this.takesPart, asked: Boolean = this.asked, off: Set<Sense> = this.off) = Saved(login, sourceId, phoneName, takesPart, asked, off)
     override fun toString() = "Saved"
 }
 

@@ -11,8 +11,8 @@ sealed interface NearbyLook {
 }
 
 /** What is counted around the phone, under the station's name for it. */
-enum class Nearby(val kind: String) {
-    WIFI("wifi"), BLUETOOTH("bluetooth");
+enum class Nearby(val kind: String, val sense: Sense) {
+    WIFI("wifi", Sense.WIFI), BLUETOOTH("bluetooth", Sense.BLUETOOTH);
 
     companion object {
         private const val OLD_MS = 60_000

@@ -40,6 +40,13 @@ Android Studio and the cable stay free of that.
 `aetherrf-debug.apk` is for trying it out. Each computer signs it with a key of its own, so uninstall one before you install one from another computer.
 `aetherrf.apk` is signed with [your key](SIGNING.md), can be updated, and installs beside the other.
 
+To update without uninstalling and joining again, every APK needs the same key. Two ways, both with a key that never leaves your computer:
+
+- **Android Studio.** Press **Run** on the branch or on `main`. It always signs with the key of your computer.
+- **Sign what you were given** with [your own key](SIGNING.md#sign-an-apk-that-you-were-given), before you install it.
+
+The first time, uninstall what is there, because it still has another key.
+
 Then open the app and [join your station](USE.md#join).
 
 | You see | Do |

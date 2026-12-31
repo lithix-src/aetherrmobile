@@ -19,6 +19,7 @@ enum class WhyNot(val words: String, val asked: Boolean = false) {
     NO_BLUETOOTH("This phone has no Bluetooth that can look around."),
     BLUETOOTH_OFF("Bluetooth is turned off."),
     NEARBY_NOT_ALLOWED("“Nearby devices” is not allowed. Android shows Bluetooth only with it."),
+    NO_MAGNETOMETER("This phone has no sensor for the magnetic field."),
     SCREEN_OFF("The screen was off. Android pauses Bluetooth then."),
 }
 

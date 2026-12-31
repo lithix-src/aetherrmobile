@@ -8,7 +8,6 @@ import java.time.Duration
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -20,6 +19,8 @@ class SwitchesTest {
     private fun part(of: Senses = senses, off: Set<Sense> = emptySet()) =
         Participation(StationClient(station.url, station.owner.secret, timeoutMs = 400), "phone-1", "My phone", of, clock, off)
     private val sent get() = station.reports("phone-1").map { it.toString() }
+
+    private fun kinds(report: String) = Regex(""""kind":"(\w+)"""").findAll(report).map { it.groupValues[1] }.toSet()
 
     @AfterTest fun close() = station.close()
     private fun Participation.after(time: Duration = Duration.ZERO) = runBlocking { clock.pass(time); round() }
@@ -38,8 +39,7 @@ class SwitchesTest {
         val part = part(off = Sense.entries.toSet())
         part.after()
         assertEquals(0, senses.looks + senses.fieldLooks + senses.nearbyLooks.size)
-        assertTrue("connection" in sent.single())
-        for (kind in listOf("cellular", "wifi", "bluetooth", "not_looked", "nothing")) assertFalse(kind in sent.single(), kind)
+        assertEquals(setOf("connection"), kinds(sent.single()))
     }
 
     @Test fun `each switch turns off only its own sense`() {
@@ -49,8 +49,7 @@ class SwitchesTest {
         assertNull(part.state.value.cells)
         assertEquals(setOf(Nearby.WIFI), part.state.value.nearby.keys)
         part.after(Duration.ofMinutes(5))
-        assertTrue("wifi" in sent.last())
-        assertFalse("cellular" in sent.last() || "bluetooth" in sent.last())
+        assertEquals(setOf("connection", "wifi"), kinds(sent.last()))
         assertNull(part.state.value.history.last().strongestDbm)
         part.switch(emptySet())
         part.after(Duration.ofSeconds(10))
@@ -67,7 +66,7 @@ class SwitchesTest {
         began.await()
         part.switch(setOf(Sense.BLUETOOTH))
         round.join()
-        assertTrue("wifi" in sent.single() && "bluetooth" !in sent.single())
+        assertEquals(setOf("connection", "wifi", "cellular"), kinds(sent.single()))
     }
 
     @Test fun `with nothing to say there is no report, until there is`() {

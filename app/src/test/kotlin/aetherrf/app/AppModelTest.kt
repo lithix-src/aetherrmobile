@@ -147,8 +147,8 @@ class AppModelTest {
         assertFalse("wifi" in it.source.reports.last().toString())
         assertEquals(setOf(Sense.WIFI), it.open().shown.value.off)
         it.model.switchSense(Sense.WIFI, true)
-        it.pass(Duration.ofSeconds(10))
-        it.until("it looks again") { shown.phone.nearby[Nearby.WIFI] != null }
+        // The last round may still wait for the station, so time passes until the next one.
+        it.until("it looks again", { it.pass(Duration.ofSeconds(1)) }) { shown.phone.nearby[Nearby.WIFI] != null }
     }
 
     @Test fun `a sense can be switched off while the phone does not take part`() {
