@@ -1,6 +1,7 @@
 package aetherrf.app.store
 
 import aetherrf.core.HowOften
+import aetherrf.core.Joining
 import aetherrf.core.Login
 import aetherrf.core.Sense
 import android.security.keystore.KeyGenParameterSpec
@@ -34,13 +35,23 @@ interface Locker {
     fun open(locked: ByteArray): ByteArray
 }
 
-/** Keeps the login in one encrypted file, in the folder that Android leaves out of backups. */
+/** Keeps the login in an encrypted file, and one that is not finished in another, in the folder that Android leaves out of backups. */
 class LoginStore(folder: File, private val locker: Locker) {
     private val file = AtomicFile(File(folder, "login"))
+    private val joining = AtomicFile(File(folder, "joining"))
 
     /** Returns null if there is none, or if it cannot be opened any more. Then the phone joins again. */
-    fun read(): Saved? = try {
-        Json.decodeFromString<Saved>(locker.open(file.readFully()).decodeToString())
+    fun read(): Saved? = read(file)
+    fun write(saved: Saved) = write(file, Json.encodeToString(saved))
+    fun forget() = file.delete()
+
+    /** A joining with a one-time code whose answer has not come yet. */
+    fun joining(): Joining? = read(joining)
+    fun write(half: Joining) = write(joining, Json.encodeToString(half))
+    fun forgetJoining() = joining.delete()
+
+    private inline fun <reified T> read(file: AtomicFile): T? = try {
+        Json.decodeFromString<T>(locker.open(file.readFully()).decodeToString())
     } catch (_: IOException) {
         null
     } catch (_: GeneralSecurityException) {
@@ -49,8 +60,8 @@ class LoginStore(folder: File, private val locker: Locker) {
         null
     }
 
-    fun write(saved: Saved) {
-        val locked = locker.lock(Json.encodeToString(saved).encodeToByteArray())
+    private fun write(file: AtomicFile, text: String) {
+        val locked = locker.lock(text.encodeToByteArray())
         val out = file.startWrite()
         try {
             out.write(locked)
@@ -60,8 +71,6 @@ class LoginStore(folder: File, private val locker: Locker) {
             throw e
         }
     }
-
-    fun forget() = file.delete()
 }
 
 /** The key is made in the Android Keystore, and cannot leave it. */

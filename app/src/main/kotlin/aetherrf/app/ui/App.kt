@@ -53,6 +53,7 @@ fun App(shown: Shown, model: AppModel, clock: () -> Instant = Instant::now) {
                 ConfirmScreen(stage, model::check, model::join, model::cancelJoining)
             }
             Stage.Allow -> AllowScreen(shown, model::endOwner, model::answered)
+            is Stage.Leaving -> LeavingScreen(shown, stage.problem, model::disconnect, { model.forget() }, model::stay)
             Stage.Home -> Home(shown, model, clock)
         }
     }
@@ -73,8 +74,8 @@ fun Screen(shown: Shown, content: @Composable ColumnScope.() -> Unit) {
 
 enum class Tab(val title: String, val icon: ImageVector) { NOW("Now", Icons.now), SIGNALS("Signals", Icons.list), MAP("Map", Icons.place), ASK("Ask", Icons.chat), PHONE("Phone", Icons.phone) }
 
-/** Where someone goes with a press on another screen. */
-class Ways(val signals: () -> Unit, val map: () -> Unit, val play: (Broadcast) -> Unit)
+/** Where someone goes with a press on another screen. map is null if this login may see no places. */
+class Ways(val signals: () -> Unit, val map: (() -> Unit)?, val play: (Broadcast) -> Unit)
 
 @Composable
 private fun Home(shown: Shown, model: AppModel, clock: () -> Instant) {
@@ -85,7 +86,7 @@ private fun Home(shown: Shown, model: AppModel, clock: () -> Instant) {
     val desk = model.desk.collectAsState().value ?: return
     val does by desk.state.collectAsState()
     val air by desk.tuner.state.collectAsState()
-    val ways = Ways({ tab = Tab.SIGNALS; plays = false }, { tab = Tab.MAP }, { desk.listen(it); tab = Tab.SIGNALS; plays = true })
+    val ways = Ways({ tab = Tab.SIGNALS; plays = false }, { tab = Tab.MAP }.takeIf { shown.seesPlaces }, { desk.listen(it); tab = Tab.SIGNALS; plays = true })
     BackHandler(tab != Tab.NOW) { tab = Tab.NOW }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
@@ -98,7 +99,14 @@ private fun Home(shown: Shown, model: AppModel, clock: () -> Instant) {
             }
         }
         air?.takeIf { tab != Tab.SIGNALS || !plays }?.let { Playing(it, { tab = Tab.SIGNALS; plays = true }, desk.tuner::stop) }
-        val tabs = Tab.entries.filter { it != Tab.ASK || does.rights.mayAsk || does.rights.ask }
+        val tabs = Tab.entries.filter {
+            when (it) {
+                Tab.NOW, Tab.PHONE -> true
+                Tab.SIGNALS -> shown.reads
+                Tab.MAP -> shown.seesPlaces
+                Tab.ASK -> does.rights.mayAsk || does.rights.ask
+            }
+        }
         Row(Modifier.fillMaxWidth().background(Ink.frame2).navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp), Arrangement.spacedBy(2.dp)) {
             for (it in tabs) {
                 val here = tab == it

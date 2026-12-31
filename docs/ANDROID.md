@@ -16,6 +16,7 @@ Back to the [README](../README.md). Looked up on 2026-12-30 and 31. Nothing of i
 | Magnetic field | [No permission](https://developer.android.com/develop/sensors-and-location/sensors/sensors_overview) at this pace. The phone rates its own values, and steel, cars and speakers change them | Reads for at most 2 seconds with each look, takes the middle value, and says if the phone does not trust it |
 | VPN | Tailscale stays up when the network under it is gone | Looks at the networks under the VPN to know whether there is one |
 | Local network | [Android 17 wants a permission](https://developer.android.com/privacy-and-security/local-network-permission) from apps made for it | Is made for Android 16 (`targetSdk` 36), which needs none |
+| The station's own certificate | Android trusts none that a station made itself, and an app may [bring a check of its own](https://developer.android.com/privacy-and-security/security-ssl) | Takes exactly the certificate whose SHA-256 is in the code, and no other. Everywhere else Android checks as usual |
 | Developer registration | [Installing by cable stays as it is](https://developer.android.com/developer-verification/guides) | Nothing for now |
 
 ## Sound, television and the microphone

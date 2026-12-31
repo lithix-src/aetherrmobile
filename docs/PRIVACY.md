@@ -36,7 +36,7 @@ A phone that could not look says so, and one that had no network says that later
 | Magnetic field | Nothing. The value is only on the screen and, for up to an hour, in memory |
 | A sense that is switched off | Nothing, and it is not even measured. What the station already has stays there for up to 7 days |
 | Names, numbers and addresses | There is no field for one, in the app and at the station |
-| The login | Encrypted with a key in the Android Keystore, in a folder that is never backed up. The owner's login of the code is only in memory |
+| The login | Encrypted with a key in the Android Keystore, in a folder that is never backed up. The phone makes the secret itself, and a station that knows one-time codes gets only its SHA-256 when it joins. If no answer comes, the code and the secret wait encrypted in the same folder, because only both together work again. The owner's login of an older code is only in memory |
 | The camera | Only on the first screen, to read the code on the phone itself. No picture is kept |
 | Reports that wait | Each in a file of its own, encrypted with the same key, in a folder that is never backed up. They have the square, never the exact place. They are deleted once sent, after 24 hours, and when you turn the phone off |
 | The notification | Counts, the strongest level, and the time of the last report. It can be on the lock screen, so it never has a place or the station's address |
@@ -46,6 +46,8 @@ A phone that could not look says so, and one that had no network says that later
 | The map | The pieces of the map come from your station, so no map service learns where you look. Of the places that sources reported, the app keeps and shows only this phone's |
 | Aircraft and ships | What they broadcast publicly and your station heard. No person, and no phone |
 | Logs | The app writes none |
-| Screenshots | Blocked while joining, because the owner's login is in the app then |
+| Screenshots | Blocked while joining, because a code or an owner's login is in the app then |
+
+**Disconnect** ends the phone's login at the station, which then deletes what the phone reported. A station from before one-time codes cannot do that, and the app says so.
 
 A few squares together still tell roughly where you were. At the station only the owner and logins with `locate` see them, for up to 7 days.

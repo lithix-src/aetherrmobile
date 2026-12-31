@@ -17,7 +17,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -30,7 +29,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** The station understood, and said no. */
-class Refused(val status: Int, val code: String, val detail: String, val reason: String? = null) : Exception(code)
+class Refused(val status: Int, val code: String, val detail: String, val reason: String? = null, val waitSeconds: Long? = null) : Exception(code)
 
 /** Nobody knows whether the station got the request. badCertificate: something answered, and could not prove to be it. */
 class NoAnswer(val badCertificate: Boolean = false) : Exception("no answer")
@@ -42,7 +41,7 @@ data class Me(val client_id: String, val name: String, val kind: String, val sco
 }
 
 @Serializable
-data class Client(val id: String, val name: String, val state: String)
+data class Client(val id: String, val name: String, val state: String, val kind: String = "", val scopes: List<String> = emptyList())
 
 @Serializable
 private data class Clients(val clients: List<Client>)
@@ -54,14 +53,21 @@ private data class Enroll(val name: String, val kind: String, val scopes: List<S
 private data class Enrolled(val secret: String)
 
 @Serializable
+private data class NewSecret(val secret_sha256: String)
+
+@Serializable
 private data class TakePart(val name: String, val kind: String)
 
-/** The calls of the station's API that the app uses. It follows no redirect, so a login goes only to its own station. */
-class StationClient(base: String, private val secret: String?, timeoutMs: Long = 10_000) {
+/**
+ * The calls of the station's API that the app uses. It follows no redirect, so a login goes only to its own station.
+ * With a certificate, given as its SHA-256, it talks only to a station that has exactly this one.
+ */
+class StationClient(base: String, private val secret: String?, timeoutMs: Long = 10_000, certificate: String? = null) {
     private val base = base.trimEnd('/')
     // The station says how it is every second while someone watches.
     private val quietMs = minOf(timeoutMs, 10_000)
-    private val http = shared.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
+    private val secure = certificate?.let(OneCertificate::client) ?: OneCertificate.shared
+    private val http = secure.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
 
     /** Returns how long the station took to answer, in milliseconds. */
     suspend fun health(): Long {
@@ -73,6 +79,12 @@ class StationClient(base: String, private val secret: String?, timeoutMs: Long =
     suspend fun me(): Me = json.decode(call("GET", "/v1/me"))
     suspend fun clients(): List<Client> = json.decode<Clients>(call("GET", "/v1/admin/clients")).clients
     suspend fun revoke(clientId: String) { call("POST", "/v1/admin/clients/$clientId/revoke", "") }
+
+    /** Swaps the one-time code, which this client has, for a secret. The station gets only the SHA-256 of it. */
+    suspend fun useCode(secret: String): Client = json.decode(call("POST", "/v1/me/secret", json.encodeToString(NewSecret(sha256(secret.toByteArray())))))
+
+    /** Ends the login of this client, and deletes what it reported. */
+    suspend fun endOwnLogin() { call("POST", "/v1/me/revoke", "") }
 
     /** Makes a login for one program, and returns its secret. */
     suspend fun enroll(name: String, scopes: Set<String>, profiles: List<String>): String =
@@ -104,20 +116,20 @@ class StationClient(base: String, private val secret: String?, timeoutMs: Long =
 
     private suspend fun send(method: String, path: String, body: RequestBody?, key: String?, limitMs: Long? = null): Buffer {
         val client = if (limitMs == null) http else http.newBuilder().callTimeout(limitMs, TimeUnit.MILLISECONDS).readTimeout(limitMs, TimeUnit.MILLISECONDS).build()
-        val (status, answer) = client.newCall(request(method, path, body, key)).await()
-        if (status in 200..299) return answer
-        throw refused(status, answer.readUtf8())
+        val (response, answer) = client.newCall(request(method, path, body, key)).await()
+        if (response.isSuccessful) return answer
+        throw refused(response, answer.readUtf8())
     }
 
     /** Follows an answer that goes on, line by line. It ends with NoAnswer if nothing comes for a while, and with the last line otherwise. */
     internal fun lines(path: String): Flow<String> = callbackFlow {
-        val call = shared.newBuilder().callTimeout(0, TimeUnit.MILLISECONDS).readTimeout(quietMs, TimeUnit.MILLISECONDS).build().newCall(request("GET", path, null, null))
+        val call = secure.newBuilder().callTimeout(0, TimeUnit.MILLISECONDS).readTimeout(quietMs, TimeUnit.MILLISECONDS).build().newCall(request("GET", path, null, null))
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) { close(NoAnswer(badCertificate = e is SSLException)) }
             override fun onResponse(call: Call, response: Response) {
                 try {
                     response.use {
-                        if (it.code !in 200..299) { close(refused(it.code, it.body.string())); return }
+                        if (it.code !in 200..299) { close(refused(it, it.body.string())); return }
                         while (true) trySendBlocking(it.body.source().readUtf8Line() ?: break).onFailure { return }
                     }
                     close()
@@ -127,21 +139,23 @@ class StationClient(base: String, private val secret: String?, timeoutMs: Long =
         awaitClose { call.cancel() }
     }
 
-    private fun refused(status: Int, text: String): Refused {
+    private fun refused(response: Response, text: String): Refused {
+        val status = response.code
         val problem = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull()
-        return Refused(status, problem.text("code") ?: "http_$status", problem.text("detail") ?: "The station answered with $status.", problem.text("reason"))
+        return Refused(status, problem.text("code") ?: "http_$status", problem.text("detail") ?: "The station answered with $status.", problem.text("reason"),
+            response.header("Retry-After")?.toLongOrNull()?.coerceAtLeast(0))
     }
 
     private fun JsonObject?.text(name: String) = this?.get(name)?.jsonPrimitive?.contentOrNull
 
-    private suspend fun Call.await(): Pair<Int, Buffer> = suspendCancellableCoroutine { wait ->
+    private suspend fun Call.await(): Pair<Response, Buffer> = suspendCancellableCoroutine { wait ->
         wait.invokeOnCancellation { cancel() }
         enqueue(object : Callback {
             // The message of e can name the address, so it goes no further.
             override fun onFailure(call: Call, e: IOException) = wait.resumeWithException(NoAnswer(badCertificate = e is SSLException))
             override fun onResponse(call: Call, response: Response) {
                 val answer = try {
-                    response.use { it.code to Buffer().apply { writeAll(it.body.source()) } }
+                    response.use { it to Buffer().apply { writeAll(it.body.source()) } }
                 } catch (_: IOException) {
                     return wait.resumeWithException(NoAnswer())
                 }
@@ -154,7 +168,6 @@ class StationClient(base: String, private val secret: String?, timeoutMs: Long =
         private const val SLOW_MS = 60_000L // The model of the speech program needs its time.
         private val type = "application/json".toMediaType()
         private val wavType = "audio/wav".toMediaType()
-        private val shared = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build()
     }
 }
 

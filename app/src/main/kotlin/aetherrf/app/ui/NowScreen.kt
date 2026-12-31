@@ -13,7 +13,7 @@ import java.time.Instant
 @Composable
 fun NowScreen(shown: Shown, does: DeskShown, now: Instant, model: AppModel, ways: Ways) = Screen(shown) {
     val phone = shown.phone
-    TakesPart(phone, now, model::takePart)
+    if (shown.reports) TakesPart(phone, now, model::takePart)
     shown.ownerStays?.let { OwnerStays(it, shown.said, model::endOwner) }
     phone.ended?.let { Problem(it.words) }
     phone.problem?.let { Problem(it) }
@@ -23,7 +23,14 @@ fun NowScreen(shown: Shown, does: DeskShown, now: Instant, model: AppModel, ways
         view.here?.let { HereCard(it, does, shown.readAt ?: now, now, model::refresh, ways) }
         DetectedCard(view, does, ways)
     }
-    if (phone.on) SensesCard(phone, shown.off, now)
+    if (!shown.reads) Card("THE STATION", Ink.near) {
+        Title("This login only reports")
+        Note("The station lets this phone send what it measures, and shows it nothing. The map and all else are on the station’s page.", Ink.soft)
+    }
+    if (!shown.reports) Card("THIS PHONE", Ink.state) {
+        Title("This login does not report")
+        Note("The phone reads no sensor and sends nothing.", Ink.soft)
+    } else if (phone.on) SensesCard(phone, shown.off, now)
     else Card("THIS PHONE", Ink.state) {
         Title("Off means off")
         Note("The phone reads no sensor and sends nothing. What it reported before stays at the station for up to 7 days.", Ink.soft)
@@ -42,8 +49,9 @@ fun TheStation(shown: Shown) {
     when (shown.reach) {
         Reach.LOGIN_ENDED -> Problem("The login of this phone was ended at the station. Disconnect under Phone, and join again with a new code.")
         Reach.REFUSED -> Problem("The station refused to tell. It may be starting, or be of another version than this app knows.")
-        Reach.SILENT -> if (view == null) Problem("The station does not answer. Is Tailscale on, on this phone and on the station’s computer?")
-        else -> if (view == null) Note("Asking the station", Ink.soft)
+        Reach.SILENT -> if (view == null) Problem("The station does not answer. Is Tailscale on, on this phone and on the station’s computer? Or is this phone out of the station’s own network?")
+        Reach.STRANGER -> Problem("What answers at this address could not prove to be your station, so nothing was sent to it. You may be in another network. If the station made a new certificate, for example for a new address, disconnect under Phone and join again with a new code.")
+        else -> if (view == null && shown.reads) Note("Asking the station", Ink.soft)
     }
     if (view == null || readAt == null) return
     if (shown.reach != Reach.ONLINE) Problem("The station as it was at ${clock(readAt)}. It is not live.")

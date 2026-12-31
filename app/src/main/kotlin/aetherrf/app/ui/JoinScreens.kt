@@ -3,6 +3,7 @@ package aetherrf.app.ui
 import aetherrf.app.AppModel
 import aetherrf.app.Shown
 import aetherrf.app.Stage
+import aetherrf.core.JoinLink
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.BLUETOOTH_SCAN
@@ -83,7 +84,7 @@ fun ScanScreen(problem: String?, scanned: (String) -> Unit, camera: @Composable 
     Step(1, "Scan the code of your station", Ink.dim, "Not connected", buttons = {
         Button("Paste the link instead") { scanned(takeLink(context)) }
     }) {
-        Words("On the station’s computer, run task phone:link and point the phone at the code.", Type.text(15, color = Ink.soft))
+        Words("On the station’s page, open Map, Sources, Add a device, and point the phone at the code. No such button there? Then run task phone:link on the station’s computer.", Type.text(15, color = Ink.soft))
         problem?.let { Problem(it) }
         Box(Modifier.fillMaxWidth().heightIn(min = 360.dp).clip(RoundedCornerShape(16.dp)).background(Ink.raised), Alignment.Center) {
             if (allowed) camera(Modifier.fillMaxWidth().heightIn(min = 360.dp, max = 460.dp), scanned)
@@ -98,11 +99,11 @@ fun ScanScreen(problem: String?, scanned: (String) -> Unit, camera: @Composable 
     }
 }
 
-/** Reads a link from the clipboard, and removes it from there, because it is an owner's login. Any other text stays. */
+/** Reads a link from the clipboard, and removes it from there, because it is a login. Any other text stays. */
 private fun takeLink(context: Context): String {
     val board = context.getSystemService(ClipboardManager::class.java)
     val text = board.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-    if ("sign-in=" in text) board.clearPrimaryClip()
+    if (JoinLink.hasLogin(text)) board.clearPrimaryClip()
     return text
 }
 
@@ -117,16 +118,18 @@ fun Problem(text: String) {
 @Composable
 fun ConfirmScreen(stage: Stage.Confirm, again: () -> Unit, join: (String) -> Unit, cancel: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(AppModel.USUAL_NAME) }
-    val (dot, state) = when { stage.ready -> Ink.near to "Found"; stage.problem != null -> Ink.amber to "No way in"; else -> Ink.dim to "Asking" }
+    val (dot, state) = when { stage.ready -> Ink.near to "Found"; stage.over -> Ink.amber to "Code over"; stage.problem != null -> Ink.amber to "No way in"; else -> Ink.dim to "Asking" }
     Step(2, "Join this station?", dot, state, buttons = {
         if (stage.ready) Button(if (stage.busy) "Joining" else "Join", Kind.MAIN, !stage.busy) { join(name) }
+        else if (stage.over) Button("Scan a new code", Kind.MAIN, press = cancel)
         else if (stage.problem != null) Button("Try again", Kind.MAIN, press = again)
-        Button("Cancel", enabled = !stage.busy, press = cancel)
+        if (!stage.over) Button("Cancel", enabled = !stage.busy, press = cancel)
     }) {
         stage.problem?.let { Problem(it) }
         Card(if (stage.ready) "FOUND" else "THE CODE SAYS", Ink.near) {
             Words(stage.host, Type.head(19))
-            if (stage.ready) Pill("Encrypted, certificate checked", Ink.limeGround, Ink.lime)
+            if (stage.ready) Pill(if (stage.ownCertificate) "Encrypted, certificate as in the code" else "Encrypted, certificate checked", Ink.limeGround, Ink.lime)
+            if (stage.over) return@Card
             Words("Call this phone", Type.text(13.5, color = Ink.soft))
             BasicTextField(
                 name, { name = it.take(AppModel.LONGEST_NAME) }, Modifier.fillMaxWidth().semantics { contentDescription = "Call this phone" },
@@ -137,14 +140,19 @@ fun ConfirmScreen(stage: Stage.Confirm, again: () -> Unit, join: (String) -> Uni
                 },
             )
         }
-        Card("WHAT THIS PHONE MAY DO", Ink.lime) {
+        if (stage.over) return@Step
+        if (stage.once) Card("WHAT THIS PHONE MAY DO", Ink.lime) {
+            May(true, "What was chosen at the station", "Report only, or also view, or also control. You see it in the next step")
+            May(false, "Never what only an owner may", "No setting, no schedule, no other login")
+            Note("The code works once, for 15 minutes. After that the phone uses a secret of its own.")
+        } else Card("WHAT THIS PHONE MAY DO", Ink.lime) {
             May(true, "Read what the station receives", "And see the places that sources reported")
             May(true, "Report what this phone measures", "Counts and strengths")
             May(true, "Use the station’s radio", "Refresh, listen and watch, when you press a button")
             May(true, "Ask the station’s agent", "If the station has a model")
             May(false, "Not change a setting, schedule or login", "The code could. The app gives that right back")
         }
-        Note("The code is an owner’s login. The app uses it once to make a smaller login for this phone, and then ends it. If the station has no recipe for listening or television yet, it adds one, as the station’s own page does.")
+        if (!stage.once) Note("The code is an owner’s login. The app uses it once to make a smaller login for this phone, and then ends it. If the station has no recipe for listening or television yet, it adds one, as the station’s own page does.")
     }
 }
 
@@ -159,11 +167,15 @@ private fun May(yes: Boolean, title: String, below: String) = Row(Modifier.paddi
 @Composable
 fun AllowScreen(shown: Shown, endOwner: () -> Unit, answered: (Boolean) -> Unit) {
     val (dot, state) = reach(shown)
+    if (!shown.reports) return Step(3, "This phone has joined", dot, state, buttons = { Button("Go on", Kind.MAIN) { answered(false) } }) {
+        Words("It may ${may(shown.scopes)}. This login does not report, so the phone reads no sensor.", Type.text(15, color = Ink.soft))
+    }
     Step(3, "Android will ask you", dot, state, buttons = {
         Button("Take part", Kind.MAIN) { answered(true) }
-        Button("Only look, do not take part") { answered(false) }
+        Button(if (shown.reads) "Only look, do not take part" else "Not now") { answered(false) }
     }) {
         shown.ownerStays?.let { OwnerStays(it, shown.said, endOwner) }
+        Note("The station gave this phone a login. It may ${may(shown.scopes)}.", Ink.soft)
         Words("You can say no. The app then says “could not look”, and never “nothing found”.", Type.text(15, color = Ink.soft))
         Card("YOUR CHOICE", Ink.lime) {
             Choice(Icons.place, "Exact location", "Android shows cell towers and Wi-Fi only with it. Only a square of about 1 km is sent.", "Allow the location", ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
@@ -208,3 +220,23 @@ fun OwnerStays(name: String, said: String?, endOwner: () -> Unit) = Card("STILL 
     said?.let { Note(it, Ink.amberInk) }
     Button("End it now", Kind.MAIN, press = endOwner)
 }
+
+/** The station ends the login of this phone. If it does not, the person decides. */
+@Composable
+fun LeavingScreen(shown: Shown, problem: String?, again: () -> Unit, forget: () -> Unit, stay: () -> Unit) =
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        val (dot, state) = if (problem == null) Ink.dim to "Leaving" else Ink.amber to "Still joined"
+        Top(dot, state)
+        Column(Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(12.dp)) {
+            Title(if (problem == null) "Ending the login at the station" else "The station did not end the login", Type.head(26))
+            problem?.let {
+                Problem(it)
+                Note("If you forget the station anyway, end “${shown.loginName}” on its page, under Settings, Access & agents. That also deletes what this phone reported.", Ink.soft)
+            }
+        }
+        if (problem != null) Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
+            Button("Try again", Kind.MAIN, press = again)
+            Button("Forget the station anyway", Kind.DANGER, press = forget)
+            Button("Stay connected", press = stay)
+        }
+    }

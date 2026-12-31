@@ -6,9 +6,12 @@ import aetherrf.app.store.Saved
 import aetherrf.core.ConnectionLook
 import aetherrf.core.HowOften
 import aetherrf.core.JoinLink
-import aetherrf.core.JoinProblem
 import aetherrf.core.Joined
+import aetherrf.core.Connect
+import aetherrf.core.JoinProblem
 import aetherrf.core.Joiner
+import aetherrf.core.Joining
+import aetherrf.core.Login
 import aetherrf.core.NoAnswer
 import aetherrf.core.Outbox
 import aetherrf.core.Participation
@@ -17,16 +20,13 @@ import aetherrf.core.Refused
 import aetherrf.core.Sense
 import aetherrf.core.Senses
 import aetherrf.core.StationClient
-import aetherrf.core.StationReader
-import aetherrf.core.StationView
-import aetherrf.core.here
+import aetherrf.core.problem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,39 +35,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Clock
 import java.time.Duration
-import java.time.Instant
-
-sealed interface Stage {
-    data class Scan(val problem: String? = null) : Stage
-
-    /** problem is null while the station is asked, and stays so if it answered: then ready is true. */
-    data class Confirm(val host: String, val ready: Boolean = false, val problem: String? = null, val busy: Boolean = false) : Stage
-    data object Allow : Stage
-    data object Home : Stage
-}
-
-/** How the last look at the station ended. */
-enum class Reach { ASKING, ONLINE, SILENT, LOGIN_ENDED, REFUSED }
-
-data class Shown(
-    val stage: Stage,
-    val phone: PhoneState = PhoneState(on = false),
-    val station: StationView? = null,
-    /** When station was read. It may be old while the station cannot be reached. */
-    val readAt: Instant? = null,
-    val reach: Reach = Reach.ASKING,
-    val host: String = "",
-    val loginName: String = "",
-    /** The owner's login of the code, if it could not be ended. */
-    val ownerStays: String? = null,
-    val said: String? = null,
-    /** The senses that are switched off by themselves. */
-    val off: Set<Sense> = emptySet(),
-    /** Whether the phone should go on while the app is out of sight, and whether Android lets it. */
-    val background: Boolean = true,
-    val kept: Boolean = false,
-    val often: HowOften = HowOften.USUAL,
-)
 
 /** What the sensors have to do besides answering. start takes how often to ask for the place, and may be called again with another time. */
 class SensesSwitch(val senses: Senses, val start: (Duration) -> Unit, val stop: () -> Unit)
@@ -78,7 +45,7 @@ class AppModel(
     private val sensors: SensesSwitch,
     private val clock: Clock,
     private val scope: CoroutineScope,
-    private val connect: (station: String, secret: String?) -> StationClient = { station, secret -> StationClient(station, secret) },
+    private val connect: Connect = { station, secret, certificate -> StationClient(station, secret, certificate = certificate) },
     private val pace: Pace = Pace(),
     private val keeper: Keeper,
     private val outbox: Outbox,
@@ -88,7 +55,9 @@ class AppModel(
     class Pace(val lookMs: Long = 10_000, val readMs: Long = 60_000, val followMs: Long = 2_000)
 
     private var saved: Saved? = store.read()
-    private var link: JoinLink? = null
+    /** A joining with a one-time code whose answer did not come. */
+    private var half: Joining? = store.joining()
+    private var link: JoinLink? = half?.takeIf { saved == null && !it.givenUp }?.link
     private var inSight = false
     private var looking: Job? = null
     private var reading: Job? = null
@@ -96,25 +65,32 @@ class AppModel(
     private var emptying: Job? = null
     private val changes = Channel<Unit>(Channel.CONFLATED)
 
+    init { if (saved != null && half != null) forgetHalf() } // The app ended right after it had joined.
+
     private val mutable = MutableStateFlow(home(Shown(Stage.Scan())))
     val shown: StateFlow<Shown> = mutable.asStateFlow()
+    private val eyes = StationLook(mutable, clock, pace)
 
     /** What this phone does at the station. null until it has joined one. */
     private val desks = MutableStateFlow(newDesk())
     val desk: StateFlow<Desk?> = desks.asStateFlow()
-    private fun newDesk() = saved?.let { Desk(connect(it.login.station, it.login.secret), it.sourceId, scope, media) }
+    private fun newDesk() = saved?.let { Desk(client(it.login), it.sourceId, scope, media) }
+    private fun client(login: Login) = connect(login.station, login.secret, login.certificate)
 
     private fun home(from: Shown): Shown = saved?.let {
-        from.copy(stage = if (it.asked) Stage.Home else Stage.Allow, host = it.login.station.substringAfter("://"), loginName = it.login.name, off = it.off, background = it.background, often = it.often)
-    } ?: Shown(Stage.Scan())
+        from.copy(stage = if (it.asked) Stage.Home else Stage.Allow, host = it.login.station.substringAfter("://"), loginName = it.login.name, scopes = it.login.scopes, off = it.off, background = it.background, often = it.often)
+    } ?: Shown(link?.let { confirm(it, problem = HALF) } ?: Stage.Scan())
+
+    private fun confirm(at: JoinLink, ready: Boolean = false, problem: String? = null, busy: Boolean = false, over: Boolean = false) =
+        Stage.Confirm(at.host, ready, problem, busy, at.once, at.certificate != null, over)
 
     // Joining
 
     fun scanned(text: String) {
         if (mutable.value.stage !is Stage.Scan) return
         val found = JoinLink.parse(text)
-        if (found == null) {
-            mutable.update { it.copy(stage = Stage.Scan("This is not the code of a station. It starts with https:// and comes from task phone:link.")) }
+        if (found == null || found.ownersOnce) {
+            mutable.update { it.copy(stage = Stage.Scan(if (found == null) NO_CODE else OWNERS)) }
             return
         }
         link = found
@@ -124,36 +100,46 @@ class AppModel(
     /** Asks whether the station is there, without the login. */
     fun check() {
         val at = link ?: return
-        mutable.update { it.copy(stage = Stage.Confirm(at.host)) }
+        mutable.update { it.copy(stage = confirm(at)) }
         work {
             val problem = try {
-                connect(at.station, null).health()
+                connect(at.station, null, at.certificate).health()
                 null
             } catch (e: NoAnswer) {
-                if (e.badCertificate) JoinProblem.BAD_CERTIFICATE else JoinProblem.NO_ANSWER
+                at.problem(e)
             } catch (_: Refused) {
                 JoinProblem.REFUSED
             }
-            mutable.update { it.copy(stage = Stage.Confirm(at.host, ready = problem == null, problem = problem?.words)) }
+            mutable.update { it.copy(stage = confirm(at, ready = problem == null, problem = problem?.words)) }
         }
     }
 
     fun cancelJoining() {
         working?.cancel()
         link = null
+        // The station may have made the login already. So the secret stays, for the case that the same code is scanned again.
+        half = half?.givenUp(true)?.also(store::write)
         mutable.update { Shown(Stage.Scan()) }
     }
 
     fun join(phoneName: String) {
         val at = link ?: return
-        mutable.update { it.copy(stage = Stage.Confirm(at.host, ready = true, busy = true)) }
+        mutable.update { it.copy(stage = confirm(at, ready = true, busy = true)) }
+        // Before the first call, so that the secret is known whatever happens to the answer or to the app.
+        if (at.once) half = (half?.takeIf { it.link == at }?.givenUp(false) ?: Joining(at)).also(store::write)
         work {
             val name = phoneName.trim().take(LONGEST_NAME).ifEmpty { USUAL_NAME }
-            val joined = Joiner(connect).join(at) { login ->
+            val keep: suspend (Login) -> Unit = { login ->
                 saved = Saved(login, "phone-" + Joiner.randomHex(6), name, takesPart = false, asked = false).also(store::write)
+                forgetHalf()
             }
+            val joined = half?.takeIf { at.once }?.let { Joiner(connect).use(it, keep) } ?: Joiner(connect).join(at, keep)
             when (joined) {
-                is Joined.Failed -> mutable.update { it.copy(stage = Stage.Confirm(at.host, ready = joined.problem == JoinProblem.NO_ANSWER, problem = joined.problem.words)) }
+                is Joined.Failed -> {
+                    val why = joined.problem
+                    if (why.over) forgetHalf()
+                    mutable.update { it.copy(stage = confirm(at, ready = why == JoinProblem.NO_ANSWER || why == JoinProblem.NO_ANSWER_NEAR, problem = why.words, over = why.over)) }
+                }
                 is Joined.Done -> {
                     if (joined.ownerEnded) link = null
                     desks.value = newDesk()
@@ -163,6 +149,8 @@ class AppModel(
             }
         }
     }
+
+    private fun forgetHalf() { half = null; store.forgetJoining() }
 
     fun endOwner() {
         val at = link ?: return
@@ -181,6 +169,7 @@ class AppModel(
     }
 
     fun takePart(on: Boolean) {
+        if (on && !mutable.value.reports) return
         remember { it.with(takesPart = on) }
         mutable.update { it.copy(said = null) }
         if (on) look() else empty(rest())
@@ -227,7 +216,7 @@ class AppModel(
     private fun look() {
         val my = saved?.takeIf { it.takesPart } ?: return
         if (!inSight || looking?.isActive == true) return
-        val part = current ?: Participation(connect(my.login.station, my.login.secret), my.sourceId, my.phoneName, sensors.senses, clock, my.off, outbox, my.often).also { current = it }
+        val part = current ?: Participation(client(my.login), my.sourceId, my.phoneName, sensors.senses, clock, my.off, outbox, my.often).also { current = it }
         sensors.start(IN_SIGHT)
         mutable.update { it.copy(phone = part.state.value) }
         looking = scope.launch {
@@ -284,7 +273,7 @@ class AppModel(
         work {
             was?.cancelAndJoin() // A report that is on its way would come after the end.
             try {
-                connect(my.login.station, my.login.secret).leave(my.sourceId)
+                client(my.login).leave(my.sourceId)
                 deleted()
             } catch (e: Refused) {
                 if (e.status == 404) deleted() else say("The station refused: ${e.detail}")
@@ -299,55 +288,57 @@ class AppModel(
         say("The station has nothing from this phone any more.")
     }
 
-    /** Forgets the station on this phone. Only its owner can end the login there. */
+    /** Has the station end the login of this phone and delete what it reported, and then forgets the station. */
     fun disconnect() {
-        empty(rest())
+        val my = saved ?: return
+        remember { it.with(takesPart = false) }
+        val was = rest()
+        empty(was)
         desks.value?.close()
         desks.value = null
         reading?.cancel()
+        mutable.update { it.copy(stage = Stage.Leaving(), said = null) }
+        work {
+            was?.cancelAndJoin()
+            val problem = try {
+                client(my.login).endOwnLogin()
+                return@work forget()
+            } catch (e: Refused) {
+                // It was ended already, or the station is from before it could do this.
+                if (e.status == 401) return@work forget()
+                if (e.status == 404) return@work forget("This station is too old to end the login of this phone. End “${my.login.name}” on its page, under Settings, Access & agents. What this phone reported stays there for up to 7 days.")
+                "The station refused: ${e.detail} The login is still valid."
+            } catch (_: NoAnswer) {
+                "The station does not answer. So the login of this phone is still valid there, and what it reported is still there."
+            }
+            mutable.update { it.copy(stage = Stage.Leaving(problem)) }
+        }
+    }
+
+    /** The phone did not get away, and goes on as it was, but switched off. */
+    fun stay() {
         working?.cancel()
+        desks.value = newDesk()
+        mutable.update(::home)
+        if (inSight) read()
+    }
+
+    /** Forgets the station on this phone, whatever the station knows. */
+    fun forget(tell: String? = null) {
+        working?.cancel()
+        reading?.cancel()
         store.forget()
         saved = null
         link = null
-        mutable.update { Shown(Stage.Scan()) }
+        mutable.update { Shown(Stage.Scan(tell)) }
     }
 
     // The station
 
     private fun read() {
-        val my = saved ?: return
+        val my = saved?.takeIf { mutable.value.stage !is Stage.Leaving } ?: return
         reading?.cancel()
-        reading = scope.launch {
-            val station = connect(my.login.station, my.login.secret)
-            val reader = StationReader(station)
-            while (true) {
-                try {
-                    val view = reader.read()
-                    mutable.update { it.copy(station = view, readAt = clock.instant(), reach = Reach.ONLINE) }
-                    launch { desks.value?.learn() }
-                    // While the station looks at everything, only that is followed. Then all of it is read again.
-                    if (follow(station)) continue
-                } catch (_: NoAnswer) {
-                    mutable.update { it.copy(reach = Reach.SILENT) }
-                } catch (e: Refused) {
-                    mutable.update { it.copy(reach = if (e.status == 401) Reach.LOGIN_ENDED else Reach.REFUSED) }
-                }
-                // Without a network there is nothing to wait for but the network, so it looks again sooner.
-                delay(if (mutable.value.reach == Reach.ONLINE) pace.readMs else pace.readMs / 6)
-            }
-        }
-    }
-
-    /** Returns whether a refresh was under way and has ended. */
-    private suspend fun follow(station: StationClient): Boolean {
-        fun goesOn() = mutable.value.station?.here?.round?.goesOn == true
-        if (!goesOn()) return false
-        while (goesOn()) {
-            delay(pace.followMs)
-            val here = station.here() ?: return true
-            mutable.update { it.copy(station = it.station?.copy(here = here)) }
-        }
-        return true
+        reading = scope.launch { eyes.follow(client(my.login)) { launch { desks.value?.learn() } } }
     }
 
     /** Has the station look at everything once, or ends that. */
@@ -382,6 +373,9 @@ class AppModel(
     private fun remember(change: (Saved) -> Saved) { saved = saved?.let(change)?.also(store::write) }
 
     companion object {
+        private const val NO_CODE = "This is not the code of a station. It starts with https://, and the station makes it for a device."
+        private const val OWNERS = "This code signs in an owner, and this app never becomes one. Make a code for the app: on the station’s page under Map, Sources, Add a device."
+        private const val HALF = "The app ended before the station had answered. Try again. The same code still works for this phone, and for no other."
         const val USUAL_NAME = "My phone"
         const val LONGEST_NAME = 40
         private val IN_SIGHT: Duration = Duration.ofSeconds(30)

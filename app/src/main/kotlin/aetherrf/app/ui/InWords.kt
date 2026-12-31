@@ -56,6 +56,7 @@ fun reach(shown: Shown): Pair<Color, String> = when {
     shown.reach == Reach.ONLINE -> Ink.lime to "Station online"
     shown.reach == Reach.ASKING -> Ink.dim to "Asking"
     shown.reach == Reach.SILENT -> Ink.amber to "No answer"
+    shown.reach == Reach.STRANGER -> Ink.redInk to "Not your station"
     shown.reach == Reach.LOGIN_ENDED -> Ink.redInk to "Login ended"
     else -> Ink.amber to "Refused"
 }
@@ -65,6 +66,15 @@ fun radio(state: RadioState): String? = when (state) {
     RadioState.FAULT -> "The station’s radio has a fault, so it receives nothing now. The station’s page says what to do."
     RadioState.UNAVAILABLE -> "The station cannot use its radio now. The station’s page says what to do."
     RadioState.HELD -> "The owner stopped the station’s radio. It receives nothing until they release it."
+}
+
+/** What the station lets a login do, in one sentence. */
+fun may(scopes: Set<String>): String {
+    val all = listOfNotNull(
+        "report".takeIf { "report" in scopes }, "read".takeIf { "observe" in scopes }, "see places".takeIf { "locate" in scopes },
+        "use the radio".takeIf { "submit" in scopes && "live" in scopes }, "ask".takeIf { "discuss" in scopes },
+    )
+    return if (all.size == 1) "${all[0]}. Nothing else" else all.joinToString(", ")
 }
 
 /** What a report said, line by line. */
