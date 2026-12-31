@@ -13,8 +13,16 @@ class SimulatedShows(
     val sourceId: String = "phone-made-up",
     /** How many FM stations arrive beside the usual four. With any, one more is on the air and could not be received. */
     val moreFm: Int = 0,
+    /** What the station says about its own place. An older one has no such call. */
+    val station: StationPlace = StationPlace.NotSaid,
 ) {
     private val fm = listOf(94_900_000L, 103_700_000L, 98_500_000L, 92_500_000L) + (1..moreFm).map { 88_100_000L + it * 200_000L }
+
+    fun stationPlace(now: Instant): String? = when (station) {
+        StationPlace.NotSaid -> null
+        StationPlace.Unknown -> """{"known":false}"""
+        is StationPlace.At -> """{"known":true,"place":{"latitude":${station.latitude},"longitude":${station.longitude},"accuracy_m":${station.accuracyM},"source":"map","set_at":"$now"}}"""
+    }
 
     /** round is what POST /v1/refresh started, as JSON. */
     fun refresh(now: Instant, round: String?): String {

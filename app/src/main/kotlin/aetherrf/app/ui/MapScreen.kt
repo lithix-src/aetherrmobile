@@ -8,8 +8,11 @@ import aetherrf.core.Listened
 import aetherrf.core.MapView
 import aetherrf.core.MapWindow
 import aetherrf.core.Mercator
+import aetherrf.core.Own
 import aetherrf.core.Sender
 import aetherrf.core.Square
+import aetherrf.core.StationPlace
+import aetherrf.core.Whereabouts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -58,18 +61,24 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.Instant
+import kotlin.math.PI
+import kotlin.math.cos
 
 private const val AGAIN_MS = 30_000L
+private const val EARTH_ROUND_M = 40_075_017.0
 private val BLUE = Color(0xFF8FA0FF)
 private val RED = Color(0xFFE5636B)
 
-/** Who said where, and where this phone had a network or none. Nothing here uses the station's radio. */
+/** Where this phone and the station are, who said where, and where this phone had a network or none. Nothing here uses the station's radio. */
 @Composable
-fun MapScreen(shown: Shown, does: DeskShown, desk: Desk, now: Instant) = Screen(shown) {
+fun MapScreen(shown: Shown, does: DeskShown, desk: Desk, now: Instant, whereabouts: Whereabouts) = Screen(shown) {
     var senders by rememberSaveable { mutableStateOf(true) }
     var phone by rememberSaveable { mutableStateOf(true) }
     var lastHour by rememberSaveable { mutableStateOf(false) }
     var part by rememberSaveable { mutableStateOf(0) }
+    var asked by remember { mutableStateOf(false) } // Until someone leaves the map.
+    val wanted = shown.phone.on || asked
+    val own = ownPlace(wanted, whereabouts)
     LaunchedEffect(desk) { while (true) { desk.readMap(); delay(AGAIN_MS) } }
     Title("Map", Type.head(22))
     Flow {
@@ -80,8 +89,9 @@ fun MapScreen(shown: Shown, does: DeskShown, desk: Desk, now: Instant) = Screen(
     val view = does.map
     val heard = view?.senders.orEmpty().filter { senders }
     val squares = view?.squares.orEmpty().filter { phone && (!lastHour || Duration.between(it.at, view!!.now).toMinutes() < 60) }
-    WorldMap(heard, squares, view?.now ?: now, desk)
+    WorldMap(heard, squares, own as? Own.At, view?.station as? StationPlace.At, view?.now ?: now, now, desk)
     does.mapProblem?.let { Note(it, Ink.amberInk) }
+    WhereYouAre(own, wanted, view?.station, now) { asked = true }
     Card("", Ink.near) {
         Segments(listOf("Findings", "Heard ${heard.size}", "Key"), part) { part = it }
         when {
@@ -103,7 +113,7 @@ private fun Findings(squares: List<Square>, on: Boolean, lastHour: Boolean) {
     Line("Reaches the station", listOfNotNull(reached.mapNotNull { it.via }.distinct().joinToString(" or ", transform = ::via).takeIf { it.isNotEmpty() }, delays.getOrNull(delays.size / 2)?.let { "$it ms" }).joinToString(", ").replaceFirstChar(Char::uppercase)) {
         Pill(count(reached.size, "place", "places"), Ink.limeGround, Ink.lime)
     }
-    Note("Squares are where this phone reported from in the last ${if (lastHour) "hour" else "7 days"}. The station does not say where it is itself, and other phones are not shown.")
+    Note("Squares are where this phone reported from in the last ${if (lastHour) "hour" else "7 days"}. Other phones are not shown.")
 }
 
 @Composable
@@ -125,6 +135,8 @@ private fun Key() {
     val words = rememberTextMeasurer()
     @Composable fun sign(title: String, below: String, draw: DrawScope.() -> Unit) = Line(title, below, left = { Canvas(Modifier.size(26.dp)) { draw() } })
     val here = Instant.EPOCH
+    sign("You", "A circle around it says how far off it may be. Pale after 2 minutes without news") { me(center, 0f, false) }
+    sign("The station", "Once someone told it where it is") { station(center, 0f) }
     fun one(ship: Boolean) = Sender(ship, "", 0.0, 0.0, here, 45.0, "")
     sign("An aircraft", "It points where it flies. Pale after 5 minutes") { marker(one(false), center, true, words) }
     sign("A ship", "It points where it goes") { marker(one(true), center, true, words) }
@@ -133,7 +145,7 @@ private fun Key() {
 }
 
 @Composable
-private fun WorldMap(senders: List<Sender>, squares: List<Square>, asOf: Instant, desk: Desk) {
+private fun WorldMap(senders: List<Sender>, squares: List<Square>, own: Own.At?, station: StationPlace.At?, asOf: Instant, clock: Instant, desk: Desk) {
     var size by remember { mutableStateOf(IntSize.Zero) }
     var mine by remember { mutableStateOf<MapWindow?>(null) } // Until someone moves the map, it follows what is on it.
     val tiles by desk.tiles.collectAsState()
@@ -144,7 +156,8 @@ private fun WorldMap(senders: List<Sender>, squares: List<Square>, asOf: Instant
     }
     val words = rememberTextMeasurer(cacheSize = 128)
     val (w, h) = size.width.toFloat() to size.height.toFloat()
-    val all = senders.map { it.latitude to it.longitude } + squares.map { it.latitude to it.longitude }
+    val all = senders.map { it.latitude to it.longitude } + squares.map { it.latitude to it.longitude } +
+        listOfNotNull(own?.fix?.let { it.latitude to it.longitude }, station?.let { it.latitude to it.longitude })
     val view = if (size == IntSize.Zero) null else mine?.bound(w, h) ?: MapWindow.around(all, w, h) ?: MapWindow(.5, .35, 0.0).bound(w, h)
     val now by rememberUpdatedState(view)
     val world = tiles[Desk.WORLD]
@@ -155,7 +168,8 @@ private fun WorldMap(senders: List<Sender>, squares: List<Square>, asOf: Instant
     }
     val shape = RoundedCornerShape(10.dp)
     Box(Modifier.fillMaxWidth().height(320.dp).clip(shape).background(Ink.card).onSizeChanged { size = it }) {
-        val said = "Map with ${count(senders.count { !it.ship }, "aircraft", "aircraft")}, ${count(senders.count { it.ship }, "ship", "ships")} and ${count(squares.size, "square", "squares")} of this phone"
+        val said = "Map with ${count(senders.count { !it.ship }, "aircraft", "aircraft")}, ${count(senders.count { it.ship }, "ship", "ships")} and ${count(squares.size, "square", "squares")} of this phone" +
+            listOfNotNull(", and you".takeIf { own != null }, ", and the station".takeIf { station != null }).joinToString("")
         Canvas(Modifier.fillMaxSize().clipToBounds().semantics { contentDescription = said }.pointerInput(Unit) {
             detectTransformGestures { middle, pan, zoom, _ ->
                 val from = now ?: return@detectTransformGestures
@@ -171,11 +185,17 @@ private fun WorldMap(senders: List<Sender>, squares: List<Square>, asOf: Instant
                 val at = at(view, Mercator.x(one.longitude), Mercator.y(one.latitude))
                 square(at, maxOf(10.dp.toPx(), (one.size / 360 * view.width).toFloat()), one.network)
             }
+            // On the ground a pixel stands for less, the farther from the equator.
+            fun pixels(metres: Double, lat: Double) = (metres / (EARTH_ROUND_M * cos(lat * PI / 180)) * view.width).toFloat()
+            fun at(lat: Double, lon: Double) = at(view, Mercator.x(lon), Mercator.y(lat))
+            station?.let { station(at(it.latitude, it.longitude), pixels(it.accuracyM, it.latitude)) }
+            own?.let { me(at(it.fix.latitude, it.fix.longitude), pixels(it.fix.accuracyM, it.fix.latitude), it.old(clock)) }
             for (one in senders) marker(one, at(view, Mercator.x(one.longitude), Mercator.y(one.latitude)), Duration.between(one.at, asOf).toMinutes() < 5, words)
         }
         Row(Modifier.align(Alignment.TopEnd).padding(8.dp), Arrangement.spacedBy(8.dp)) {
             Small("", icon = Icons.plus, label = "Closer") { view?.let { mine = it.zoomed(2.0, w, h) } }
             Small("", icon = Icons.minus, label = "Farther") { view?.let { mine = it.zoomed(.5, w, h) } }
+            own?.let { me -> Small("", icon = Icons.place, label = "Center on me") { view?.let { mine = MapWindow(Mercator.x(me.fix.longitude), Mercator.y(me.fix.latitude), maxOf(it.width, MapWindow.widthAt(10.0))).bound(w, h) } } }
             Small("Show all") { mine = null }
         }
     }

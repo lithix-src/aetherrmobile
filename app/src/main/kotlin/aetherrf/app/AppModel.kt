@@ -20,6 +20,7 @@ import aetherrf.core.Refused
 import aetherrf.core.Sense
 import aetherrf.core.Senses
 import aetherrf.core.StationClient
+import aetherrf.core.Whereabouts
 import aetherrf.core.problem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -50,6 +51,8 @@ class AppModel(
     private val keeper: Keeper,
     private val outbox: Outbox,
     private val media: Media,
+    /** Where the phone is, for the map alone. */
+    val whereabouts: Whereabouts,
 ) {
     /** followMs is how often a refresh of the station is followed. */
     class Pace(val lookMs: Long = 10_000, val readMs: Long = 60_000, val followMs: Long = 2_000)

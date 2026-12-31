@@ -38,6 +38,12 @@ class MapReaderTest {
         assertEquals(90, view.squares[0].delayMs)
     }
 
+    @Test fun `the station says where it is, or that it does not know, or is too old to say`() {
+        val at = StationPlace.At(51.61, 0.21, 100.0)
+        for (one in listOf(at, StationPlace.Unknown, StationPlace.NotSaid)) assertEquals(one, read(SimulatedShows(station = one)).station)
+        assertEquals(2, read(SimulatedShows(station = StationPlace.NotSaid)).senders.size) // The rest of the map is there all the same.
+    }
+
     @Test fun `the address of an aircraft and the number of a ship are not kept`() =
         assertFalse(read(SimulatedShows()).toString().let { "4840d6" in it || "235000000" in it })
 

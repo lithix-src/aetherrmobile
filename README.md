@@ -27,7 +27,7 @@ On this page: [What works](#what-works) · [Pictures](#pictures) · [Install](#i
 | Join your station with a code that works once, over Tailscale or the station's own port. **Disconnect** ends the login again | **Built.** Tested against the station's own test program, **not yet** with a real phone or Tailscale |
 | **Now**: what arrives at the station, what is new there, the strongest signals, what this phone senses, and how things are | **Built**, tested in the same way |
 | **Signals**: every signal the station detected, and what it read from messages | **Built**, tested in the same way |
-| **Map**: aircraft and ships that the station heard, and where this phone had a network or none | **Built**, tested in the same way |
+| **Map**: aircraft and ships that the station heard, where this phone had a network or none, and where you are. Also where the station is, once it says so | **Built**, tested in the same way |
 | **Refresh** the station, **listen** to radio and **watch** television on the phone | **Built**, tested with made-up sound and video. **Nobody heard or saw anything on a phone yet** |
 | [**Type a frequency or channel**](docs/USE.md#listen-and-watch) that is not in the list, and see whether the station, this phone or another device found it | **Built**, tested in the same way, **not yet** on a phone |
 | **Ask** the station's agent, by typing or talking | **Built**, tested with a scripted model. No real microphone or voice was used |

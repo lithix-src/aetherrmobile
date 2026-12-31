@@ -100,6 +100,8 @@ class ReadmePicturesTest {
         it.station.radio = SimulatedRadio(signals, mode = "hackrf", shows = SimulatedShows(sourceId = it.store.read()!!.sourceId, places = listOf(Triple(51.48, 0.0, true), Triple(52.1, 0.3, false))))
         show()
         press("Map")
+        press("Show where I am")
+        sees("Known to about 12 m")
         sees("1 place")
         it.until("the map itself") { "world" in it.desk.tiles.value }
         rule.mainClock.advanceTimeBy(500)

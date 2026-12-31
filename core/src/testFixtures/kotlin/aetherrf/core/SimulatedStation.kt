@@ -140,6 +140,7 @@ class SimulatedStation(certificate: HeldCertificate? = null, private val now: ()
             path.endsWith("/speech") -> { needs(who, "discuss"); bytes(x, controls.speech()); null }
             listOf("/v1/jobs", "/v1/discussions", "/v1/voice").any(path::startsWith) -> controls.answer(x, path, who, raw)?.let { (status, text) -> status to text.takeIf { it.isNotEmpty() }?.let(::json) }
             line == "GET /v1/mesh" -> { needs(who, "observe"); 200 to json(radio.shows?.mesh(now(), sources.values, places = who.kind == "owner" || "locate" in who.scopes) ?: throw Problem(404, "not_found")) }
+            line == "GET /v1/station/place" -> { needs(who, "locate"); 200 to json(radio.shows?.stationPlace(now()) ?: throw Problem(404, "not_found")) }
             path.startsWith("/assets/map/") -> 200 to json(mapFile(path.substringAfterLast("/")) ?: throw Problem(404, "not_found"))
             x.requestMethod == "GET" -> { needs(who, "observe"); 200 to json(radio.answer(path, now()) ?: throw Problem(404, "not_found")) }
             else -> throw Problem(404, "not_found")
