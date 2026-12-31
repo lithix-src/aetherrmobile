@@ -22,7 +22,7 @@ The app is in no app store, and there is no download on GitHub yet.
 
 ## Choose a way
 
-**Nobody has installed it on a real phone yet.** The steps come from Android's and Samsung's own pages, looked up on 2026-12-31, and from building the app on Linux.
+**Tried on 2026-12-31:** built on Windows with **Run** in Android Studio, installed on a phone with Android 17, and joined to a station. The commands and an APK without a computer were **not tried** there. Those steps come from Android's and Samsung's own pages, looked up on 2026-12-31, and from building the app on Linux.
 
 **From start to finish:** [prepare the phone](#prepare-the-phone), [prepare the computer](#prepare-the-computer), and then choose one way.
 
