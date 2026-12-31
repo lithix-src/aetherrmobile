@@ -18,4 +18,18 @@ Back to the [README](../README.md). Looked up on 2026-12-30 and 31. Nothing of i
 | Local network | [Android 17 wants a permission](https://developer.android.com/privacy-and-security/local-network-permission) from apps made for it | Is made for Android 16 (`targetSdk` 36), which needs none |
 | Developer registration | [Installing by cable stays as it is](https://developer.android.com/developer-verification/guides) | Nothing for now |
 
-For version 0.3, with the screen off: a service with a notification [has to start while the app is in sight](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start), and Bluetooth pauses.
+## With the screen off
+
+| Subject | The limit | What the app does |
+| --- | --- | --- |
+| Going on out of sight | It needs a [service of the kind “location”](https://developer.android.com/develop/background-work/services/fgs/service-types) with a notification, which [has to start while the app is in sight](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start) | Starts it as soon as you take part. So the location “while using the app” is enough, and it never asks for “all the time” |
+| After a restart, or if Android ends the app | The same | Says so in a notification, and goes on after one tap |
+| Cell towers without that service | Android gives [an empty list and no error](https://github.com/LineageOS/android_packages_services_Telephony/blob/lineage-22.2/src/com/android/phone/PhoneInterfaceManager.java) | Asks Android before and after each look whether the location may be used now. If not, “could not look” |
+| Waking up | A phone that lies still for long wakes an app [at most about every 9 minutes](https://developer.android.com/training/monitoring-device-state/doze-standby), and otherwise Android may be some minutes late | Says “about every 5 minutes”. Wakes earlier when Android tells of another network or square |
+| Network and staying awake in that deep sleep | The documentation says that both are blocked. [Android's](https://github.com/LineageOS/android_frameworks_base/blob/lineage-22.2/core/java/android/net/NetworkPolicyManager.java) [source](https://github.com/LineageOS/android_frameworks_base/blob/lineage-22.2/services/core/java/com/android/server/power/PowerManagerService.java) lets an app with such a service through | Relies on the source. If it is wrong on a phone, reports wait and are sent later |
+| Wi-Fi in that deep sleep | No looks at all | Says “could not look” |
+| Changing the network | For a moment there is none | Waits up to 10 seconds for the next one before it says “no network” |
+| Notifications | From Android 13 on they need a permission, and can be swiped away | Goes on without. The next change shows it again |
+| Makers of phones | Some [stop apps on their own](https://dontkillmyapp.com/) | Cannot prevent it. [What you can do](USE.md#with-the-screen-off) |
+
+The links to source code go to a copy of Android 15, and a phone's maker can differ.

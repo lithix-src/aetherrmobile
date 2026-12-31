@@ -1,9 +1,11 @@
 package aetherrf.app
 
+import aetherrf.app.keep.Keeper
 import aetherrf.app.store.Locker
 import aetherrf.app.store.LoginStore
 import aetherrf.core.HandClock
 import aetherrf.core.MadeUpSenses
+import aetherrf.core.Outbox
 import aetherrf.core.SimulatedStation
 import aetherrf.core.StationClient
 import android.os.Looper
@@ -26,6 +28,20 @@ class MadeUpLocker : Locker {
     }
 }
 
+class MadeUpKeeper(@Volatile var allows: Boolean = false) : Keeper {
+    var running = false
+    var awake = false
+    var wakes: Duration? = null
+    var ended: String? = null
+    var starts = 0
+    override fun start(): Boolean { if (allows) { running = true; starts++ }; return allows }
+    override fun stop() { running = false; wakes = null }
+    override fun hold() { awake = true }
+    override fun letGo() { awake = false }
+    override fun wakeAfter(time: Duration) { wakes = time }
+    override fun ended(why: String) { ended = why }
+}
+
 /** The app with a made-up station, made-up senses and a clock that a test moves. */
 class Setup(folder: File) : AutoCloseable {
     val clock = HandClock()
@@ -33,13 +49,21 @@ class Setup(folder: File) : AutoCloseable {
     val senses = MadeUpSenses(clock)
     var sensing = false
     val store = LoginStore(folder, MadeUpLocker())
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    /** Android as it would keep the app going. Off unless a test says otherwise, so the app pauses out of sight. */
+    val keeper = MadeUpKeeper()
+    val outbox = Outbox.InMemory()
+    var placesEvery: Duration? = null
+    private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     /** The link that the station prints. Tests reach the made-up station on this computer whatever the link says. */
     val link = "https://station.example.ts.net/#sign-in=${station.owner.secret}"
     val model = open()
 
-    fun open() = AppModel(store, SensesSwitch(senses, { sensing = true }, { sensing = false }), clock, scope, { _, secret -> StationClient(station.url, secret, timeoutMs = 700) })
+    fun open() = AppModel(store, SensesSwitch(senses, { sensing = true; placesEvery = it }, { sensing = false }), clock, scope,
+        { _, secret -> StationClient(station.url, secret, timeoutMs = 700) }, keeper = keeper, outbox = outbox)
+
+    /** Android ends the app without a word. What is on the disk stays. */
+    fun end() { scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.Main); keeper.stop() }
 
     /** Lets what is due happen, and waits until something is so. */
     fun until(what: String, sofar: () -> Unit = {}, so: () -> Boolean) {

@@ -16,8 +16,8 @@ android {
         minSdk = 31
         // Android 17 asks apps for 37 for a permission to reach the local network, which Tailscale may fall under. See docs/ANDROID.md.
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.2.0"
+        versionCode = 4
+        versionName = "0.3.0"
     }
     signingConfigs {
         if (signs) create("owner") {
@@ -41,7 +41,7 @@ android {
 }
 
 dependencies {
-    implementation("aetherrf:core:0.2.0")
+    implementation("aetherrf:core:0.3.0")
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.ui:ui")
@@ -53,7 +53,7 @@ dependencies {
     implementation("androidx.camera:camera-view:1.6.2")
     implementation("com.google.zxing:core:3.5.4")
 
-    testImplementation(testFixtures("aetherrf:core:0.2.0"))
+    testImplementation(testFixtures("aetherrf:core:0.3.0"))
     testImplementation(platform("androidx.compose:compose-bom:2026.09.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("org.robolectric:robolectric:4.18.1")

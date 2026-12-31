@@ -37,7 +37,7 @@ class WifiSense(private val context: Context) {
             when {
                 !manager.startScan() -> NearbyLook.NotLooked(WhyNot.REFUSED)
                 withTimeoutOrNull(WAITS_MS) { done.await() } == null -> NearbyLook.NotLooked(WhyNot.NO_ANSWER)
-                else -> read()
+                else -> whyNot()?.let { NearbyLook.NotLooked(it) } ?: read()
             }
         } catch (_: SecurityException) { // It was taken back meanwhile.
             NearbyLook.NotLooked(whyNot() ?: WhyNot.NO_ANSWER)
@@ -56,6 +56,7 @@ class WifiSense(private val context: Context) {
         !manager.isWifiEnabled && !manager.isScanAlwaysAvailable -> WhyNot.WIFI_OFF
         context.checkSelfPermission(ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED -> WhyNot.NOT_ALLOWED
         context.getSystemService(LocationManager::class.java)?.isLocationEnabled != true -> WhyNot.LOCATION_OFF
+        !mayUseLocationNow(context) -> WhyNot.OUT_OF_SIGHT
         else -> null
     }
 

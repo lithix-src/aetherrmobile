@@ -9,6 +9,7 @@ data class CellGroup(val technology: String, val count: Int, val strongestDbm: I
 enum class WhyNot(val words: String, val asked: Boolean = false) {
     NOT_ALLOWED("The exact location is not allowed. Android shows cell towers and Wi-Fi only with it."),
     LOCATION_OFF("Location is turned off on this phone. Android shows cell towers and Wi-Fi only with it."),
+    OUT_OF_SIGHT("Android does not let the app look while it is out of sight. Open it once."),
     AIRPLANE_MODE("Airplane mode is on."),
     NO_RADIO("This phone has no mobile radio, or it is turned off."),
     TOO_OLD("Android gave only old values.", asked = true),

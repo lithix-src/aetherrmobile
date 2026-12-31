@@ -2,9 +2,12 @@ package aetherrf.app.ui
 
 import aetherrf.app.Reach
 import aetherrf.app.Shown
+import aetherrf.core.CellLook
 import aetherrf.core.ConnectionLook
 import aetherrf.core.Finding
+import aetherrf.core.HowOften
 import aetherrf.core.Nearby
+import aetherrf.core.NearbyLook
 import aetherrf.core.RadioState
 import aetherrf.core.Sense
 import aetherrf.core.Via
@@ -68,6 +71,41 @@ fun lines(finding: Finding): Pair<String, String> {
             else listOfNotNull(finding.count?.toString(), finding.levelDbm?.let(::dbm)).joinToString(", ")
     }
     return left to right
+}
+
+/** The title and the text of the notification. It has a clock time, because nobody updates “1 min ago” while the phone sleeps. */
+fun notice(shown: Shown): Pair<String, String> {
+    val phone = shown.phone
+    val waits = count(phone.waiting, "report waits", "reports wait")
+    return when (phone.connection) {
+        is ConnectionLook.None -> "No network: $waits" to "They are sent when there is a network, for up to 24 hours."
+        is ConnectionLook.Silent -> "The station does not answer: $waits" to "They are sent when it answers, for up to 24 hours."
+        else -> "This phone takes part" to listOfNotNull(
+            phone.cells?.let { look ->
+                when (look) {
+                    is CellLook.Found -> count(look.count, "cell tower", "cell towers") + (look.strongestDbm?.let { ", strongest ${dbm(it)}" } ?: "") + "."
+                    CellLook.Nothing -> "Looked, and found no cell tower."
+                    is CellLook.NotLooked -> "Could not look for cell towers."
+                }
+            },
+            phone.nearby[Nearby.WIFI]?.let { look ->
+                when (look) {
+                    is NearbyLook.Found -> count(look.count, "Wi-Fi network.", "Wi-Fi networks.")
+                    NearbyLook.Nothing -> "Looked, and found no Wi-Fi network."
+                    is NearbyLook.NotLooked -> "Could not look for Wi-Fi."
+                }
+            },
+            phone.sentAt?.let { "Last report at ${clock(it)}." },
+        ).ifEmpty { listOf("Looking for the first time.") }.joinToString(" ")
+    }
+}
+
+fun name(often: HowOften) = when (often) { HowOften.SPARING -> "Sparing"; HowOften.USUAL -> "Usual"; HowOften.OFTEN -> "Often" }
+
+fun about(often: HowOften) = "${name(often)}: about every ${often.every.toMinutes()} minutes, and sooner after you moved to another square or changed the network." + when (often) {
+    HowOften.SPARING -> " The station calls a phone quiet after 10 minutes, so this one often looks quiet there."
+    HowOften.USUAL -> ""
+    HowOften.OFTEN -> " It needs the most battery."
 }
 
 fun speed(kbps: Long) = if (kbps < 1000) "$kbps kbit/s" else "about ${kbps / 1000} Mbit/s"

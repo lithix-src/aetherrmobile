@@ -12,9 +12,11 @@ import aetherrf.core.Senses
 import aetherrf.core.WhyNot
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.annotation.SuppressLint
+import android.app.AppOpsManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
 import android.telephony.CellInfo
@@ -27,22 +29,32 @@ import android.telephony.CellInfoWcdma
 import android.telephony.TelephonyManager
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.Duration
 import kotlin.coroutines.resume
 
-/** What this phone senses. It works between start and stop, and does nothing otherwise. */
-class PhoneSenses(private val context: Context) : Senses {
-    private val networks = NetworkSense(context)
-    private val places = PlaceSense(context)
+/**
+ * Whether Android gives this app the location at this moment. It allowed the location only while the app is used. Otherwise Android
+ * answers with an empty list and without an error, which would read as “none”.
+ */
+@Suppress("DEPRECATION") // Android 12 to 16 have no other way to ask it.
+internal fun mayUseLocationNow(context: Context) = context.getSystemService(AppOpsManager::class.java)
+    .unsafeCheckOpNoThrow(AppOpsManager.OPSTR_FINE_LOCATION, Process.myUid(), context.packageName) == AppOpsManager.MODE_ALLOWED
+
+/** What this phone senses. It works between start and stop, and does nothing otherwise. changed is told of another network or square. */
+class PhoneSenses(private val context: Context, changed: () -> Unit = {}) : Senses {
+    private val networks = NetworkSense(context, changed)
+    private val places = PlaceSense(context, changed)
     private val wifi = WifiSense(context)
     private val bluetooth = BluetoothSense(context)
     private val magnet = FieldSense(context)
 
-    fun start() { networks.start(); places.start() }
+    fun start(placesEvery: Duration = Duration.ofSeconds(30)) { networks.start(); places.start(placesEvery) }
     fun stop() { networks.stop(); places.stop() }
 
     override suspend fun field(): FieldLook = magnet.look()
-    override fun network(): Network = networks.now()
+    override suspend fun network(): Network = networks.now()
     override fun fix(): Fix? = places.fix
+    override suspend fun locate() = places.locate()
 
     override suspend fun nearby(kind: Nearby): NearbyLook = when (kind) {
         Nearby.WIFI -> wifi.look()
@@ -50,7 +62,7 @@ class PhoneSenses(private val context: Context) : Senses {
     }
 
     override suspend fun cells(): CellLook {
-        places.start() // The location may have been allowed or turned on meanwhile.
+        places.again() // The location may have been allowed or turned on meanwhile.
         whyNot()?.let { return CellLook.NotLooked(it) }
         val radio = context.getSystemService(TelephonyManager::class.java) ?: return CellLook.NotLooked(WhyNot.NO_RADIO)
         return withTimeoutOrNull(WAITS_MS) { ask(radio) } ?: CellLook.NotLooked(WhyNot.NO_ANSWER)
@@ -61,6 +73,7 @@ class PhoneSenses(private val context: Context) : Senses {
         Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0 -> WhyNot.AIRPLANE_MODE
         context.checkSelfPermission(ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED -> WhyNot.NOT_ALLOWED
         context.getSystemService(LocationManager::class.java)?.isLocationEnabled != true -> WhyNot.LOCATION_OFF
+        !mayUseLocationNow(context) -> WhyNot.OUT_OF_SIGHT
         else -> null
     }
 
@@ -68,7 +81,7 @@ class PhoneSenses(private val context: Context) : Senses {
     private suspend fun ask(radio: TelephonyManager): CellLook = suspendCancellableCoroutine { wait ->
         val answer = object : TelephonyManager.CellInfoCallback() {
             override fun onCellInfo(info: MutableList<CellInfo>) {
-                if (wait.isActive) wait.resume(Cells.summarize(info.mapNotNull(::reading)))
+                if (wait.isActive) wait.resume(whyNot()?.let { CellLook.NotLooked(it) } ?: Cells.summarize(info.mapNotNull(::reading)))
             }
 
             // Without this, Android would turn an error into an empty list, and that would read as “none”.

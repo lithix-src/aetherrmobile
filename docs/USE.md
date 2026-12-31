@@ -37,12 +37,28 @@ not how many are there, and less how many people. A person can carry several, or
 **Magnetic field** is the strength in all directions together, in microtesla. The Earth alone has about 25 to 65, and steel, a car or a speaker nearby changes it.
 It is only shown. The station gets nothing of it.
 
-This version works only while the app is open and in sight. Reports that wait for a network are kept in memory, up to 200, and are lost when Android ends the app.
+## With the screen off
+
+While the phone takes part, it goes on when you lock it or open another app. A notification says so. Under **Phone**, **Go on with the screen off** turns that off, and it then pauses when you leave the app.
+
+| How often | It reports | Good to know |
+| --- | --- | --- |
+| Sparing | About every 15 minutes | The station calls a phone quiet after 10 minutes, so it often looks quiet there |
+| Usual | About every 5 minutes | |
+| Often | About every 2 minutes | Needs the most battery |
+
+It also reports sooner, after you moved to another square or the network changed. Android may be late, above all when the phone lies still for long: then expect 9 minutes or more.
+
+- **Bluetooth** is counted only while the screen is on, and **the magnetic field** is read only while you look at the app.
+- **Without a network** reports wait on the phone, encrypted, for up to 24 hours. They have the time and square of then.
+- **After a restart**, after an update, or if Android ended the app, a notification says that it stopped. Tap it to go on. Without the permission for notifications you do not see that.
+- **It stops by itself?** In Android's settings for the app, under **Battery**, choose **Unrestricted**. Some makers have a list of their own of apps that may go on.
+- **Battery:** nobody has measured it yet. Android shows it under **Battery**, by app.
 
 ## Turn it off
 
 - **One sense:** under **Phone**, each of cell towers, Wi-Fi, Bluetooth and the magnetic field has a switch of its own, which stays as you left it. Connection and place go on.
-- **The switch** on top stops the sensors and the reports at once. What was reported stays at the station for up to 7 days.
+- **The switch** on top, or **Stop** in the notification, stops the sensors and the reports at once. Reports that still waited are deleted. What was reported stays at the station for up to 7 days.
 - **Delete what this phone reported** removes that at once, and turns the phone off.
 - **Disconnect** makes the phone forget the station. The station's owner ends the login under Settings, Access & agents. The app cannot do that itself.
 - **Lost the phone?** Revoke its login `phone-app-…` at the station.
