@@ -165,6 +165,17 @@ class AndroidKeeperTest {
         assertNull(notifications.getNotification(Notices.ASKS_ID))
     }
 
+    @Test fun `a search stands there until it ends, with both buttons, and never says where the phone is`() {
+        app.notices.search(aetherrf.core.Searching("req_1", ringing = true))
+        val one = notifications.getNotification(Notices.SEARCH_ID)
+        assertEquals("This phone is being looked for", one.title())
+        assertTrue(one.flags and Notification.FLAG_ONGOING_EVENT != 0)
+        assertEquals(listOf("Stop ringing", "End the search"), one.actions.map { a -> a.title.toString() })
+        assertEquals(listOf(KeepService.HUSH, KeepService.END_SEARCH), one.actions.map { a -> shadowOf(a.actionIntent).savedIntent.action })
+        app.notices.search(null)
+        assertNull(notifications.getNotification(Notices.SEARCH_ID))
+    }
+
     @Test fun `without the permission, or with that kind switched off, nobody would see it`() {
         assertTrue(keeper.mayTell())
         notifications.setNotificationsEnabled(false)

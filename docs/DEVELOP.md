@@ -74,7 +74,7 @@ cd ../aetherrmobile/core && AETHERRF_TEST_STATION=/tmp/station ../gradlew test
 ## Rules
 
 - Tests before code. Never weaken one to make code pass.
-- Receive only. Counts and levels, never a name or an address: [what leaves the phone](PRIVACY.md). “Nothing” and “could not look” stay apart.
+- Receive only. Counts and levels, never a name or an address: [what leaves the phone](PRIVACY.md). A place is rounded to about 1 km, and [finding a lost phone](PRIVACY.md#the-exact-place) is the only exception. “Nothing” and “could not look” stay apart.
 - No location, station address, login or key in the repository, logs, tests or pictures. Tests use the observatory of Greenwich and `station.example.ts.net`.
 - No file over 400 lines. Every document is linked from the README. `RepositoryTest` and `DocumentsTest` check all of this.
 - The station is another repository. What it would need goes into [Proposed API changes](API_PROPOSALS.md).

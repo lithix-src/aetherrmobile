@@ -62,6 +62,7 @@ class Search(
     private val mutable = MutableStateFlow<Searching?>(null)
     val state: StateFlow<Searching?> = mutable.asStateFlow()
 
+    private var mine: String? = null
     private var stopped: String? = null
     private var firstAt: Instant? = null
     private var triedAt = Instant.MIN
@@ -74,7 +75,7 @@ class Search(
 
     /** One step of a search, which the station asks for only while root trusts this phone. say tells the station, and returns the search as it is then, or null once it is over. */
     internal suspend fun step(id: String, ring: Int?, every: Long, say: suspend (Said) -> Int?) {
-        if (state.value?.id != id && stopped != id) begins()
+        if (mine != id) begins(id) // It stays the same one while the app is closed and opened.
         val why = when { !offered() -> "not_offered"; !finder.mayShow() -> "no_permission"; else -> null }
         if (why != null) { over(); say(Said("cannot", reason = why)); return }
         if (stopped == id) { say(Said("refused")); return }
@@ -104,7 +105,7 @@ class Search(
         show(state.value?.copy(ringing = true))
     }
 
-    private fun begins() { stopped = null; firstAt = null; triedAt = Instant.MIN; rang = 0; rings = 0 }
+    private fun begins(id: String) { mine = id; stopped = null; firstAt = null; triedAt = Instant.MIN; rang = 0; rings = 0 }
     private fun show(now: Searching?) { if (now == mutable.value) return; mutable.value = now; finder.show(now) }
 
     /** It stops at once, whatever the reason. */

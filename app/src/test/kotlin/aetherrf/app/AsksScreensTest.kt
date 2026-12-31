@@ -109,6 +109,31 @@ class AsksScreensTest {
         picture("43-asked-to-pause")
     }
 
+    @Test fun `someone lets the phone be found, and every screen says when it is looked for`() {
+        phones.trusted = true
+        ready()
+        press("Phone")
+        press("Can be found")
+        sees("The phone shows it each time, and you can end it")
+        it.until("the station knows") { phones.offers() == mapOf("find" to "itself") }
+        rule.onNodeWithText("Can be found").performScrollTo()
+        picture("44-can-be-found")
+        val one = phones.search(ring = true)
+        sees("THIS PHONE IS BEING LOOKED FOR")
+        press("Now")
+        sees("Stop ringing")
+        picture("45-looked-for")
+        press("Stop ringing")
+        it.until("it is quiet", rule::waitForIdle) { !it.finder.ringing && one.rang == 1 }
+        press("End the search")
+        it.until("the station knows", rule::waitForIdle) { one.state == "refused" }
+        rule.waitForIdle()
+        rule.onNodeWithText("THIS PHONE IS BEING LOOKED FOR").assertDoesNotExist()
+        it.finder.percent = 9
+        it.pass(java.time.Duration.ofSeconds(20))
+        sees("this phone sent its exact place to your station at")
+    }
+
     @Test fun `with a station from before, it says that it cannot ask yet`() {
         phones.knows = SimulatedPhones.Knows.NOTHING
         it.joined(takePart = true)

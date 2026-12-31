@@ -5,6 +5,7 @@ import aetherrf.app.Shown
 import aetherrf.core.LookAgain
 import aetherrf.core.PhoneState
 import aetherrf.core.Press
+import aetherrf.core.Searching
 import aetherrf.core.Wish
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import java.time.Duration
+import java.time.Instant
 
 /** What the station asks for stays in reach on every screen, the oldest first. Nothing happens until someone presses. */
 @Composable
@@ -33,6 +36,24 @@ fun Asked(all: List<Wish>, open: (aetherrf.core.Screen) -> Unit, answer: (String
             }
         }
     }
+}
+
+/** Root looks for this phone. It is on every screen, because a search is never secret. */
+@Composable
+fun LookedFor(search: Searching, hush: () -> Unit, end: () -> Unit) =
+    Column(Modifier.fillMaxWidth().background(Ink.amberGround).padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(6.dp)) {
+        Label("THIS PHONE IS BEING LOOKED FOR", Ink.amberInk, search.sentAt?.let { "sent ${clock(it)}" }.orEmpty())
+        Note("Somebody unlocked root at your station. It gets the exact place of this phone about once a minute, for at most 30 minutes.", Ink.soft)
+        Flow {
+            if (search.ringing) Small("Stop ringing", Kind.MAIN, press = hush)
+            Small("End the search", Kind.DANGER, press = end)
+        }
+    }
+
+/** The one exact place that a low battery sent. */
+@Composable
+fun LastPlace(at: Instant?, now: Instant) {
+    if (at != null && Duration.between(at, now) < Duration.ofHours(24)) Note("With a low battery, this phone sent its exact place to your station at ${clock(at)}, once.", Ink.amberInk)
 }
 
 /** What an owner asked this phone to do less. The person's own switches stay as they are. */
@@ -59,10 +80,17 @@ fun WhenItAsks(shown: Shown, model: AppModel) {
             SwitchRow(Icons.place, "Show me something", "A card that opens a screen of this app", offers.show) { model.offer(offers.copy(show = it)) }
             Rule()
             SwitchRow(Icons.sound, "Ask me what I receive", "Whether a broadcast comes in where you are", offers.ask) { model.offer(offers.copy(ask = it)) }
+            Rule()
+            SwitchRow(Icons.place, "Can be found", "Its exact place, only while root looks for it", offers.find) { model.offer(offers.copy(find = it)) }
             if (offers.any) {
                 Rule()
                 SwitchRow(Icons.now, "Answer at once", "Also with the screen off. It needs more battery", offers.atOnce) { model.offer(offers.copy(atOnce = it)) }
             }
+        }
+        if (offers.find) {
+            Note("Whoever unlocks root at your station can then see exactly where this phone is, for at most 30 minutes, and let it ring. The phone shows it each time, and you can end it. When the battery falls to 10 percent, the phone also sends its exact place once, and the station keeps it for up to 24 hours.")
+            if (phone.trusted == false) Note("Not yet: an owner first has to trust this phone, on the station’s page under Settings, Devices.", Ink.amberInk)
+            if (!shown.searchable) { Note("Not yet: this phone may not show notifications. A search is never secret, so without them it cannot be found.", Ink.amberInk); AllowNotice() }
         }
         if (offers.any) {
             if (phone.on && phone.trusted == null) Note("Your station cannot ask yet. It may need an update.", Ink.amberInk)

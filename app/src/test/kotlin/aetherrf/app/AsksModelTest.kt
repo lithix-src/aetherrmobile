@@ -122,6 +122,57 @@ class AsksModelTest {
         assertEquals(calls, phones.waits.size)
     }
 
+    private fun findable() { phones.trusted = true; takesPart(Offers(find = true)) }
+
+    @Test fun `out of sight it wakes each minute while root looks for it, and ends when the person says so`() {
+        findable()
+        away()
+        val one = phones.search()
+        wake(Duration.ofMinutes(5))
+        assertEquals("51.4779", phones.found.single()["latitude"].toString())
+        assertTrue(it.keeper.wakes!! <= Duration.ofMinutes(1))
+        assertEquals(one.id, shown.search?.id)
+        it.model.endSearch()
+        it.until("the station knows") { one.state == "refused" }
+        assertNull(shown.search)
+        assertNull(it.finder.shown)
+        it.until("it sleeps as usual") { it.keeper.wakes!! > Duration.ofMinutes(1) }
+    }
+
+    @Test fun `it offers to be found only while a search could be seen`() {
+        it.finder.shows = false
+        it.joined(takePart = true)
+        it.model.offer(Offers(ask = true, find = true))
+        it.until("the station knows") { phones.offers() == mapOf("ask" to "tap") }
+        assertFalse(shown.searchable)
+        it.finder.shows = true
+        it.until("now it can be found", { it.pass(Duration.ofSeconds(2)) }) { "find" in phones.offers() }
+        assertTrue(shown.searchable)
+    }
+
+    @Test fun `with the main switch off nothing looks for it any more`() {
+        findable()
+        phones.search(ring = true)
+        it.until("it rings") { it.finder.ringing && phones.found.isNotEmpty() }
+        it.model.takePart(false)
+        assertFalse(it.finder.ringing)
+        assertNull(it.finder.shown)
+        assertNull(shown.search)
+        val places = phones.found.size
+        it.pass(Duration.ofMinutes(5))
+        assertEquals(places, phones.found.size)
+    }
+
+    @Test fun `it remembers that it sent its last place, and never where that was`() {
+        findable()
+        away()
+        it.finder.percent = 9
+        wake(Duration.ofMinutes(5))
+        assertEquals(1, phones.lastPlaces.size)
+        assertEquals(it.finder.lastSent!!.epochSecond, it.open().shown.value.lastPlaceAt!!.epochSecond)
+        assertFalse("51.4" in kotlinx.serialization.json.Json.encodeToString(it.store.read()!!))
+    }
+
     @Test fun `a station that cannot ask is not asked for requests`() {
         phones.knows = SimulatedPhones.Knows.NOTHING
         it.joined(takePart = true)

@@ -7,6 +7,7 @@ import aetherrf.app.store.Saved
 import aetherrf.core.HandClock
 import aetherrf.core.Joiner
 import aetherrf.core.Login
+import aetherrf.core.MadeUpFinder
 import aetherrf.core.MadeUpPlayer
 import aetherrf.core.MadeUpSenses
 import aetherrf.core.MadeUpVoice
@@ -68,6 +69,7 @@ class Setup(folder: File) : AutoCloseable {
     val player = MadeUpPlayer()
     val ears = MadeUpVoice()
     val whereabouts = MadeUpWhereabouts(clock)
+    val finder = MadeUpFinder(clock)
     var placesEvery: Duration? = null
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -79,7 +81,7 @@ class Setup(folder: File) : AutoCloseable {
     val model = open()
 
     fun open() = AppModel(store, SensesSwitch(senses, { sensing = true; placesEvery = it }, { sensing = false }), clock, scope,
-        { _, secret, certificate -> StationClient(reaches, secret, timeoutMs = 700, certificate = certificate) }, keeper = keeper, outbox = outbox, media = Media(player, ears), whereabouts = whereabouts, version = "0.7.0")
+        { _, secret, certificate -> StationClient(reaches, secret, timeoutMs = 700, certificate = certificate) }, keeper = keeper, outbox = outbox, media = Media(player, ears), whereabouts = whereabouts, finder = finder, version = "0.7.0")
 
     /** Android ends the app without a word. What is on the disk stays. */
     fun end() { scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.Main); keeper.stop() }

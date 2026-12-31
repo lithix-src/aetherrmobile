@@ -53,7 +53,7 @@ class SimulatedPhones(private val now: () -> Instant) {
     private val more = lock.newCondition()
 
     fun senses() = said.last()["senses"]!!.jsonArray.associate { it.jsonObject.text("sense")!! to it.jsonObject.text("state")!! }
-    fun offers() = said.last()["offers"]?.jsonArray?.associate { it.jsonObject.text("offer")!! to it.jsonObject.text("how")!! }.orEmpty()
+    fun offers() = said.lastOrNull()?.get("offers")?.jsonArray?.associate { it.jsonObject.text("offer")!! to it.jsonObject.text("how")!! }.orEmpty()
 
     /** An owner, or the agent for its owner, asks for something. details is what stands in the field of that kind. */
     fun ask(kind: String, details: String = "", by: String = "owner"): Asked = lock.withLock {

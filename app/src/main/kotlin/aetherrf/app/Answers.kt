@@ -1,6 +1,7 @@
 package aetherrf.app
 
 import aetherrf.app.keep.Keeper
+import aetherrf.core.Finder
 import aetherrf.core.Offers
 import aetherrf.core.Participation
 import aetherrf.core.Press
@@ -8,6 +9,7 @@ import aetherrf.core.Refused
 import aetherrf.core.Requests
 import aetherrf.core.Rights
 import aetherrf.core.Screen
+import aetherrf.core.Search
 import aetherrf.core.StationClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -15,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 
 /** The screens that this login has. */
 internal fun Shown.opens(rights: Rights?): Set<Screen> =
@@ -29,10 +32,14 @@ class Answers(
     private val waitSeconds: Int,
     private val offers: () -> Offers,
     opens: () -> Set<Screen>,
+    private val finder: Finder,
+    lastPlaceAt: Instant?,
+    sentLast: (Instant) -> Unit,
     /** Something new came, so the phone looks now. */
     private val news: () -> Unit,
 ) {
-    private val requests = Requests(station, part, clock, offers, opens, keeper::mayTell)
+    val search = Search(station, finder, clock, { offers().find }, { part.state.value.trusted == true }, lastPlaceAt, sentLast)
+    private val requests = Requests(station, part, clock, offers, opens, keeper::mayTell, search)
     val state get() = requests.state
     private var waiting: Job? = null
     /** What the person saw on the screen or was told of. Nothing is told twice. */
@@ -45,8 +52,15 @@ class Answers(
         // Out of sight a waiting call may be asleep with the phone, so it asks here too.
         if (!waits || !inSight) try { requests.fetch() } catch (_: Refused) { return } // The next look finds out whether the login ended.
         requests.work(inSight)
+        search.low()
         tell(inSight)
     }
+
+    /** What the phone can offer now. */
+    fun able() = offers().let { if (it.find && !finder.mayShow()) it.copy(find = false) else it }
+
+    /** While the phone is looked for it wakes more often. */
+    fun next(usual: Duration): Duration = if (search.state.value == null) usual else minOf(usual, SEARCHES)
 
     /** The app went out of sight. With [Offers.atOnce] it goes on waiting. */
     fun leaves() { if (!offers().atOnce) { waiting?.cancel(); waiting = null } }
@@ -75,6 +89,7 @@ class Answers(
     }
 
     private companion object {
+        val SEARCHES: Duration = Duration.ofMinutes(1)
         const val SOON_MS = 1_000L
         const val LATER_MS = 15_000L
     }

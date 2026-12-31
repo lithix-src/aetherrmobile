@@ -36,6 +36,7 @@ On this page: [What works](#what-works) · [Pictures](#pictures) · [Install](#i
 | A switch for each of cell towers, Wi-Fi, Bluetooth and the magnetic field | **Built**, tested in the same way |
 | Go on with the screen off, with a notification. Reports wait encrypted on the phone while there is no network | **Built**, tested with a made-up Android, **not yet** on a phone. Nobody measured the battery it takes |
 | [**When your station asks**](docs/USE.md#when-your-station-asks): look again, open a screen, or say what you receive. Off until you turn it on. An owner can also ask the phone to do less | **Built**, tested against a test program of the station's branch. **No station of its `main` can ask yet**, and no phone was tried |
+| [**Find a lost phone**](docs/USE.md#find-a-lost-phone): after unlocking root, the station gets its exact place and lets it ring. Off until you turn it on | **Built**, tested in the same way. **No phone was found or rang yet** |
 | Strength over days | Planned |
 
 It needs Android 12 or newer, and a station of `main` from 2026-12-31 or newer. One-time codes need a station with **Add a device**, and an older one is [joined as before](docs/USE.md#with-a-station-that-has-no-add-a-device). Phones that joined with an older version of the app [join again once](docs/USE.md#join) to refresh, listen, watch and ask.

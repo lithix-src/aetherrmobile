@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.update
 import java.time.Clock
 
 /** Reads the station again and again while the app is in sight, and puts it into what is shown. */
-class StationLook(private val shown: MutableStateFlow<Shown>, private val clock: Clock, private val pace: AppModel.Pace) {
+class StationLook(private val shown: MutableStateFlow<Shown>, private val clock: Clock, private val pace: Pace) {
     /** It never returns. learn is called each time the station was read. */
     suspend fun follow(station: StationClient, learn: () -> Unit) {
         val reader = StationReader(station)

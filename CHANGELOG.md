@@ -15,9 +15,10 @@ Back to the [README](README.md) and the [index](docs/INDEX.md).
 - The **Map** also shows where the station is, how far away and in which direction, once the station says so. No station can yet.
 - Your station can ask this phone [to look again, to show you something, or what you receive](docs/USE.md#when-your-station-asks). Everything is off until you turn it on under **Phone**, and a card or a notification asks you first.
 - The phone tells a station that lists its devices [its version, what it senses and how often](docs/PRIVACY.md#what-the-phone-says-about-itself), and [does less](docs/USE.md#when-it-asks-for-less) when an owner asks for that.
-- **Who found them** goes back 7 days, if the station says itself who found a broadcast. No station of its `main` can do any of these three yet, and the app goes on without.
+- [Find a lost phone](docs/USE.md#find-a-lost-phone): with **Can be found**, whoever unlocks root at your station gets its exact place for up to 30 minutes and can let it ring. The phone shows it and you can end it. At 10 percent battery it sends its exact place once. Off until you turn it on.
+- **Who found them** goes back 7 days, if the station says itself who found a broadcast. No station of its `main` can do any of these four yet, and the app goes on without.
 
-Not tried: this version on a real phone, a station that says where it is, and how much battery **Answer at once** takes.
+Not tried: this version on a real phone, a station that says where it is, and how much battery **Answer at once** takes. Finding a real phone, with its screen off, in battery saver or by its ringing.
 
 ## 0.5.0-beta.1, 2026-12-31
 

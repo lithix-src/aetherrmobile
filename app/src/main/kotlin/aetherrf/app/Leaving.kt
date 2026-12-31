@@ -24,3 +24,13 @@ internal suspend fun StationClient.endLogin(loginName: String): Left = try {
 } catch (_: NoAnswer) {
     Left.Stays("The station does not answer. So the login of this phone is still valid there, and what it reported is still there.")
 }
+
+/** Deletes what the phone reported. Returns what is wrong, or null. */
+internal suspend fun StationClient.deleteReported(sourceId: String): String? = try {
+    leave(sourceId)
+    null
+} catch (e: Refused) {
+    if (e.status == 404) null else "The station refused: ${e.detail}"
+} catch (_: NoAnswer) {
+    "The station does not answer, so nothing was deleted. Try again later."
+}

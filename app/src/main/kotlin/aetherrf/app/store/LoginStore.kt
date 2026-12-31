@@ -27,9 +27,11 @@ class Saved(val login: Login, val sourceId: String, val phoneName: String, val t
     val background: Boolean = true, val often: HowOften = HowOften.USUAL,
     /** What the station may ask for, and what it asked this phone to do less. The latter counts also while there is no network. */
     val offers: Offers = Offers(), val less: Less = Less(),
+    /** When the phone last sent its place with a low battery, in seconds. Never where it was. */
+    val lastPlaceAt: Long? = null,
 ) {
     fun with(takesPart: Boolean = this.takesPart, asked: Boolean = this.asked, off: Set<Sense> = this.off, background: Boolean = this.background, often: HowOften = this.often,
-        offers: Offers = this.offers, less: Less = this.less) = Saved(login, sourceId, phoneName, takesPart, asked, off, background, often, offers, less)
+        offers: Offers = this.offers, less: Less = this.less, lastPlaceAt: Long? = this.lastPlaceAt) = Saved(login, sourceId, phoneName, takesPart, asked, off, background, often, offers, less, lastPlaceAt)
     override fun toString() = "Saved"
 }
 

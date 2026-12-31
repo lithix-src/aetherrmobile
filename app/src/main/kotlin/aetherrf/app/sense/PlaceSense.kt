@@ -62,14 +62,14 @@ class PlaceSense(private val context: Context, private val quality: Int = Locati
 
     /** Asks once for where the phone is now, if what it knows is getting old. Gives up after a while, for example indoors. */
     @SuppressLint("MissingPermission") // exact is null without it.
-    suspend fun locate() {
+    suspend fun locate(waitsMs: Long = WAITS_MS) {
         val known = fix
         if (manager == null || exact == null || known != null && Duration.between(known.at, Instant.now()) < FRESH) return
         val provider = providers(manager).firstOrNull(manager::isProviderEnabled) ?: return
-        val request = LocationRequest.Builder(0).setQuality(LocationRequest.QUALITY_BALANCED_POWER_ACCURACY).setDurationMillis(WAITS_MS).build()
+        val request = LocationRequest.Builder(0).setQuality(quality).setDurationMillis(waitsMs).build()
         val stop = CancellationSignal()
         try {
-            withTimeoutOrNull(WAITS_MS) {
+            withTimeoutOrNull(waitsMs) {
                 val answer = CompletableDeferred<Location?>()
                 manager.getCurrentLocation(provider, request, stop, context.mainExecutor) { answer.complete(it) }
                 answer.await()?.let(::keep)

@@ -3,6 +3,7 @@ package aetherrf.app
 import aetherrf.core.HowOften
 import aetherrf.core.Offers
 import aetherrf.core.PhoneState
+import aetherrf.core.Searching
 import aetherrf.core.Sense
 import aetherrf.core.StationView
 import aetherrf.core.Wish
@@ -54,8 +55,20 @@ data class Shown(
     /** What the station may ask this phone for, and what it asks for now. */
     val offers: Offers = Offers(),
     val asks: List<Wish> = emptyList(),
+    /** Root looks for this phone now. Without notifications it cannot be found, because that is never secret. */
+    val search: Searching? = null,
+    val searchable: Boolean = true,
+    val lastPlaceAt: Instant? = null,
 ) {
     val reports get() = "report" in scopes
     val reads get() = "observe" in scopes
     val seesPlaces get() = reads && "locate" in scopes
 }
+
+// What the first screens say when a code does not help.
+internal const val NO_CODE = "This is not the code of a station. It starts with https://, and the station makes it for a device."
+internal const val OWNERS = "This code signs in an owner, and this app never becomes one. Make a code for the app: on the station’s page under Map, Sources, Add a device."
+internal const val HALF = "The app ended before the station had answered. Try again. The same code still works for this phone, and for no other."
+
+/** followMs is how often a refresh of the station is followed, and askS how long one call waits for what the station asks. */
+class Pace(val lookMs: Long = 10_000, val readMs: Long = 60_000, val followMs: Long = 2_000, val askS: Int = 60)
