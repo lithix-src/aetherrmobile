@@ -4,9 +4,9 @@ import aetherrf.app.ui.App
 import aetherrf.core.Phase
 import aetherrf.core.SimulatedRadio
 import aetherrf.core.SimulatedShows
-import aetherrf.core.SimulatedStation
 import aetherrf.core.StationClient
 import android.graphics.Bitmap
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -27,6 +27,10 @@ import androidx.compose.ui.test.performTextReplacement
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -295,6 +299,51 @@ class InterfaceScreensTest {
         press("Map")
         press("Heard 0")
         sees("Nobody listened for aircraft")
+    }
+
+    @Test fun `buoys and stations on land are drawn and named as such`() {
+        it.station.radio = SimulatedRadio(signals, shows = SimulatedShows(others = true))
+        ready(); show()
+        press("Map")
+        it.until("the map says what is on it", rule::waitForIdle) { rule.onAllNodes(hasContentDescription("1 aircraft, 2 ships, 4 others", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        press("Heard 7")
+        sees("Buoy or beacon, only on charts")
+        press("Key")
+        sees("A buoy or beacon")
+        picture("17-map-others")
+    }
+
+    /** Out of sight Android may cut the network. What failed then would stand on the map when someone comes back. */
+    @Test fun `out of sight the map is not read, and back in sight it is read at once`() {
+        val owner = object : LifecycleOwner { override val lifecycle = LifecycleRegistry(this) }
+        fun reads() = it.station.requests.count { r -> r == "GET /v1/positions" }
+        ready()
+        owner.lifecycle.currentState = Lifecycle.State.RESUMED
+        rule.setContent { CompositionLocalProvider(LocalLifecycleOwner provides owner) { val shown by it.model.shown.collectAsState(); App(shown, it.model) { it.clock.instant() } } }
+        press("Map")
+        it.until("it was read", rule::waitForIdle) { reads() == 1 && it.desk.state.value.map != null }
+        rule.runOnIdle { owner.lifecycle.currentState = Lifecycle.State.CREATED }
+        it.station.silent = true
+        rule.mainClock.advanceTimeBy(120_000)
+        rule.waitForIdle()
+        assertEquals(1, reads())
+        it.station.silent = false
+        rule.runOnIdle { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+        it.until("it was read again", rule::waitForIdle) { reads() == 2 }
+        gone("could not be read")
+    }
+
+    @Test fun `a map that could not be read says only that, and tries again soon`() {
+        ready(); show()
+        press("Map")
+        it.until("it was read", rule::waitForIdle) { it.desk.state.value.map != null }
+        it.station.loseReply += "GET /v1/mesh"
+        rule.mainClock.advanceTimeBy(31_000)
+        sees("could not be read just now, so this is as it was")
+        gone("does not answer") // The line on top says how the station is.
+        it.station.loseReply.clear()
+        rule.mainClock.advanceTimeBy(6_000)
+        it.until("it is read again", rule::waitForIdle) { it.desk.state.value.mapProblem == null }
     }
 
     @Test @Config(qualifiers = "w360dp-h640dp-hdpi")

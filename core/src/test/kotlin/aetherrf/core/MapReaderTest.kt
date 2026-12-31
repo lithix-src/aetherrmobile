@@ -25,6 +25,13 @@ class MapReaderTest {
         assertEquals(2, view.aircraft?.heard)
     }
 
+    @Test fun `what is no ship is not called one`() {
+        val others = read(SimulatedShows(others = true)).senders.drop(2)
+        assertEquals(listOf(Sender.Kind.MARK, Sender.Kind.LAND, Sender.Kind.RESCUE, Sender.Kind.BEACON, Sender.Kind.SHIP), others.map { it.kind })
+        assertEquals(listOf("MB", "A station on land", "A rescue aircraft", "A distress beacon", "A ship"), others.map { it.name })
+        assertEquals(listOf("Buoy or beacon, only on charts", "Station on land", "Rescue aircraft, 90 kt", "Distress beacon, or a test of one", ""), others.map { it.detail })
+    }
+
     @Test fun `nobody listened is not none heard`() {
         val view = read(SimulatedShows(listened = false))
         assertTrue(view.senders.isEmpty())
