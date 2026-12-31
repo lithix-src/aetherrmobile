@@ -145,6 +145,25 @@ abstract class StationContract {
         assertTrue(phone.mapTile("45_0", 0.0, 45.0).names.any { it.name == "Paris" })
     }
 
+    @Test fun `the station takes a frequency that no list has`() {
+        val phone = client(joined().login.secret)
+        val typed = assertIs<Dialed.Plays>(Dial.read("101.1", emptyList())).broadcast
+        val job = runBlocking { Live(phone).request(assertNotNull(phone.rights().listen), typed.frequencyHz, null, "key-made-up-typed") }
+        assertEquals("running", eventually("its turn") { Live(phone).job(job.id).takeIf { it.state != "queued" } }.state)
+        runBlocking { Live(phone).cancel(job.id) }
+    }
+
+    @Test fun `what another device found comes with its name`() = runBlocking<Unit> {
+        val phone = client(joined().login.secret)
+        phone.takePart("tablet-made-up", "Tablet")
+        phone.post("/v1/mesh/sources/tablet-made-up/reports", """{"found_at":"${Instant.now()}","findings":[{"kind":"signal","state":"found","basis":"person","frequency_hz":101100000}]}""")
+        phone.report("tablet-made-up", report(Finding.cells("4g", 3, -91), Finding.nearby(Nearby.WIFI, NearbyLook.Found(7, -50)), place = Place.of(51.4779, -0.0015, 12.0)))
+        val view = StationReader(phone).read()
+        val one = view.broadcasts(Dial.FM).single { it.channel.frequency_hz == 101_100_000L }.others.single()
+        assertEquals(listOf("Tablet", Seen.FOUND, true), listOf(one.name, one.state, one.person))
+        assertEquals(listOf(3, 7), assertNotNull(view.elsewhere).devices.single().findings.map { it.count })
+    }
+
     @Test fun `the station answers without a login only that it is there`() = runBlocking<Unit> {
         assertTrue(StationClient(url, null).health() >= 0)
         assertEquals(401, assertFailsWith<Refused> { client("rfc_wrong").me() }.status)
@@ -169,4 +188,19 @@ class RealStationContract : StationContract() {
     }
 
     @AfterTest fun close() { station?.close() }
+
+    /** The rules of what can be typed are a copy of the station's, so they are compared with it. */
+    @Test fun `what can be typed is what the station plays`() = runBlocking<Unit> {
+        val owner = StationClient(url, ownerSecret)
+        val edges = listOf(54.0, 72.0, 76.0, 87.5, 88.0, 107.9, 108.0, 162.375, 162.4, 162.475, 162.55, 162.575, 174.0, 216.0, 470.0, 608.0, 121.5, 433.92, 1090.0)
+        for (mhz in edges.flatMap { listOf(it - 0.1, it, it + 0.025) }.map { "%.3f".format(java.util.Locale.ROOT, it) }) {
+            val hz = Math.round(mhz.toDouble() * 1e6)
+            val says = Regex(""""case":\s*"(\w+)"""").find(owner.get("/v1/frequencies/$hz"))!!.groupValues[1]
+            when (val typed = Dial.read(mhz, emptyList())) {
+                is Dialed.Plays -> assertEquals(if (typed.broadcast.medium == Medium.WATCH) "video" else "sound", says, "$mhz MHz")
+                // Between two stations the station names the band. It takes only the exact ones too.
+                else -> assertTrue(says !in listOf("sound", "video") || "apart" in (typed as Dialed.Cannot).words, "$mhz MHz, which the station calls $says")
+            }
+        }
+    }
 }

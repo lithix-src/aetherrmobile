@@ -25,7 +25,7 @@ fun SignalsScreen(shown: Shown, does: DeskShown, air: OnAir?, desk: Desk, now: I
     if (may) Segments(listOf("Detected", "Listen and watch"), if (plays) 1 else 0) { open(it == 1) }
     TheStation(shown)
     val view = shown.station ?: return@Screen
-    if (plays && may) Broadcasts(view, does, air, desk) else {
+    if (plays && may) Broadcasts(shown, view, does, air, desk, now) else {
         Title("Detected signals", Type.head(22))
         Detected(view, does, ways, Duration.between(shown.readAt ?: now, now).toMinutes().coerceAtLeast(0))
     }

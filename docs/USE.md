@@ -9,6 +9,7 @@ New here? [Install](INSTALL.md) it first.
 - [Join](#join)
   - [With a station that has no “Add a device”](#with-a-station-that-has-no-add-a-device)
 - [The screens](#the-screens)
+  - [Listen and watch](#listen-and-watch)
 - [Where you are](#where-you-are)
 - [What it says](#what-it-says)
   - [What the counts mean](#what-the-counts-mean)
@@ -51,7 +52,7 @@ itself and no one-time code, so clear the window after scanning.
 | Screen | Has |
 | --- | --- |
 | **Now** | What arrives at the station, what is new there, the strongest signals, what this phone senses, and how things are. **Refresh** has the station look at everything once |
-| **Signals** | Every signal of the last 24 hours that the station lists, strongest first. **Listen and watch** has the broadcasts that arrive |
+| **Signals** | Every signal of the last 24 hours that the station lists, strongest first. [**Listen and watch**](#listen-and-watch) has the broadcasts that arrive, and a field for any other |
 | **Map** | Aircraft and ships at the last place they sent, squares where this phone had a network or none, and [where you are](#where-you-are). Looking at it never uses the radio |
 | **Ask** | The station's agent. Only if the station has a [model](https://github.com/lithix-src/aethrf/blob/main/docs/MODELS.md) |
 | **Phone** | What this phone senses and [sends](PRIVACY.md), and its login |
@@ -61,6 +62,26 @@ itself and no one-time code, so clear the window after scanning.
 - **The agent** reads what the station recorded. It starts scans itself only if you turn that on for your questions. If you ask it to play something, it plays on this phone.
 - **Talk** opens the microphone until you press **Done**, at most half a minute. The station turns the sound into words, if speech is turned on there.
 - **A button is missing?** This phone's login may not do it, or the station cannot. **Phone** lists what the login may do.
+
+### Listen and watch
+
+It is under **Signals**, if this phone's login may use the radio.
+
+| You type | You get |
+| --- | --- |
+| `98.5` or `98,5` | The FM station there. They go from 87.5 to 107.9 MHz, in steps of 0.1 |
+| `162.55` | Weather radio. Its seven channels go from 162.4 to 162.55 MHz, in steps of 0.025 |
+| `25` | The television channel with this number on the air, 2 to 36. A television often shows another number |
+| `539` | The television channel that this frequency in MHz is in |
+| `9.1` | The program that a television shows under this number. Only if the station received it in the last 7 days |
+
+Everything else is refused, because it may be private. A broadcast that is not in the list may be only static where the station is.
+
+**Who found them** opens the list, with a line for the station and one for each other device that [reported](https://github.com/lithix-src/aethrf/blob/main/docs/MESH.md) the same frequency. A small phone on a button means that only another device
+found it, so the station may play nothing there. “Did not find it” and “has not looked” are two different answers.
+
+**Found, with nothing to play** has what this phone counts now, and what others counted in the last 24 hours. Mobile networks, Wi-Fi and Bluetooth are private, and [no app can use a phone's own FM or television receiver](ANDROID.md#sound-television-and-the-microphone).
+So this phone adds counts, and no stations.
 
 ## Where you are
 

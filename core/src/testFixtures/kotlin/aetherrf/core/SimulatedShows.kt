@@ -11,9 +11,13 @@ class SimulatedShows(
     /** The phone's own findings: latitude, longitude, and whether there was a network. */
     val places: List<Triple<Double, Double, Boolean>> = emptyList(),
     val sourceId: String = "phone-made-up",
+    /** How many FM stations arrive beside the usual four. With any, one more is on the air and could not be received. */
+    val moreFm: Int = 0,
     /** What the station says about its own place. An older one has no such call. */
     val station: StationPlace = StationPlace.NotSaid,
 ) {
+    private val fm = listOf(94_900_000L, 103_700_000L, 98_500_000L, 92_500_000L) + (1..moreFm).map { 88_100_000L + it * 200_000L }
+
     fun stationPlace(now: Instant): String? = when (station) {
         StationPlace.NotSaid -> null
         StationPlace.Unknown -> """{"known":false}"""
@@ -45,7 +49,7 @@ class SimulatedShows(
         fun tv(n: Int, hz: Long) = """{"above_noise_db":26,"channel":$n,"frequency_hz":$hz,"kept":false,"observation_id":"obs_tv","received":false,"receiver_id":"main","seen_at":"$now","state":"here","title":"Channel $n"}"""
         return """{"as_of":"$now","kinds":[
             {"type":"tv_broadcast","title":"Television","can_play":true,"summary":"3 arrive here now.","looked_at":"$now","more":0,"look_with":[],"unreadable":[],"channels":[${tv(25, 539_000_000)},${tv(15, 479_000_000)},${tv(33, 587_000_000)}]},
-            {"type":"fm_broadcast","title":"FM radio","can_play":true,"summary":"4 arrive here now.","looked_at":"$now","more":0,"look_with":[],"unreadable":[],"channels":[${listOf(94_900_000L, 103_700_000L, 98_500_000L, 92_500_000L).joinToString(",", transform = ::fm)}]},
+            {"type":"fm_broadcast","title":"FM radio","can_play":true,"summary":"4 arrive here now.","looked_at":"$now","more":${maxOf(0, fm.size - 50)},"look_with":[],"unreadable":[${if (moreFm > 0) fm(107_100_000) else ""}],"channels":[${fm.take(50).joinToString(",", transform = ::fm)}]},
             {"type":"weather_radio","title":"NOAA weather radio","can_play":true,"summary":"Nobody has looked.","more":0,"look_with":[],"unreadable":[],"channels":[]}]}"""
     }
 
@@ -60,15 +64,16 @@ class SimulatedShows(
         return """{"mode":"simulation","from":"${now.minusSeconds(3600)}","to":"$now","omitted":0,"looked":{"aircraft":$looked,"ships":$looked},"positions":[$list]}"""
     }
 
-    /** reported are squares that phones of this test reported, as JSON. */
-    fun mesh(now: Instant, reported: List<String>): String {
-        val squares = places.joinToString(",") { (lat, lon, network) ->
+    /** What phones and others of this test reported, and the made-up places. */
+    fun mesh(now: Instant, sources: Collection<SimulatedStation.Source>, places: Boolean): String {
+        val squares = this.places.map { (lat, lon, network) ->
             fun kept(source: String, finding: String) = """{"source_id":"$source","found_at":"$now","received_at":"$now","finding":$finding}"""
             val own = if (network) """{"kind":"connection","state":"found","basis":"measured","via":"cellular","delay_ms":90}""" else """{"kind":"connection","state":"nothing","basis":"device"}"""
-            // Another phone reported there too. The app never shows what others did.
+            // Another phone reported there too. The map never shows what others did.
             """{"latitude":$lat,"longitude":$lon,"size_deg":0.01,"findings":[${kept(sourceId, own)},${kept("phone-of-someone", own)}]}"""
-        }
-        return """{"from":"${now.minusSeconds(3600)}","to":"$now","simulated":true,"sources":[],"kinds":[],"signals":[],"radios":[],"places":[${(reported + squares).filter { it.isNotEmpty() }.joinToString(",")},
-            {"latitude":48.86,"longitude":2.35,"size_deg":0.01,"findings":[{"source_id":"phone-of-someone","found_at":"$now","received_at":"$now","finding":{"kind":"connection","state":"nothing","basis":"device"}}]}]}""".replace("[,", "[")
+        } + """{"latitude":48.86,"longitude":2.35,"size_deg":0.01,"findings":[{"source_id":"phone-of-someone","found_at":"$now","received_at":"$now","finding":{"kind":"connection","state":"nothing","basis":"device"}}]}"""
+        val all = SimulatedMesh(sources) { hz -> if (Dial.near(hz)?.first == Dial.WEATHER) "not_looked" else if (Dial.near(hz)?.second in listOf(539_000_000L, 479_000_000L, 587_000_000L) + fm) "found" else "nothing" }
+        return """{"from":"${now.minusSeconds(3600)}","to":"$now","simulated":true,"sources":[${all.sources()}],"kinds":[],"radios":[],
+            "signals":[${all.signals()}]${if (places) ""","places":[${(all.squares() + squares).joinToString(",")}]""" else ""}}"""
     }
 }

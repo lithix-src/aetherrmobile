@@ -35,10 +35,20 @@ data class Round(val id: String, val state: String, val done: Int = 0, val total
 
 /** The broadcasts of one kind that arrive at the station, best first. */
 @Serializable
-data class ChannelKind(val type: String, val title: String, val summary: String, val channels: List<Channel> = emptyList(), val can_play: Boolean = false)
+data class ChannelKind(val type: String, val title: String, val summary: String, val channels: List<Channel> = emptyList(), val can_play: Boolean = false,
+    /** On the air, and it could not be received when someone tried in the last hours. */
+    val unreadable: List<Channel> = emptyList(),
+    /** How many the station left out, because it lists at most 50 of a kind. */
+    val more: Int = 0,
+) {
+    val all get() = channels + unreadable
+}
 
 @Serializable
-data class Channel(val frequency_hz: Long, val title: String, val channel: Int? = null, val name: String? = null, val state: String = "here")
+data class Channel(val frequency_hz: Long, val title: String, val channel: Int? = null, val name: String? = null, val state: String = "here", val programs: List<Program> = emptyList()) {
+    /** channel is what a television shows, such as 9.1. */
+    @Serializable data class Program(val number: Int, val channel: String? = null, val name: String? = null)
+}
 
 /** One line of how things are: good, attention or unknown. */
 @Serializable

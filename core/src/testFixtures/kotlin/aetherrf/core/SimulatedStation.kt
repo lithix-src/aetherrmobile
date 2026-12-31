@@ -48,6 +48,8 @@ class SimulatedStation(certificate: HeldCertificate? = null, private val now: ()
 
     /** Method and path of every request, in order. */
     val requests: MutableList<String> = CopyOnWriteArrayList()
+    /** The same with what stands after the path, for those that have it. */
+    val queries: MutableList<String> = CopyOnWriteArrayList()
 
     /** Refuses requests whose "METHOD /path" starts with the key. */
     val refuse = java.util.concurrent.ConcurrentHashMap<String, Refusal>()
@@ -91,6 +93,7 @@ class SimulatedStation(certificate: HeldCertificate? = null, private val now: ()
         val path = x.requestURI.path
         val line = "${x.requestMethod} $path"
         requests += line
+        x.requestURI.query?.let { queries += "$path?$it" }
         if (silent) return
         if (lateMs > 0) stopping.await(lateMs, TimeUnit.MILLISECONDS)
         val (status, body) = try {
@@ -136,7 +139,7 @@ class SimulatedStation(certificate: HeldCertificate? = null, private val now: ()
             path.startsWith("/v1/admin/profiles/") && x.requestMethod == "PUT" -> { ownerOnly(who); 200 to json(controls.save(path.substringAfterLast("/"), parse(body))) }
             path.endsWith("/speech") -> { needs(who, "discuss"); bytes(x, controls.speech()); null }
             listOf("/v1/jobs", "/v1/discussions", "/v1/voice").any(path::startsWith) -> controls.answer(x, path, who, raw)?.let { (status, text) -> status to text.takeIf { it.isNotEmpty() }?.let(::json) }
-            line == "GET /v1/mesh" -> { needs(who, "locate"); 200 to json(radio.shows?.mesh(now(), reported()) ?: throw Problem(404, "not_found")) }
+            line == "GET /v1/mesh" -> { needs(who, "observe"); 200 to json(radio.shows?.mesh(now(), sources.values, places = who.kind == "owner" || "locate" in who.scopes) ?: throw Problem(404, "not_found")) }
             line == "GET /v1/station/place" -> { needs(who, "locate"); 200 to json(radio.shows?.stationPlace(now()) ?: throw Problem(404, "not_found")) }
             path.startsWith("/assets/map/") -> 200 to json(mapFile(path.substringAfterLast("/")) ?: throw Problem(404, "not_found"))
             x.requestMethod == "GET" -> { needs(who, "observe"); 200 to json(radio.answer(path, now()) ?: throw Problem(404, "not_found")) }
@@ -222,14 +225,6 @@ class SimulatedStation(certificate: HeldCertificate? = null, private val now: ()
                 200 to asJson(source)
             }
             else -> throw Problem(405, "method_not_allowed")
-        }
-    }
-
-    private fun reported() = sources.values.flatMap { one ->
-        one.reports.mapNotNull { report ->
-            val at = report["place"]?.jsonObject ?: return@mapNotNull null
-            val found = report["findings"]!!.jsonArray.joinToString(",") { """{"source_id":"${one.id}","found_at":${report["found_at"]},"received_at":${report["found_at"]},"finding":$it}""" }
-            """{"latitude":${at["latitude"]},"longitude":${at["longitude"]},"size_deg":0.01,"findings":[$found]}"""
         }
     }
 

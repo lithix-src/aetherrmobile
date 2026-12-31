@@ -41,7 +41,7 @@ android {
 }
 
 dependencies {
-    implementation("aetherrf:core:0.5.0")
+    implementation("aetherrf:core:0.6.0")
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.ui:ui")
@@ -56,7 +56,7 @@ dependencies {
     // Plays television. Its own screens are not used, and nothing of it reaches the network: the app gives it the pieces.
     implementation("androidx.media3:media3-exoplayer:1.11.2")
 
-    testImplementation(testFixtures("aetherrf:core:0.5.0"))
+    testImplementation(testFixtures("aetherrf:core:0.6.0"))
     testImplementation(platform("androidx.compose:compose-bom:2026.09.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("org.robolectric:robolectric:4.18.1")

@@ -7,6 +7,8 @@ import aetherrf.core.CellLook
 import aetherrf.core.Channel
 import aetherrf.core.ChannelKind
 import aetherrf.core.ConnectionLook
+import aetherrf.core.Counted
+import aetherrf.core.Dial
 import aetherrf.core.Finding
 import aetherrf.core.HowOften
 import aetherrf.core.Medium
@@ -14,9 +16,11 @@ import aetherrf.core.Nearby
 import aetherrf.core.NearbyLook
 import aetherrf.core.RadioState
 import aetherrf.core.Rights
+import aetherrf.core.Seen
 import aetherrf.core.Sense
 import aetherrf.core.Signal
 import aetherrf.core.Via
+import aetherrf.core.Witness
 import androidx.compose.ui.graphics.Color
 import java.time.Duration
 import java.time.Instant
@@ -150,4 +154,36 @@ fun broadcast(one: Channel, type: String) =
     if (type == "tv_broadcast") Broadcast(Medium.WATCH, one.frequency_hz, one.name ?: one.title) else Broadcast(Medium.LISTEN, one.frequency_hz, one.name ?: "${exact(one.frequency_hz)} MHz")
 
 /** 98.5, and 162.475 for weather radio. */
-fun exact(hz: Long): String = String.format(Locale.ROOT, "%.3f", hz / 1e6).trimEnd('0').let { if (it.endsWith('.')) it + "0" else it }
+fun exact(hz: Long): String = Dial.mhz(hz)
+
+/** What the station itself says about a broadcast in the list. */
+fun station(state: String) = when (state) {
+    "here" -> "The station: in its newest look"
+    "missed" -> "The station: not in its newest look, but shortly before"
+    "old" -> "The station: found it, and has not looked for a day"
+    "gone" -> "The station: does not find it now"
+    "not_checked", "not_looked" -> "The station: has not looked"
+    "unreadable" -> "The station: on the air, but could not be received"
+    "weak" -> "The station: something is there, but too little for its own list"
+    "nothing" -> "The station: looked, and did not find it"
+    else -> "The station: ${state.replace('_', ' ')}"
+}
+
+/** What another device says about a broadcast. person: somebody there noticed it. */
+fun witness(one: Witness, now: Instant) = "${one.name}: " + when (one.state) {
+    Seen.FOUND -> if (one.person) "comes in there, somebody says" else "found it"
+    Seen.NOTHING -> if (one.person) "does not come in there, somebody says" else "looked, and did not find it"
+    Seen.NOT_LOOKED -> "could not look"
+} + ", ${ago(Duration.between(one.at, now))}"
+
+/** Everything that one device counted, in one line. */
+fun counts(all: List<Counted>) = all.groupBy { it.kind }.entries.joinToString(". ") { (kind, these) ->
+    val found = these.filter { it.state == Finding.FOUND }
+    val what = when (kind) { "cellular" -> "Cell towers"; "wifi" -> "Wi-Fi"; else -> "Bluetooth" }
+    val best = found.mapNotNull { it.levelDbm }.maxOrNull()
+    "$what: " + when {
+        found.isNotEmpty() -> found.sumOf { it.count ?: 0 }.toString() + (best?.let { ", strongest ${dbm(it)}" } ?: "")
+        these.any { it.state == Finding.NOTHING } -> "looked, and found none"
+        else -> "could not look"
+    }
+}

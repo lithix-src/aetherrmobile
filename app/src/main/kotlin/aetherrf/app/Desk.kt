@@ -50,7 +50,7 @@ data class DeskShown(
 )
 
 /** What someone does at the station from this phone: refresh, listen, watch, ask, and look at the map. There is one for each login. */
-class Desk(private val station: StationClient, private val sourceId: String, private val scope: CoroutineScope, media: Media) {
+class Desk(private val station: StationClient, val sourceId: String, private val scope: CoroutineScope, media: Media) {
     private val mutable = MutableStateFlow(DeskShown())
     val state: StateFlow<DeskShown> = mutable.asStateFlow()
     private val player = media.player

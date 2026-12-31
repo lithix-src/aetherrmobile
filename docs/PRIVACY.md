@@ -71,6 +71,7 @@ How a report gets there: [other sources](https://github.com/lithix-src/aethrf/bl
 | What you ask | The text goes to your station, which gives it to the model that its owner chose, and keeps the discussion for a limited time. The phone keeps it only in memory |
 | The microphone | Only from **Talk** until **Done** or **Cancel**, at most half a minute, and never with the app out of sight. The sound goes to your station, is turned into words there, and is not kept |
 | The map | The pieces of the map come from your station, so no map service learns where you look. Of the places that sources reported, the app keeps and shows only this phone's |
+| [Who found what](USE.md#listen-and-watch) | The names, counts and frequencies that your station has from its other sources. The app shows no place of theirs, and keeps none |
 | Where you are on the map | Nothing. The [exact place](USE.md#where-you-are) is asked for only while the map is open, and is only in memory. The station says where it is, and the phone works out the distance |
 | Aircraft and ships | What they broadcast publicly and your station heard. No person, and no phone |
 

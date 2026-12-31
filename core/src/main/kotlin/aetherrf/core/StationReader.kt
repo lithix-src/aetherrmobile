@@ -41,6 +41,8 @@ data class StationView(
     val here: Here? = null,
     val channels: List<ChannelKind> = emptyList(),
     val situation: List<Item> = emptyList(),
+    /** What other devices reported. null at a station that knows none. */
+    val elsewhere: Elsewhere? = null,
 )
 
 /** Reads what the station recorded. It never uses the station's receiver. */
@@ -49,14 +51,15 @@ class StationReader(private val station: StationClient) {
         val about = async { json.decode<AStation>(station.get("/v1/station")) }
         val found = async { json.decode<ASignals>(station.get("/v1/signals?limit=100")) }
         val here = async { station.here() }
-        val channels = async { newer { json.decode<Channels>(station.get("/v1/channels")).kinds } }
+        val channels = async { newer { json.decode<Channels>(station.get("/v1/channels?limit=50")).kinds } }
         val situation = async { newer { json.decode<Situation>(station.get("/v1/situation")).items } }
+        val elsewhere = async { station.elsewhere() }
         val at = about.await()
         val all = found.await()
         val signals = all.signals.sortedByDescending { it.above_noise_db }.map { Signal(it.frequency_hz, it.above_noise_db, it.title, it.type, Instant.parse(it.measured_at)) }
         StationView(
             at.mode == "simulation", at.radio(), look(all.looked, signals, Instant.parse(at.now)), Instant.parse(at.now), signals, maxOf(all.signals_total, signals.size),
-            all.messages.map { HeardOf(it.title, it.senders.takeIf { _ -> it.at != null }) }, here.await(), channels.await().orEmpty(), situation.await().orEmpty(),
+            all.messages.map { HeardOf(it.title, it.senders.takeIf { _ -> it.at != null }) }, here.await(), channels.await().orEmpty(), situation.await().orEmpty(), elsewhere.await(),
         )
     }
 
