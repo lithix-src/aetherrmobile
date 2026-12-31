@@ -22,6 +22,7 @@ data class MapView(
     val aircraft: Listened?,
     val ships: Listened?,
     val squares: List<Square>,
+    val station: StationPlace,
 )
 
 /** Reads what the station knows of places. It never uses the station's receiver, and shows no other phone. */
@@ -29,8 +30,9 @@ class MapReader(private val station: StationClient, private val sourceId: String
     suspend fun read(): MapView = coroutineScope {
         val positions = async { json.decode<Positions>(station.get("/v1/positions")) }
         val mesh = async { newer { json.decode<Mesh>(station.get("/v1/mesh?hours=168")) } }
+        val own = async { station.ownPlace() }
         val at = positions.await()
-        MapView(Instant.parse(at.to), at.positions.mapNotNull(::sender), at.looked.aircraft.said(), at.looked.ships.said(), mesh.await()?.places.orEmpty().mapNotNull(::square))
+        MapView(Instant.parse(at.to), at.positions.mapNotNull(::sender), at.looked.aircraft.said(), at.looked.ships.said(), mesh.await()?.places.orEmpty().mapNotNull(::square), own.await())
     }
 
     private fun sender(one: Position): Sender? {

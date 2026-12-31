@@ -93,7 +93,7 @@ private fun Home(shown: Shown, model: AppModel, clock: () -> Instant) {
             when (tab) {
                 Tab.NOW -> NowScreen(shown, does, now, model, ways)
                 Tab.SIGNALS -> SignalsScreen(shown, does, air, desk, now, plays, { plays = it }, ways)
-                Tab.MAP -> MapScreen(shown, does, desk, now)
+                Tab.MAP -> MapScreen(shown, does, desk, now, model.whereabouts)
                 Tab.ASK -> AskScreen(shown, does, desk)
                 Tab.PHONE -> PhoneScreen(shown, does, model)
             }

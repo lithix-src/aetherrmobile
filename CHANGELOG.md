@@ -2,6 +2,13 @@
 
 Back to the [README](README.md) and the [index](docs/INDEX.md).
 
+## 0.6.0-beta.1, not released yet
+
+- The **Map** shows [where you are](docs/USE.md#where-you-are), how exactly the phone knows it, and a button that centers on you. The exact place stays on the phone.
+- It also shows where the station is, how far away and in which direction, once the station says so. No station can yet.
+
+Not tried: a real phone, and a station that says where it is.
+
 ## 0.5.0-beta.1, 2026-12-31
 
 - [Joins](docs/USE.md#join) with a code that works once, from **Add a device** on the station's page. The phone makes its own secret, and the station gets only its SHA-256.

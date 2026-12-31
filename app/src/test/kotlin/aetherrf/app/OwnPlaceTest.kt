@@ -2,7 +2,6 @@ package aetherrf.app
 
 import aetherrf.app.sense.PhoneWhereabouts
 import aetherrf.app.ui.App
-import aetherrf.app.ui.MapScreen
 import aetherrf.core.Fix
 import aetherrf.core.Own
 import aetherrf.core.SimulatedRadio
@@ -65,21 +64,18 @@ class OwnPlaceTest {
     private fun drawn(what: String) = it.until("the map has: $what", rule::waitForIdle) { rule.onAllNodes(hasContentDescription(what, substring = true)).fetchSemanticsNodes().isNotEmpty() }
 
     private fun picture(name: String) {
-        it.until("the map itself") { "world" in it.desk.tiles.value && "45_0" in it.desk.tiles.value }
+        it.until("the map itself") { "world" in it.desk.tiles.value }
+        rule.mainClock.advanceTimeBy(500)
+        it.until("the near piece of it") { "world" in it.desk.tiles.value && "45_0" in it.desk.tiles.value }
         rule.waitForIdle()
         val file = File(System.getProperty("shots")!!, "$name.png").apply { parentFile!!.mkdirs() }
         file.outputStream().use { out -> rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, out) }
     }
 
-    /** The map as it is once the station says something about its own place. */
     private fun showWith(station: StationPlace) {
-        ready(takePart = true)
-        it.desk.readMap()
-        it.until("the map was read") { it.desk.state.value.map != null }
-        rule.setContent {
-            val shown by it.model.shown.collectAsState(); val does by it.desk.state.collectAsState()
-            MapScreen(shown, does.copy(map = does.map?.copy(station = station)), it.desk, it.clock.instant(), it.model.whereabouts)
-        }
+        it.station.radio = SimulatedRadio(mode = "hackrf", shows = SimulatedShows(station = station))
+        ready(takePart = true); show()
+        press("Map")
     }
 
     @Test fun `the map shows where the phone is while it takes part, and only while the map is open`() {
@@ -118,12 +114,13 @@ class OwnPlaceTest {
         press("Map")
         sees("Android has not said yet where the phone is")
         rule.onNodeWithContentDescription("Center on me").assertDoesNotExist()
-        it.whereabouts.says = Own.Not(WhyNot.LOCATION_OFF)
+        fun then(says: Own) { it.whereabouts.says = says; rule.mainClock.advanceTimeBy(1_100) } // It is asked every second.
+        then(Own.Not(WhyNot.LOCATION_OFF))
         sees("Location is turned off on this phone")
         sees("Turn location on")
-        it.whereabouts.says = Own.Not(WhyNot.NOT_ALLOWED)
+        then(Own.Not(WhyNot.NOT_ALLOWED))
         sees("may not know where this phone is")
-        it.whereabouts.says = Own.At(Fix(51.4779, -0.0015, 12.0, it.clock.instant() - Duration.ofMinutes(7)))
+        then(Own.At(Fix(51.4779, -0.0015, 12.0, it.clock.instant() - Duration.ofMinutes(7))))
         sees("It was here 7 min ago")
     }
 
@@ -155,7 +152,7 @@ class OwnPlaceTest {
         press("Map")
         sees("Known to about 12 m")
         it.until("a report") { it.model.shown.value.phone.sentAt != null }
-        assertFalse(it.station.requests.any { r -> "51.47" in r || "/v1/place" in r })
+        assertFalse(it.station.requests.any { r -> "51.47" in r || "/v1/place" in r || r.startsWith("PUT /v1/station") })
         assertEquals(51.48, it.model.shown.value.phone.lastSent!!.place!!.latitude, 0.0)
     }
 

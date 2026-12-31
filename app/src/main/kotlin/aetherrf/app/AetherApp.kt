@@ -5,6 +5,7 @@ import aetherrf.app.keep.Notices
 import aetherrf.app.play.AndroidPlayer
 import aetherrf.app.play.PhoneEars
 import aetherrf.app.sense.PhoneSenses
+import aetherrf.app.sense.PhoneWhereabouts
 import aetherrf.app.store.KeystoreLocker
 import aetherrf.app.store.LoginStore
 import aetherrf.app.store.ReportStore
@@ -36,7 +37,7 @@ class AetherApp : Application() {
         model = AppModel(
             LoginStore(noBackupFilesDir, locker), SensesSwitch(senses, senses::start, senses::stop), Clock.systemUTC(),
             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), keeper = keeper, outbox = ReportStore(File(noBackupFilesDir, "waiting"), locker),
-            media = media,
+            media = media, whereabouts = PhoneWhereabouts(this),
         )
         return model
     }

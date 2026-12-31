@@ -9,6 +9,7 @@ New here? [Install](INSTALL.md) it first.
 - [Join](#join)
   - [With a station that has no “Add a device”](#with-a-station-that-has-no-add-a-device)
 - [The screens](#the-screens)
+- [Where you are](#where-you-are)
 - [What it says](#what-it-says)
   - [What the counts mean](#what-the-counts-mean)
 - [With the screen off](#with-the-screen-off)
@@ -51,7 +52,7 @@ itself and no one-time code, so clear the window after scanning.
 | --- | --- |
 | **Now** | What arrives at the station, what is new there, the strongest signals, what this phone senses, and how things are. **Refresh** has the station look at everything once |
 | **Signals** | Every signal of the last 24 hours that the station lists, strongest first. **Listen and watch** has the broadcasts that arrive |
-| **Map** | Aircraft and ships at the last place they sent, and squares where this phone had a network or none. Looking at it never uses the radio |
+| **Map** | Aircraft and ships at the last place they sent, squares where this phone had a network or none, and [where you are](#where-you-are). Looking at it never uses the radio |
 | **Ask** | The station's agent. Only if the station has a [model](https://github.com/lithix-src/aethrf/blob/main/docs/MODELS.md) |
 | **Phone** | What this phone senses and [sends](PRIVACY.md), and its login |
 
@@ -60,6 +61,15 @@ itself and no one-time code, so clear the window after scanning.
 - **The agent** reads what the station recorded. It starts scans itself only if you turn that on for your questions. If you ask it to play something, it plays on this phone.
 - **Talk** opens the microphone until you press **Done**, at most half a minute. The station turns the sound into words, if speech is turned on there.
 - **A button is missing?** This phone's login may not do it, or the station cannot. **Phone** lists what the login may do.
+
+## Where you are
+
+On the **Map**, the green point is this phone. A circle around it says how far off it may be, once you are near enough to see it. The pin button centers the map on you, and **Show all** goes back to everything.
+
+- **Below the map** stands how far away the station is and in which direction, in a straight line. If both are nearer to each other than their places are exact, it gives no direction.
+- **The station needs a place for that.** Someone has to tell it, on its own page. Until then the app says that nobody did, and an older station “does not say where it is itself”.
+- **If the phone does not take part**, nothing asks where it is until you press **Show where I am**. That ends when you leave the map, and nothing is reported.
+- **[Your exact place](PRIVACY.md#what-you-use-at-the-station)** stays on the phone. The app works out the distance itself.
 
 ## What it says
 

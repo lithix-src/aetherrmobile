@@ -43,7 +43,7 @@ internal fun mayUseLocationNow(context: Context) = context.getSystemService(AppO
 /** What this phone senses. It works between start and stop, and does nothing otherwise. changed is told of another network or square. */
 class PhoneSenses(private val context: Context, changed: () -> Unit = {}) : Senses {
     private val networks = NetworkSense(context, changed)
-    private val places = PlaceSense(context, changed)
+    private val places = PlaceSense(context, changed = changed)
     private val wifi = WifiSense(context)
     private val bluetooth = BluetoothSense(context)
     private val magnet = FieldSense(context)

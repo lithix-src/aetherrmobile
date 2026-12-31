@@ -19,7 +19,7 @@ import java.time.Duration
 import java.time.Instant
 
 /** Where the phone is, from Android itself and without Google's services. The newest place is only in memory. */
-class PlaceSense(private val context: Context, private val changed: () -> Unit = {}) {
+class PlaceSense(private val context: Context, private val quality: Int = LocationRequest.QUALITY_BALANCED_POWER_ACCURACY, private val changed: () -> Unit = {}) {
     private val manager = context.getSystemService(LocationManager::class.java)
     private var exact: Boolean? = null // Null while it does not listen.
     private var every: Duration? = null
@@ -44,7 +44,7 @@ class PlaceSense(private val context: Context, private val changed: () -> Unit =
         this.every = every
         if (manager == null || same || !fine && !allowed(ACCESS_COARSE_LOCATION)) return
         manager.removeUpdates(listener)
-        val request = LocationRequest.Builder(every.toMillis()).setQuality(LocationRequest.QUALITY_BALANCED_POWER_ACCURACY).build()
+        val request = LocationRequest.Builder(every.toMillis()).setQuality(quality).build()
         for (provider in providers(manager)) {
             manager.getLastKnownLocation(provider)?.let(::keep)
             manager.requestLocationUpdates(provider, request, context.mainExecutor, listener)
