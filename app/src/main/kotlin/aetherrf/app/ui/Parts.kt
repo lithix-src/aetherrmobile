@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -108,6 +109,21 @@ fun SwitchRow(icon: ImageVector, title: String, below: String, on: Boolean, pres
     Icon(icon, if (on) Ink.lime else Ink.soft, 22)
     Column(Modifier.weight(1f)) { Words(title, Type.text(14, 600)); Note(below, Ink.soft) }
     Knob(on, 48, 28)
+}
+
+/** One of a few choices. */
+@Composable
+fun Segments(names: List<String>, chosen: Int, press: (Int) -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(Modifier.fillMaxWidth().height(44.dp).clip(shape).border(1.dp, Ink.line2, shape)) {
+        names.forEachIndexed { i, name ->
+            val here = i == chosen
+            if (i > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(Ink.line2))
+            Box(Modifier.weight(1f).fillMaxHeight().background(if (here) Ink.limeOn else Ink.raised).selectable(here, role = Role.RadioButton) { press(i) }, Alignment.Center) {
+                Words(name, Type.text(13, 600, if (here) Ink.lime else Ink.ink))
+            }
+        }
+    }
 }
 
 @Composable

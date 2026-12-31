@@ -2,6 +2,18 @@
 
 Back to the [README](README.md).
 
+## 0.3.0, not released yet
+
+- Goes on with the screen off, or while you use another app, with a notification that says what it counted and has **Stop**. This is on by default, and has a switch under **Phone**.
+- Reports that wait for a network are kept encrypted on the phone for up to 24 hours, also when the app ends. Turning the phone off deletes them.
+- A choice of how often it reports: about every 15, 5 or 2 minutes.
+- Says in a notification that it stopped after a restart of the phone or an update of the app. One tap goes on.
+- A phone that changes from Wi-Fi to mobile data is no longer reported as one without a network for that moment.
+- Says “could not look” when Android does not let the app look out of sight. Android answers with an empty list then, which would have read as “none”.
+- Asks for one more permission, to show notifications. It never asks for the location “all the time”.
+
+Not tried: a real phone. So nobody knows yet how much battery it takes, how punctual it is, and whether the maker of a phone stops it.
+
 ## 0.2.0, not released yet
 
 - Counts Wi-Fi networks and Bluetooth devices, shows how strong the strongest is, and reports both. No name and no address is shown, kept or sent.

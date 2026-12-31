@@ -6,6 +6,7 @@ import aetherrf.app.Stage
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.BLUETOOTH_SCAN
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.CAMERA
 import android.content.ClipboardManager
 import android.content.Context
@@ -13,6 +14,7 @@ import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
 import android.provider.Settings
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
@@ -165,9 +167,19 @@ fun AllowScreen(shown: Shown, endOwner: () -> Unit, answered: (Boolean) -> Unit)
             Choice(Icons.place, "Exact location", "Android shows cell towers and Wi-Fi only with it. Only a square of about 1 km is sent.", "Allow the location", ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
             Rule()
             Choice(Icons.bluetooth, "Nearby devices", "To count Bluetooth devices. No names, no addresses.", "Allow nearby devices", BLUETOOTH_SCAN)
+            if (ASKS_FOR_NOTICES) Rule()
+            AllowNotice()
         }
-        Note("Nothing is measured before you press “Take part”. This version measures and reports only while the app is open.")
+        Note("Nothing is measured before you press “Take part”. After that it goes on with the screen off and shows a notification, until you turn it off here or there.")
     }
+}
+
+private val ASKS_FOR_NOTICES = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+/** Older versions of Android show notifications without asking. */
+@Composable
+fun ColumnScope.AllowNotice() {
+    if (ASKS_FOR_NOTICES) Choice(Icons.now, "Notification", "Says that this phone takes part, and when it stopped. It goes on without one, but you would not see it.", "Allow the notification", POST_NOTIFICATIONS)
 }
 
 @Composable

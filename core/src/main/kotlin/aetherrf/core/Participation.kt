@@ -16,8 +16,11 @@ interface Senses {
     suspend fun cells(): CellLook
     suspend fun nearby(kind: Nearby): NearbyLook
     suspend fun field(): FieldLook
-    fun network(): Network
+    suspend fun network(): Network
     fun fix(): Fix?
+
+    /** Asks for a fresh place, if the one that [fix] knows is getting old. */
+    suspend fun locate() = Unit
 }
 
 /** Whether the phone itself has a network, whatever the station does. */
@@ -41,6 +44,13 @@ enum class Ended(val words: String) {
     FULL("As many sources as fit take part already. Remove one at the station first."),
 }
 
+/** How often the phone reports, and how often it looks whether it moved while the app is out of sight. */
+enum class HowOften(val every: Duration, val places: Duration) {
+    SPARING(Duration.ofMinutes(15), Duration.ofMinutes(5)),
+    USUAL(Duration.ofMinutes(5), Duration.ofMinutes(2)),
+    OFTEN(Duration.ofMinutes(2), Duration.ofMinutes(1)),
+}
+
 data class Level(val at: Instant, val strongestDbm: Int?)
 
 data class PhoneState(
@@ -62,7 +72,7 @@ data class PhoneState(
 
 /**
  * This phone as a source of the station. It looks once for each call of [round], and reports what changed. Reports
- * wait in memory while there is no network. Whoever calls it stops by not calling it any more.
+ * wait in the outbox while there is no network. Whoever calls it stops by not calling it any more.
  */
 class Participation(
     private val station: StationClient,
@@ -71,6 +81,8 @@ class Participation(
     private val senses: Senses,
     private val clock: Clock,
     private var off: Set<Sense> = emptySet(),
+    private val outbox: Outbox = Outbox.InMemory(),
+    private var often: HowOften = HowOften.USUAL,
 ) {
     /** One look around, and in which square it began. */
     private class Around(val look: NearbyLook, val at: Instant, val place: Place?)
@@ -84,23 +96,28 @@ class Participation(
     private val around = mutableMapOf<Nearby, Around>()
     private val looking = mutableMapOf<Sense, Job>()
     private var registered = false
+    private var opened = false
     private var said: Said? = null
     private var checkedAt = Instant.MIN
 
-    suspend fun round() {
+    /** inSight is false while nobody looks at the app. The phone may then lie still for long, so it asks for a fresh place. */
+    suspend fun round(inSight: Boolean = true) {
         if (state.value.ended != null) return
-        look()
+        if (!opened) { queue += outbox.read(); opened = true }
+        if (!inSight) senses.locate()
+        look(inSight)
         val now = clock.instant()
         mutable.update { it.copy(place = square(now)) }
         val connection = connection(now)
         mutable.update { it.copy(connection = connection) }
+        while (queue.isNotEmpty() && Duration.between(queue.first().foundAt, now) >= TAKES_WITHIN) { gone(); drop() }
         if (due(connection, now)) queue(connection, now)
         if (connection is ConnectionLook.Reached) send()
         mutable.update { it.copy(waiting = queue.size) }
     }
 
     /** Looks at everything at once, and shows each as soon as it is known. A look for Bluetooth takes some seconds. */
-    private suspend fun look() = coroutineScope {
+    private suspend fun look(inSight: Boolean) = coroutineScope {
         val began = clock.instant()
         val here = square(began)
         fun ask(sense: Sense, what: suspend () -> Unit) { if (sense !in off) looking[sense] = launch { what() } }
@@ -109,7 +126,8 @@ class Participation(
             around[kind] = Around(look, began, here)
             mutable.update { it.copy(nearby = it.nearby + (kind to look)) }
         }
-        ask(Sense.MAGNETIC) {
+        // The magnetic field is only shown, so there is nothing to read while nobody looks.
+        if (inSight) ask(Sense.MAGNETIC) {
             val field = senses.field()
             val now = clock.instant()
             mutable.update { it.copy(field = field, fields = it.fields.filter { one -> recent(one.at, now) } + FieldAt(now, (field as? FieldLook.Measured)?.microtesla)) }
@@ -120,6 +138,11 @@ class Participation(
             mutable.update { it.copy(cells = cells, place = square(now), history = remember(it.history, cells, now)) }
         }
     }
+
+    fun often(often: HowOften) { this.often = often }
+
+    /** How long until the next report is due, if nothing changes before. */
+    fun next(): Duration = said?.let { often.every - Duration.between(it.at, clock.instant()) }?.coerceIn(Duration.ofSeconds(1), often.every) ?: often.every
 
     /** Turns senses off and on. A look that is under way ends at once, and what it found before is not reported any more. */
     fun switch(off: Set<Sense>) {
@@ -184,15 +207,15 @@ class Participation(
         val key = key(connection)
         val since = Duration.between(last.at, now)
         val moved = state.value.place.let { it != null && last.place?.sameSquare(it) != true }
-        return key != null && key != last.connection || moved && since >= MOVES_EVERY || since >= SAYS_EVERY
+        return key != null && key != last.connection || moved && since >= MOVES_EVERY || since >= often.every
     }
 
-    private fun queue(connection: ConnectionLook, now: Instant) {
+    private suspend fun queue(connection: ConnectionLook, now: Instant) {
         val place = state.value.place
         val all = listOfNotNull(finding(connection)) + around(place) + state.value.cells?.let(::findings).orEmpty()
         if (all.isEmpty()) return // Every sense is off and the station is silent, so there is nothing to say yet.
-        queue.addLast(Report(now, all, place))
-        while (queue.size > MOST_WAITING) { queue.removeFirst(); drop() }
+        Report(now, all, place).let { queue.addLast(it); outbox.add(it) }
+        while (queue.size > MOST_WAITING) { gone(); drop() }
         said = Said(now, key(connection) ?: said?.connection, place)
     }
 
@@ -217,14 +240,15 @@ class Participation(
         }
     }
 
+    private suspend fun gone() = outbox.remove(queue.removeFirst())
+
     private suspend fun send() {
         try {
             if (!registered) { station.takePart(sourceId, name); registered = true }
             while (queue.isNotEmpty()) {
                 val next = queue.first()
-                if (Duration.between(next.foundAt, clock.instant()) >= TAKES_WITHIN) { queue.removeFirst(); drop(); continue }
                 if (!sent(next)) return
-                queue.removeFirst()
+                gone()
             }
         } catch (_: NoAnswer) { // It waits until there is an answer again.
         } catch (e: Refused) { ended(e) }
@@ -243,7 +267,7 @@ class Participation(
         return true
     }
 
-    private fun ended(e: Refused) {
+    private suspend fun ended(e: Refused) {
         val why = when (e.status) {
             401 -> Ended.LOGIN_ENDED
             403 -> Ended.NOT_ALLOWED
@@ -252,6 +276,7 @@ class Participation(
             else -> { if (e.status < 500) mutable.update { it.copy(problem = "The station refused: ${e.detail}") }; return }
         }
         queue.clear()
+        outbox.clear()
         mutable.update { it.copy(on = false, ended = why, waiting = 0) }
     }
 
@@ -262,10 +287,9 @@ class Participation(
         private val LOOKS_AROUND_AGAIN: Duration = Duration.ofSeconds(30)
         private val CHECKS_EVERY: Duration = Duration.ofMinutes(1)
         private val MOVES_EVERY: Duration = Duration.ofMinutes(1)
-        val SAYS_EVERY: Duration = Duration.ofMinutes(5)
         private val PLACE_LASTS: Duration = Duration.ofMinutes(2)
         private val REMEMBERS: Duration = Duration.ofHours(1)
         private val TAKES_WITHIN: Duration = Duration.ofHours(24)
-        private const val MOST_WAITING = 200
+        private const val MOST_WAITING = 1_000 // More than a day at the fastest pace.
     }
 }

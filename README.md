@@ -7,10 +7,10 @@ receives, and makes the phone one of the station's [sources](https://github.com/
 | --- | --- |
 | Join your station with the code from `task phone:link`, or its link | **Built.** Tested against the station's own test program, **not yet** with a real phone or Tailscale |
 | The live screen: cell towers, Wi-Fi, Bluetooth, connection, place, and what the station receives | **Built**, tested in the same way |
-| Report cell towers, how many Wi-Fi networks and Bluetooth devices, connection and place while the app is open. One switch turns all of it off | **Built**, tested in the same way. No real cell tower, network or device was ever counted |
+| Report cell towers, how many Wi-Fi networks and Bluetooth devices, connection and place. One switch turns all of it off | **Built**, tested in the same way. No real cell tower, network or device was ever counted |
 | The magnetic field, only on the phone's own screen, because the [station cannot take it yet](docs/API_PROPOSALS.md) | **Built**, tested in the same way. No real sensor was ever read |
 | A switch for each of cell towers, Wi-Fi, Bluetooth and the magnetic field | **Built**, tested in the same way |
-| Screen off, a notification, and reports that survive closing the app | Planned as version 0.3 |
+| Go on with the screen off, with a notification. Reports wait encrypted on the phone while there is no network | **Built**, tested with a made-up Android, **not yet** on a phone. Nobody measured the battery it takes |
 | The map of findings and dead spots, and strength over days | Planned as version 0.4 |
 
 It needs Android 12 or newer, and a station that has the mesh, which is on the branch `claude/project-thread-rz55pj` today.

@@ -2,6 +2,7 @@ package aetherrf.app.ui
 
 import aetherrf.app.AppModel
 import aetherrf.app.Shown
+import aetherrf.core.HowOften
 import aetherrf.core.Sense
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -22,7 +23,7 @@ fun PhoneScreen(shown: Shown, model: AppModel) = Screen(shown) {
         Column {
             for ((sense, icon, words) in listOf(
                 Triple(Sense.CELLS, Icons.tower, "How many, and the strongest"), Triple(Sense.WIFI, Icons.wifi, "How many, and the strongest"),
-                Triple(Sense.BLUETOOTH, Icons.bluetooth, "How many, and the strongest"), Triple(Sense.MAGNETIC, Icons.magnet, "Shown here. The station cannot take it yet"),
+                Triple(Sense.BLUETOOTH, Icons.bluetooth, "Only while the screen is on"), Triple(Sense.MAGNETIC, Icons.magnet, "Shown here. The station cannot take it yet"),
             )) {
                 SwitchRow(icon, name(sense), words, sense !in shown.off) { model.switchSense(sense, it) }
                 Rule()
@@ -31,7 +32,15 @@ fun PhoneScreen(shown: Shown, model: AppModel) = Screen(shown) {
             TwoSides("Place", "A square of about 1 km")
         }
         Note("What is switched off is neither measured nor reported. What the station already has stays there for up to 7 days.")
-        Note("It reports every 5 minutes, and sooner after you moved to another square or changed the network. Only while the app is open: reporting with the screen off comes in a later version, as does the map.")
+    }
+    Card("IN THE BACKGROUND", Ink.state) {
+        SwitchRow(Icons.now, "Go on with the screen off", "With a notification all the time", shown.background, model::inBackground)
+        if (shown.background && phone.on && !shown.kept) Note("Android lets the app go on out of sight only if the location is allowed. Until then it pauses when you leave it.", Ink.amberInk)
+        if (shown.background) AllowNotice()
+        Title("How often", Type.text(14, 600))
+        Segments(HowOften.entries.map(::name), shown.often.ordinal) { model.howOften(HowOften.entries[it]) }
+        Note(about(shown.often))
+        Note("After a restart of the phone, Android needs one tap from you before it goes on.")
     }
     val last = phone.lastSent
     Card(if (last == null) "WHAT LEFT THIS PHONE" else "WHAT LEFT THIS PHONE AT ${phone.sentAt?.let { clock(it) }}", Ink.teal) {

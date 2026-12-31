@@ -38,6 +38,8 @@ A phone that could not look says so, and one that had no network says that later
 | Names, numbers and addresses | There is no field for one, in the app and at the station |
 | The login | Encrypted with a key in the Android Keystore, in a folder that is never backed up. The owner's login of the code is only in memory |
 | The camera | Only on the first screen, to read the code on the phone itself. No picture is kept |
+| Reports that wait | Each in a file of its own, encrypted with the same key, in a folder that is never backed up. They have the square, never the exact place. They are deleted once sent, after 24 hours, and when you turn the phone off |
+| The notification | Counts, the strongest level, and the time of the last report. It can be on the lock screen, so it never has a place or the station's address |
 | Logs | The app writes none |
 | Screenshots | Blocked while joining, because the owner's login is in the app then |
 

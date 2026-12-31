@@ -10,6 +10,13 @@
     <!-- Android shows cell towers and Wi-Fi networks only with the exact location. Only a square of about 1 km is sent. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- To go on while the app is out of sight, with a notification. The location is still only allowed “while using the app”. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- To stay awake for one look, and to say after a restart that it stopped. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Only to scan the station's code. -->
     <uses-permission android:name="android.permission.CAMERA" />
 
@@ -21,6 +28,7 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <application
+        android:name=".AetherApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/no_extraction"
         android:fullBackupContent="false"
@@ -34,11 +42,20 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service android:name=".keep.KeepService" android:exported="false" android:foregroundServiceType="location" />
+        <receiver android:name=".keep.AndroidKeeper$Rang" android:exported="false" />
+        <receiver android:name=".keep.StartedAgain" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

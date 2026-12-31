@@ -1,5 +1,6 @@
 package aetherrf.app.store
 
+import aetherrf.core.HowOften
 import aetherrf.core.Login
 import aetherrf.core.Sense
 import android.security.keystore.KeyGenParameterSpec
@@ -18,8 +19,12 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** What the app remembers. It has no place and nothing that was measured. */
 @Serializable
-class Saved(val login: Login, val sourceId: String, val phoneName: String, val takesPart: Boolean, val asked: Boolean, val off: Set<Sense> = emptySet()) {
-    fun with(takesPart: Boolean = this.takesPart, asked: Boolean = this.asked, off: Set<Sense> = this.off) = Saved(login, sourceId, phoneName, takesPart, asked, off)
+class Saved(val login: Login, val sourceId: String, val phoneName: String, val takesPart: Boolean, val asked: Boolean, val off: Set<Sense> = emptySet(),
+    /** Whether it goes on while the app is out of sight, and how often it reports. */
+    val background: Boolean = true, val often: HowOften = HowOften.USUAL,
+) {
+    fun with(takesPart: Boolean = this.takesPart, asked: Boolean = this.asked, off: Set<Sense> = this.off, background: Boolean = this.background, often: HowOften = this.often) =
+        Saved(login, sourceId, phoneName, takesPart, asked, off, background, often)
     override fun toString() = "Saved"
 }
 
