@@ -52,14 +52,15 @@ class SimulatedShows(
         return """{"mode":"simulation","from":"${now.minusSeconds(3600)}","to":"$now","omitted":0,"looked":{"aircraft":$looked,"ships":$looked},"positions":[$list]}"""
     }
 
-    fun mesh(now: Instant): String {
+    /** reported are squares that phones of this test reported, as JSON. */
+    fun mesh(now: Instant, reported: List<String>): String {
         val squares = places.joinToString(",") { (lat, lon, network) ->
             fun kept(source: String, finding: String) = """{"source_id":"$source","found_at":"$now","received_at":"$now","finding":$finding}"""
             val own = if (network) """{"kind":"connection","state":"found","basis":"measured","via":"cellular","delay_ms":90}""" else """{"kind":"connection","state":"nothing","basis":"device"}"""
             // Another phone reported there too. The app never shows what others did.
             """{"latitude":$lat,"longitude":$lon,"size_deg":0.01,"findings":[${kept(sourceId, own)},${kept("phone-of-someone", own)}]}"""
         }
-        return """{"from":"${now.minusSeconds(3600)}","to":"$now","simulated":true,"sources":[],"kinds":[],"signals":[],"radios":[],"places":[$squares,
+        return """{"from":"${now.minusSeconds(3600)}","to":"$now","simulated":true,"sources":[],"kinds":[],"signals":[],"radios":[],"places":[${(reported + squares).filter { it.isNotEmpty() }.joinToString(",")},
             {"latitude":48.86,"longitude":2.35,"size_deg":0.01,"findings":[{"source_id":"phone-of-someone","found_at":"$now","received_at":"$now","finding":{"kind":"connection","state":"nothing","basis":"device"}}]}]}""".replace("[,", "[")
     }
 }

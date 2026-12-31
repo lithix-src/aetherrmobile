@@ -24,6 +24,7 @@ class SimulatedControls(private val now: () -> Instant) {
     @Volatile var round: String? = null
     val jobs: MutableList<Job> = CopyOnWriteArrayList()
     val talks: MutableList<Talk> = CopyOnWriteArrayList()
+    private val asked = ConcurrentHashMap<String, Talk>()
 
     /** How many jobs wait before a new one gets its turn. */
     @Volatile var busy = false
@@ -66,11 +67,11 @@ class SimulatedControls(private val now: () -> Instant) {
     private fun jobs(x: HttpExchange, parts: List<String>, who: SimulatedStation.Login, raw: String, key: String?): Pair<Int, String>? {
         if (parts.size == 1) {
             needs(who, "submit"); needs(who, "live")
-            key ?: throw Problem(400, "invalid_parameter")
+            key?.takeIf { it.length >= 8 } ?: throw Problem(400, "invalid_parameter")
             jobs.firstOrNull { it.key == key }?.let { return 200 to asJson(it) }
             val body = Json.parseToJsonElement(raw).jsonObject
             val profile = body.text("profile_id")!!
-            if (profile !in recipes || profile !in who.profiles) throw Problem(403, "forbidden")
+            if (!recipes.containsKey(profile) || profile !in who.profiles) throw Problem(403, "forbidden")
             decline?.let { throw Problem(422, "declined", it) }
             val job = Job("job_${jobs.size + 1}", key, profile, body["tune"]!!.jsonObject["frequency_hz"]!!.jsonPrimitive.longOrNull!!, who.id, if (busy) "queued" else "running")
             // One radio does one thing at a time.
@@ -134,7 +135,8 @@ class SimulatedControls(private val now: () -> Instant) {
         needs(who, "discuss")
         if (agent == null) throw Problem(409, "invalid_state", "no_model")
         val ask = parts.size == 1 || parts.getOrNull(2) == "questions" && parts.size == 3
-        val talk = if (parts.size == 1) talks.firstOrNull { it.id == "dis_$key" } ?: Talk("dis_${key ?: throw Problem(400, "invalid_parameter")}", who.id).also { talks += it }
+        if (ask && x.requestMethod == "POST") asked[key?.takeIf { it.length >= 8 } ?: throw Problem(400, "invalid_parameter")]?.let { return 200 to asJson(it) }
+        val talk = if (parts.size == 1) Talk("dis_${talks.size + 1}", who.id).also { talks += it }
             else talks.firstOrNull { it.id == parts[1] && it.owner == who.id } ?: throw Problem(404, "not_found")
         when {
             ask && x.requestMethod == "POST" -> {
@@ -142,6 +144,7 @@ class SimulatedControls(private val now: () -> Instant) {
                 if (body.text("operate") == "true") needs(who, "submit")
                 if (talk.turns.any { it.state == "answering" }) throw Problem(409, "invalid_state", "still_answering")
                 talk.turns += Turn(body.text("question")!!, "answering", spoken = body.text("spoken") == "true", operate = body.text("operate") == "true")
+                asked[key!!] = talk
                 return 202 to asJson(talk)
             }
             parts.getOrNull(2) == "stop" -> talk.turns.last().state = "stopped"

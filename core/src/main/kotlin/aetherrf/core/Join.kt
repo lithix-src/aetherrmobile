@@ -56,7 +56,8 @@ class Joiner(private val connect: (station: String, secret: String) -> StationCl
         val me = first.me()
         when {
             me.kind == "owner" -> asOwner(link, first, me, keep)
-            me.kind == "standalone" && me.scopes.toSet() == SCOPES ->
+            // A code that is only for the app may bring fewer rights. The app then offers less.
+            me.kind == "standalone" && me.scopes.containsAll(SCOPES) && WANTED.containsAll(me.scopes) ->
                 Joined.Done(Login(link.station, link.secret, me.name).also { keep(it) }, ownerEnded = true, ownerName = null)
             else -> Joined.Failed(JoinProblem.WRONG_LOGIN)
         }
@@ -69,8 +70,7 @@ class Joiner(private val connect: (station: String, secret: String) -> StationCl
     private suspend fun asOwner(link: JoinLink, owner: StationClient, me: Me, keep: suspend (Login) -> Unit): Joined {
         val name = "phone-app-" + randomHex(4)
         val secret = try {
-            // The three scopes use no recipe, but the station wants one to be named.
-            owner.enroll(name, SCOPES, me.profiles.take(1))
+            owner.enroll(name, WANTED, listOf(FINDER) + owner.recipesToPlay())
         } catch (e: Refused) {
             return Joined.Failed(if (e.status == 400) JoinProblem.STATION_TOO_OLD else JoinProblem.REFUSED)
         } catch (e: NoAnswer) {
@@ -79,7 +79,7 @@ class Joiner(private val connect: (station: String, secret: String) -> StationCl
         }
         val login = Login(link.station, secret, name)
         try {
-            if (connect(link.station, secret).me().scopes.toSet() != SCOPES) throw Refused(200, "other_scopes", "")
+            if (connect(link.station, secret).me().scopes.toSet() != WANTED) throw Refused(200, "other_scopes", "")
         } catch (e: Exception) {
             forget(owner, name)
             throw e
@@ -113,7 +113,12 @@ class Joiner(private val connect: (station: String, secret: String) -> StationCl
     }
 
     companion object {
+        /** What the app cannot do without: reading, places, and reports. */
         val SCOPES = setOf("observe", "locate", "report")
+        /** With refreshing, listening, watching and asking. Never “manage”: the phone changes no setting, schedule or login. */
+        val WANTED = SCOPES + setOf("submit", "cancel", "live", "discuss")
+        /** Stands for all recipes that the station brings along. */
+        const val FINDER = "finder"
         private const val TRIES = 3
         fun randomHex(bytes: Int) = ByteArray(bytes).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
     }

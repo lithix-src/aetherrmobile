@@ -117,11 +117,11 @@ abstract class StationContract {
         val phone = client(joined().login.secret)
         assertTrue(runBlocking { phone.rights() }.ask)
         val asking = Asking(phone)
-        var talk = runBlocking { asking.ask(null, "What stands out?", scan = false, spoken = false, key = "key-1") }
+        var talk = runBlocking { asking.ask(null, "What stands out?", scan = false, spoken = false, key = "key-made-up-1") }
         talk = eventually("an answer") { asking.read(talk.id).takeIf { it.state != "answering" } }
         assertEquals("answered", talk.state)
         assertTrue(talk.turns.single().parts.any { it.kind == "source" } && talk.sources.isNotEmpty(), "$talk")
-        runBlocking { asking.ask(talk.id, "Play 98.5", scan = false, spoken = false, key = "key-2") }
+        runBlocking { asking.ask(talk.id, "Play 98.5", scan = false, spoken = false, key = "key-made-up-2") }
         val action = eventually("an answer") { asking.read(talk.id).takeIf { it.state != "answering" } }.turns.last().action
         assertEquals("listen", action?.action)
         assertEquals(false, action?.starts)

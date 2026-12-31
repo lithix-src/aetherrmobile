@@ -21,7 +21,6 @@ class SimulatedRadio(
         path == "/v1/situation" -> shows?.situation(now)
         path == "/v1/channels" -> shows?.channels(now)
         path == "/v1/positions" -> shows?.positions(now)
-        path == "/v1/mesh" -> shows?.mesh(now)
         path == "/v1/observations/obs_fm/spectrum/outline" && !spectrumGone -> outline()
         else -> null
     }

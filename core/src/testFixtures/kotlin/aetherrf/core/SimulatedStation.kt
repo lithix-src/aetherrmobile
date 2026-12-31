@@ -103,6 +103,7 @@ class SimulatedStation(private val now: () -> Instant = Instant::now) : AutoClos
             path.startsWith("/v1/admin/profiles/") && x.requestMethod == "PUT" -> { ownerOnly(who); 200 to json(controls.save(path.substringAfterLast("/"), parse(body))) }
             path.endsWith("/speech") -> { needs(who, "discuss"); bytes(x, controls.speech()); null }
             listOf("/v1/jobs", "/v1/discussions", "/v1/voice").any(path::startsWith) -> controls.answer(x, path, who, raw)?.let { (status, text) -> status to text.takeIf { it.isNotEmpty() }?.let(::json) }
+            line == "GET /v1/mesh" -> { needs(who, "locate"); 200 to json(radio.shows?.mesh(now(), reported()) ?: throw Problem(404, "not_found")) }
             path.startsWith("/assets/map/") -> 200 to json(javaClass.getResource("/map/${path.substringAfterLast("/")}")?.readText() ?: throw Problem(404, "not_found"))
             x.requestMethod == "GET" -> { needs(who, "observe"); 200 to json(radio.answer(path, now()) ?: throw Problem(404, "not_found")) }
             else -> throw Problem(404, "not_found")
@@ -164,6 +165,14 @@ class SimulatedStation(private val now: () -> Instant = Instant::now) : AutoClos
                 200 to asJson(source)
             }
             else -> throw Problem(405, "method_not_allowed")
+        }
+    }
+
+    private fun reported() = sources.values.flatMap { one ->
+        one.reports.mapNotNull { report ->
+            val at = report["place"]?.jsonObject ?: return@mapNotNull null
+            val found = report["findings"]!!.jsonArray.joinToString(",") { """{"source_id":"${one.id}","found_at":${report["found_at"]},"received_at":${report["found_at"]},"finding":$it}""" }
+            """{"latitude":${at["latitude"]},"longitude":${at["longitude"]},"size_deg":0.01,"findings":[$found]}"""
         }
     }
 
