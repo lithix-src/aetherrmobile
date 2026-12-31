@@ -41,6 +41,13 @@ data class Finding(
         fun noCells(technology: String? = null) = Finding("cellular", NOTHING, MEASURED, technology = technology)
         fun notLooked() = Finding("cellular", NOT_LOOKED, "device")
 
+
+        fun nearby(kind: Nearby, look: NearbyLook) = when (look) {
+            is NearbyLook.Found -> Finding(kind.kind, FOUND, MEASURED, count = look.count, levelDbm = look.strongestDbm)
+            NearbyLook.Nothing -> Finding(kind.kind, NOTHING, MEASURED)
+            is NearbyLook.NotLooked -> Finding(kind.kind, NOT_LOOKED, "device")
+        }
+
         const val FOUND = "found"
         const val NOTHING = "nothing"
         const val NOT_LOOKED = "not_looked"

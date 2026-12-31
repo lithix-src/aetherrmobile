@@ -4,6 +4,8 @@ import aetherrf.core.CellLook
 import aetherrf.core.CellReading
 import aetherrf.core.Cells
 import aetherrf.core.Fix
+import aetherrf.core.Nearby
+import aetherrf.core.NearbyLook
 import aetherrf.core.Network
 import aetherrf.core.Senses
 import aetherrf.core.WhyNot
@@ -30,12 +32,19 @@ import kotlin.coroutines.resume
 class PhoneSenses(private val context: Context) : Senses {
     private val networks = NetworkSense(context)
     private val places = PlaceSense(context)
+    private val wifi = WifiSense(context)
+    private val bluetooth = BluetoothSense(context)
 
     fun start() { networks.start(); places.start() }
     fun stop() { networks.stop(); places.stop() }
 
     override fun network(): Network = networks.now()
     override fun fix(): Fix? = places.fix
+
+    override suspend fun nearby(kind: Nearby): NearbyLook = when (kind) {
+        Nearby.WIFI -> wifi.look()
+        Nearby.BLUETOOTH -> bluetooth.look()
+    }
 
     override suspend fun cells(): CellLook {
         places.start() // The location may have been allowed or turned on meanwhile.

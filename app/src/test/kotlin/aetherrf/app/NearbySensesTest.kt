@@ -90,6 +90,22 @@ class NearbySensesTest {
         assertEquals(NearbyLook.NotLooked(WhyNot.REFUSED), begin(Nearby.WIFI).answer())
     }
 
+    @Test fun `it also looks while Wi-Fi is off, if the phone's owner lets it`() {
+        @Suppress("DEPRECATION") wifi.setWifiEnabled(false)
+        shadowOf(wifi).setIsScanAlwaysAvailable(true)
+        assertEquals(NearbyLook.Nothing, wifiAnswers(true))
+    }
+
+    /** Android tells every app about every look, also one that another app asked for and that failed. */
+    @Test fun `a failed look of another app does not end this one`() {
+        val look = begin(Nearby.WIFI)
+        app.sendBroadcast(Intent(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION).putExtra(WifiManager.EXTRA_RESULTS_UPDATED, false))
+        main.idle()
+        shadowOf(wifi).setScanResults(listOf(network("one", "02:00:00:00:00:01", -60)))
+        app.sendBroadcast(Intent(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION).putExtra(WifiManager.EXTRA_RESULTS_UPDATED, true))
+        assertEquals(NearbyLook.Found(1, -60), look.answer())
+    }
+
     @Test fun `each reason why it could not look for Wi-Fi is told apart`() {
         shadowOf(app).denyPermissions(ACCESS_FINE_LOCATION)
         assertEquals(NearbyLook.NotLooked(WhyNot.NOT_ALLOWED), begin(Nearby.WIFI).answer())
@@ -97,6 +113,7 @@ class NearbySensesTest {
         shadowOf(app.getSystemService(LocationManager::class.java)).setLocationEnabled(false)
         assertEquals(NearbyLook.NotLooked(WhyNot.LOCATION_OFF), begin(Nearby.WIFI).answer())
         @Suppress("DEPRECATION") wifi.setWifiEnabled(false)
+        shadowOf(wifi).setIsScanAlwaysAvailable(false)
         assertEquals(NearbyLook.NotLooked(WhyNot.WIFI_OFF), begin(Nearby.WIFI).answer())
         shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_WIFI, false)
         assertEquals(NearbyLook.NotLooked(WhyNot.NO_WIFI), begin(Nearby.WIFI).answer())

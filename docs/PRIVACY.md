@@ -31,6 +31,8 @@ A phone that could not look says so, and one that had no network says that later
 | --- | --- |
 | Place | Rounded on the phone to a square of 0.01 degrees, about 1 km, before a report is made. The exact place is only in memory. It is not used if it is vaguer than 2 km or older than 2 minutes |
 | Cell towers | Counted by technology. Their identity only tells two apart while they are counted, and is then dropped |
+| Wi-Fi | A count, and how strong the strongest was. The name of a network, or the address of a sender without a name, only tells two apart while they are counted, and is then dropped. The app joins none |
+| Bluetooth | The same, with the address that a device announces. The app connects to none, does not follow one from look to look, and never uses it to find a place |
 | Names, numbers and addresses | There is no field for one, in the app and at the station |
 | The login | Encrypted with a key in the Android Keystore, in a folder that is never backed up. The owner's login of the code is only in memory |
 | The camera | Only on the first screen, to read the code on the phone itself. No picture is kept |

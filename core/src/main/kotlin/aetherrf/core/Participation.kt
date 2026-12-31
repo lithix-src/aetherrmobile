@@ -1,9 +1,11 @@
 package aetherrf.core
 
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -11,6 +13,7 @@ import java.time.Instant
 /** What the phone can sense. The app asks Android, and tests make it up. */
 interface Senses {
     suspend fun cells(): CellLook
+    suspend fun nearby(kind: Nearby): NearbyLook
     fun network(): Network
     fun fix(): Fix?
 }
@@ -41,6 +44,7 @@ data class Level(val at: Instant, val strongestDbm: Int?)
 data class PhoneState(
     val on: Boolean = true,
     val cells: CellLook? = null,
+    val nearby: Map<Nearby, NearbyLook> = emptyMap(),
     val history: List<Level> = emptyList(),
     val connection: ConnectionLook? = null,
     val place: Place? = null,
@@ -63,6 +67,8 @@ class Participation(
     private val senses: Senses,
     private val clock: Clock,
 ) {
+    /** One look around, and in which square it began. */
+    private class Around(val look: NearbyLook, val at: Instant, val place: Place?)
     private class Said(val at: Instant, val connection: Any?, val place: Place?)
 
     private val mutable = MutableStateFlow(PhoneState())
@@ -70,21 +76,46 @@ class Participation(
 
     private val queue = ArrayDeque<Report>()
     private val seen = sortedSetOf<String>()
+    private val around = mutableMapOf<Nearby, Around>()
     private var registered = false
     private var said: Said? = null
     private var checkedAt = Instant.MIN
 
     suspend fun round() {
         if (state.value.ended != null) return
-        val cells = senses.cells()
+        val cells = look()
         val now = clock.instant()
-        mutable.update { it.copy(cells = cells, place = square(now), history = remember(it.history, cells, now)) }
+        mutable.update { it.copy(place = square(now)) }
         val connection = connection(now)
         mutable.update { it.copy(connection = connection) }
         if (due(connection, now)) queue(cells, connection, now)
         if (connection is ConnectionLook.Reached) send()
         mutable.update { it.copy(waiting = queue.size) }
     }
+
+    /** Looks at everything at once, and shows each as soon as it is known. A look for Bluetooth takes some seconds. */
+    private suspend fun look(): CellLook = coroutineScope {
+        val began = clock.instant()
+        val here = square(began)
+        for (kind in Nearby.entries) if (looksAround(around[kind], began, here)) launch {
+            val look = senses.nearby(kind)
+            around[kind] = Around(look, began, here)
+            mutable.update { it.copy(nearby = it.nearby + (kind to look)) }
+        }
+        senses.cells().also { cells ->
+            val now = clock.instant()
+            mutable.update { it.copy(cells = cells, place = square(now), history = remember(it.history, cells, now)) }
+        }
+    }
+
+    /** Android allows 4 looks for Wi-Fi in 2 minutes. What only a permission or a switch kept from looking costs none. */
+    private fun looksAround(last: Around?, now: Instant, here: Place?): Boolean {
+        if (last == null || last.look is NearbyLook.NotLooked && !last.look.why.asked) return true
+        val since = Duration.between(last.at, now)
+        return since >= LOOKS_AROUND_EVERY || since >= LOOKS_AROUND_AGAIN && elsewhere(last.place, here)
+    }
+
+    private fun elsewhere(a: Place?, b: Place?) = a != null && b != null && !a.sameSquare(b)
 
     private fun square(now: Instant): Place? =
         senses.fix()?.takeIf { Duration.between(it.at, now) <= PLACE_LASTS }?.let { Place.of(it.latitude, it.longitude, it.accuracyM) }
@@ -120,16 +151,19 @@ class Participation(
         val last = said ?: return true
         val key = key(connection)
         val since = Duration.between(last.at, now)
-        val moved = state.value.place.let { it != null && it.copy(accuracyM = 0) != last.place?.copy(accuracyM = 0) }
+        val moved = state.value.place.let { it != null && last.place?.sameSquare(it) != true }
         return key != null && key != last.connection || moved && since >= MOVES_EVERY || since >= SAYS_EVERY
     }
 
     private fun queue(cells: CellLook, connection: ConnectionLook, now: Instant) {
         val place = state.value.place
-        queue.addLast(Report(now, listOfNotNull(finding(connection)) + findings(cells), place))
+        queue.addLast(Report(now, listOfNotNull(finding(connection)) + around(place) + findings(cells), place))
         while (queue.size > MOST_WAITING) { queue.removeFirst(); drop() }
         said = Said(now, key(connection) ?: said?.connection, place)
     }
+
+    /** A count belongs to the square where the phone looked. In another one it is left out until the phone looked there. */
+    private fun around(place: Place?) = Nearby.entries.mapNotNull { kind -> around[kind]?.takeUnless { elsewhere(it.place, place) }?.let { Finding.nearby(kind, it.look) } }
 
     private fun finding(connection: ConnectionLook) = when (connection) {
         is ConnectionLook.Reached -> Finding.connection(connection.via, connection.delayMs, connection.speedKbps)
@@ -190,6 +224,8 @@ class Participation(
     private fun drop() = mutable.update { it.copy(dropped = it.dropped + 1) }
 
     companion object {
+        private val LOOKS_AROUND_EVERY: Duration = Duration.ofMinutes(1)
+        private val LOOKS_AROUND_AGAIN: Duration = Duration.ofSeconds(30)
         private val CHECKS_EVERY: Duration = Duration.ofMinutes(1)
         private val MOVES_EVERY: Duration = Duration.ofMinutes(1)
         val SAYS_EVERY: Duration = Duration.ofMinutes(5)
