@@ -28,7 +28,8 @@ tasks.test {
     useJUnitPlatform()
     // The station's own test program, built from a fixed commit. Without it, those tests are skipped and say so.
     inputs.property("station", System.getenv("AETHERRF_TEST_STATION") ?: "")
-    inputs.dir(rootDir.resolve("../docs")).optional()
+    // One test reads the whole repository: its documents, and what may never be in it.
+    inputs.files(fileTree(rootDir.parentFile) { exclude("**/build/**", "**/.gradle/**", "**/.kotlin/**", ".git/**") })
     systemProperty("project", rootDir.parentFile.path)
     testLogging { events("failed", "skipped"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
