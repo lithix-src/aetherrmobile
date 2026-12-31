@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+# Signing keys and APKs never go into the repository.
+*.jks
+*.keystore
+*.p12
+*.apk
+*.aab

@@ -1,0 +1,170 @@
+package aetherrf.core
+
+import com.sun.net.httpserver.HttpExchange
+import com.sun.net.httpserver.HttpServer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.net.InetSocketAddress
+import java.time.Instant
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+/**
+ * A made-up station that answers as the contract says. Everything it receives is made up too.
+ * The tests in StationContract also run against the station's own program, so the two cannot drift apart.
+ */
+class SimulatedStation(private val now: () -> Instant = Instant::now) : AutoCloseable {
+    class Login(val id: String, val name: String, val secret: String, val kind: String, val scopes: Set<String>, var active: Boolean = true)
+    class Source(val id: String, var name: String, val owner: String, val reports: MutableList<JsonObject> = CopyOnWriteArrayList())
+    class Refusal(val status: Int, val code: String)
+
+    val owner = Login("cli_owner", "phone-20261231-120000", "rfc_owner", "owner", setOf("audit", "cancel", "manage", "observe", "submit"))
+    val logins: MutableList<Login> = CopyOnWriteArrayList(listOf(owner))
+    val sources = java.util.concurrent.ConcurrentHashMap<String, Source>()
+
+    /** Method and path of every request, in order. */
+    val requests: MutableList<String> = CopyOnWriteArrayList()
+
+    /** Refuses requests whose "METHOD /path" starts with the key. */
+    val refuse = java.util.concurrent.ConcurrentHashMap<String, Refusal>()
+
+    /** Acts on these requests, and then closes the connection without an answer. */
+    val loseReply: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    @Volatile var lateMs = 0L
+    @Volatile var silent = false
+    @Volatile var radio = SimulatedRadio()
+
+    private val stopping = CountDownLatch(1)
+    private val threads = Executors.newCachedThreadPool { Thread(it).apply { isDaemon = true } }
+    private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+        executor = threads
+        createContext("/") { it.use(::answer) }
+        start()
+    }
+    val url = "http://127.0.0.1:${server.address.port}"
+
+    fun reports(id: String) = sources.getValue(id).reports
+
+    private class Problem(val status: Int, val code: String, val detail: String = code) : Exception()
+
+    private fun answer(x: HttpExchange) {
+        val path = x.requestURI.path
+        val line = "${x.requestMethod} $path"
+        requests += line
+        if (silent) return
+        if (lateMs > 0) stopping.await(lateMs, TimeUnit.MILLISECONDS)
+        val (status, body) = try {
+            refuse.entries.firstOrNull { line.startsWith(it.key) }?.let { throw Problem(it.value.status, it.value.code) }
+            route(x, line, path)
+        } catch (e: Problem) {
+            e.status to buildJsonObject {
+                put("type", JsonPrimitive("about:blank")); put("title", JsonPrimitive(e.code)); put("status", JsonPrimitive(e.status))
+                put("code", JsonPrimitive(e.code)); put("detail", JsonPrimitive(e.detail))
+            }
+        }
+        if (loseReply.any { line.startsWith(it) }) return
+        val raw = body?.toString()?.toByteArray()
+        x.responseHeaders.add("Content-Type", if (status < 400) "application/json" else "application/problem+json")
+        x.sendResponseHeaders(status, raw?.size?.toLong() ?: -1)
+        raw?.let { x.responseBody.write(it) }
+    }
+
+    private fun route(x: HttpExchange, line: String, path: String): Pair<Int, JsonElement?> {
+        if (line == "GET /v1/health") return 200 to json("""{"status":"ok","version":"simulated"}""")
+        val secret = x.requestHeaders.getFirst("Authorization")?.removePrefix("Bearer ")
+        val who = logins.firstOrNull { it.active && it.secret == secret } ?: throw Problem(401, "unauthenticated", "no valid credential")
+        val body = x.requestBody.readBytes().decodeToString()
+        return when {
+            line == "GET /v1/me" -> 200 to me(who)
+            line == "POST /v1/admin/clients" -> 201 to enroll(who, parse(body))
+            line == "GET /v1/admin/clients" -> { ownerOnly(who); 200 to buildJsonObject { put("clients", JsonArray(logins.map(::client))) } }
+            path.startsWith("/v1/admin/clients/") && path.endsWith("/revoke") -> 200 to revoke(who, path.split("/")[4])
+            path.startsWith("/v1/mesh/sources/") -> { needs(who, "report"); mesh(x.requestMethod, who, path, body) }
+            x.requestMethod == "GET" -> { needs(who, "observe"); 200 to json(radio.answer(path, now()) ?: throw Problem(404, "not_found")) }
+            else -> throw Problem(404, "not_found")
+        }
+    }
+
+    private fun needs(who: Login, scope: String) { if (who.kind != "owner" && scope !in who.scopes) throw Problem(403, "forbidden") }
+    private fun ownerOnly(who: Login) { if (who.kind != "owner") throw Problem(403, "forbidden") }
+
+    private fun me(who: Login) = buildJsonObject {
+        put("client_id", JsonPrimitive(who.id)); put("kind", JsonPrimitive(who.kind)); put("local", JsonPrimitive(false)); put("name", JsonPrimitive(who.name))
+        put("profiles", JsonArray(listOf(JsonPrimitive("fm_baseline")))); put("scopes", JsonArray(who.scopes.sorted().map(::JsonPrimitive)))
+    }
+
+    private fun client(one: Login) = buildJsonObject {
+        put("id", JsonPrimitive(one.id)); put("name", JsonPrimitive(one.name)); put("kind", JsonPrimitive(one.kind))
+        put("state", JsonPrimitive(if (one.active) "active" else "revoked"))
+    }
+
+    private fun enroll(who: Login, body: JsonObject): JsonElement {
+        ownerOnly(who)
+        known(body, "name", "kind", "scopes", "profiles")
+        val name = body.text("name").orEmpty()
+        if (!Regex("[a-z][a-z0-9_-]{0,62}").matches(name)) throw Problem(400, "invalid_parameter", "name must be a lowercase slug")
+        if (body["profiles"]?.jsonArray.isNullOrEmpty()) throw Problem(400, "invalid_parameter", "profiles must name at least one")
+        if (logins.any { it.active && it.name == name }) throw Problem(409, "invalid_state", "an active client already has this name")
+        val fresh = Login("cli_${logins.size}", name, "rfc_made_up_${logins.size}", body.text("kind")!!, body["scopes"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet())
+        logins += fresh
+        return JsonObject(client(fresh) + ("secret" to JsonPrimitive(fresh.secret)))
+    }
+
+    private fun revoke(who: Login, id: String): JsonElement {
+        ownerOnly(who)
+        val one = logins.firstOrNull { it.id == id } ?: throw Problem(404, "not_found")
+        one.active = false
+        return client(one)
+    }
+
+    private fun mesh(method: String, who: Login, path: String, raw: String): Pair<Int, JsonElement?> {
+        val parts = path.split("/")
+        val id = parts[4]
+        val source = sources[id]
+        if (source != null && source.owner != who.id && who.kind != "owner") throw Problem(403, "forbidden", "this source belongs to another login")
+        return when {
+            parts.size == 5 && method == "PUT" -> {
+                val body = parse(raw)
+                known(body, "name", "kind", "simulated")
+                if (body.text("name").orEmpty().length !in 1..40) throw Problem(400, "invalid_parameter", "name must have 1 to 40 characters")
+                200 to asJson(sources.getOrPut(id) { Source(id, "", who.id) }.also { it.name = body.text("name")!! })
+            }
+            source == null -> throw Problem(404, "not_found")
+            parts.size == 5 && method == "DELETE" -> { sources.remove(id); 204 to null }
+            parts.size == 6 && method == "POST" -> {
+                val body = parse(raw)
+                MeshRules.check(body, now())?.let { throw Problem(400, "invalid_parameter", it) }
+                source.reports += body
+                200 to asJson(source)
+            }
+            else -> throw Problem(405, "method_not_allowed")
+        }
+    }
+
+    private fun asJson(one: Source) = json("""{"id":"${one.id}","name":"${one.name}","kind":"phone","state":"${if (one.reports.isEmpty()) "waiting" else "reporting"}",
+        "simulated":true,"since":"${now()}","findings":${one.reports.size}}""")
+
+    private fun known(body: JsonObject, vararg names: String) {
+        (body.keys - names.toSet()).firstOrNull()?.let { throw Problem(400, "invalid_parameter", "unknown field $it") }
+    }
+
+    private fun parse(raw: String) = runCatching { Json.parseToJsonElement(raw).jsonObject }.getOrElse { throw Problem(400, "invalid_parameter") }
+    private fun json(raw: String) = Json.parseToJsonElement(raw)
+    private fun JsonObject.text(name: String) = this[name]?.jsonPrimitive?.content
+
+    override fun close() {
+        stopping.countDown()
+        server.stop(0)
+        threads.shutdownNow()
+    }
+}
