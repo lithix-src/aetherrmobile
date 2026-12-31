@@ -54,7 +54,7 @@ class Tuner(station: StationClient, private val player: Player, private val scop
         val before = working
         before?.cancel()
         mutable.value = OnAir(what)
-        player.pause(false)
+        player.stop() // What played before is not heard while the new one waits for its turn.
         working = scope.launch {
             before?.cancelAndJoin() // The radio is free only once the last session has ended.
             play(what, profile, rights.cancel)

@@ -20,6 +20,10 @@
     <!-- Only to scan the station's code. -->
     <uses-permission android:name="android.permission.CAMERA" />
 
+    <!-- Only while someone holds a question: from a press on “Talk” until “Done”. It goes to the owner's own station. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />

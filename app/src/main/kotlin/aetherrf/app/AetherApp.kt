@@ -2,6 +2,8 @@ package aetherrf.app
 
 import aetherrf.app.keep.AndroidKeeper
 import aetherrf.app.keep.Notices
+import aetherrf.app.play.AndroidPlayer
+import aetherrf.app.play.PhoneEars
 import aetherrf.app.sense.PhoneSenses
 import aetherrf.app.store.KeystoreLocker
 import aetherrf.app.store.LoginStore
@@ -17,6 +19,9 @@ import java.time.Clock
 class AetherApp : Application() {
     val notices by lazy { Notices(this) }
 
+    /** The picture of a television channel goes from here to the screen that shows it. */
+    val player by lazy { AndroidPlayer(this) { model.desk.value?.tuner?.pause(true) } }
+
     /** Tests put their own here before anything asks for it. */
     internal var made: AppModel? = null
     val model: AppModel get() = made ?: make().also { made = it }
@@ -27,9 +32,11 @@ class AetherApp : Application() {
         // A change may come while the phone sleeps, and it has to stay awake for the look that follows.
         val senses = PhoneSenses(this) { keeper.hold(); model.changed() }
         val locker = KeystoreLocker()
+        val media = Media(player, PhoneEars(this))
         model = AppModel(
             LoginStore(noBackupFilesDir, locker), SensesSwitch(senses, senses::start, senses::stop), Clock.systemUTC(),
             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), keeper = keeper, outbox = ReportStore(File(noBackupFilesDir, "waiting"), locker),
+            media = media,
         )
         return model
     }

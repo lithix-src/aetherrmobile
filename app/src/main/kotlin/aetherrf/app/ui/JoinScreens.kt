@@ -140,9 +140,11 @@ fun ConfirmScreen(stage: Stage.Confirm, again: () -> Unit, join: (String) -> Uni
         Card("WHAT THIS PHONE MAY DO", Ink.lime) {
             May(true, "Read what the station receives", "And see the places that sources reported")
             May(true, "Report what this phone measures", "Counts and strengths")
-            May(false, "Not start a scan or change a setting", "The code could. The app gives that right back")
+            May(true, "Use the station’s radio", "Refresh, listen and watch, when you press a button")
+            May(true, "Ask the station’s agent", "If the station has a model")
+            May(false, "Not change a setting, schedule or login", "The code could. The app gives that right back")
         }
-        Note("The code is an owner’s login. The app uses it once to make a smaller login for this phone, and then ends it.")
+        Note("The code is an owner’s login. The app uses it once to make a smaller login for this phone, and then ends it. If the station has no recipe for listening or television yet, it adds one, as the station’s own page does.")
     }
 }
 

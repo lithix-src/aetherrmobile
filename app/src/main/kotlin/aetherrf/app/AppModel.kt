@@ -19,6 +19,7 @@ import aetherrf.core.Senses
 import aetherrf.core.StationClient
 import aetherrf.core.StationReader
 import aetherrf.core.StationView
+import aetherrf.core.here
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -81,8 +82,10 @@ class AppModel(
     private val pace: Pace = Pace(),
     private val keeper: Keeper,
     private val outbox: Outbox,
+    private val media: Media,
 ) {
-    class Pace(val lookMs: Long = 10_000, val readMs: Long = 60_000)
+    /** followMs is how often a refresh of the station is followed. */
+    class Pace(val lookMs: Long = 10_000, val readMs: Long = 60_000, val followMs: Long = 2_000)
 
     private var saved: Saved? = store.read()
     private var link: JoinLink? = null
@@ -95,6 +98,11 @@ class AppModel(
 
     private val mutable = MutableStateFlow(home(Shown(Stage.Scan())))
     val shown: StateFlow<Shown> = mutable.asStateFlow()
+
+    /** What this phone does at the station. null until it has joined one. */
+    private val desks = MutableStateFlow(newDesk())
+    val desk: StateFlow<Desk?> = desks.asStateFlow()
+    private fun newDesk() = saved?.let { Desk(connect(it.login.station, it.login.secret), it.sourceId, scope, media) }
 
     private fun home(from: Shown): Shown = saved?.let {
         from.copy(stage = if (it.asked) Stage.Home else Stage.Allow, host = it.login.station.substringAfter("://"), loginName = it.login.name, off = it.off, background = it.background, often = it.often)
@@ -148,6 +156,7 @@ class AppModel(
                 is Joined.Failed -> mutable.update { it.copy(stage = Stage.Confirm(at.host, ready = joined.problem == JoinProblem.NO_ANSWER, problem = joined.problem.words)) }
                 is Joined.Done -> {
                     if (joined.ownerEnded) link = null
+                    desks.value = newDesk()
                     mutable.update { home(it).copy(ownerStays = joined.ownerName.takeIf { !joined.ownerEnded }) }
                     if (inSight) read()
                 }
@@ -293,6 +302,8 @@ class AppModel(
     /** Forgets the station on this phone. Only its owner can end the login there. */
     fun disconnect() {
         empty(rest())
+        desks.value?.close()
+        desks.value = null
         reading?.cancel()
         working?.cancel()
         store.forget()
@@ -307,11 +318,15 @@ class AppModel(
         val my = saved ?: return
         reading?.cancel()
         reading = scope.launch {
-            val reader = StationReader(connect(my.login.station, my.login.secret))
+            val station = connect(my.login.station, my.login.secret)
+            val reader = StationReader(station)
             while (true) {
                 try {
                     val view = reader.read()
                     mutable.update { it.copy(station = view, readAt = clock.instant(), reach = Reach.ONLINE) }
+                    launch { desks.value?.learn() }
+                    // While the station looks at everything, only that is followed. Then all of it is read again.
+                    if (follow(station)) continue
                 } catch (_: NoAnswer) {
                     mutable.update { it.copy(reach = Reach.SILENT) }
                 } catch (e: Refused) {
@@ -323,6 +338,21 @@ class AppModel(
         }
     }
 
+    /** Returns whether a refresh was under way and has ended. */
+    private suspend fun follow(station: StationClient): Boolean {
+        fun goesOn() = mutable.value.station?.here?.round?.goesOn == true
+        if (!goesOn()) return false
+        while (goesOn()) {
+            delay(pace.followMs)
+            val here = station.here() ?: return true
+            mutable.update { it.copy(station = it.station?.copy(here = here)) }
+        }
+        return true
+    }
+
+    /** Has the station look at everything once, or ends that. */
+    fun refresh(on: Boolean = true) { desks.value?.refresh(on) { if (inSight) read() } }
+
     /** The app is in sight, or not any more. It goes on out of sight only if the person wants it and Android lets it. */
     fun inSight(now: Boolean) {
         if (inSight == now) return
@@ -332,6 +362,7 @@ class AppModel(
             if (looking?.isActive == true) { sensors.start(IN_SIGHT); changed() } else look()
         } else {
             reading?.cancel()
+            desks.value?.leave()
             if (mutable.value.kept) { sensors.start(mutable.value.often.places); changed() } else pause()
         }
     }

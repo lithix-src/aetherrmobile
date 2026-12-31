@@ -37,6 +37,9 @@ object Ink {
     val state = Color(0xFF8FA9B8)
     val redInk = Color(0xFFFFA28F)
     val redLine = Color(0xFF7C3A33)
+    val redGround = Color(0xFF33191A)
+    val purple = Color(0xFFA855F7)
+    val purpleInk = Color(0xFFD3ADFF)
 }
 
 /** The station's three typefaces. Each is one file with every weight. */

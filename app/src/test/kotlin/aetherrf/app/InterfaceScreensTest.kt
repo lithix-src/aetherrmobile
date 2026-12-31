@@ -189,6 +189,8 @@ class InterfaceScreensTest {
         sees("1 place")
         sees("does not say where it is itself")
         it.until("the map itself") { "world" in it.desk.tiles.value }
+        rule.mainClock.advanceTimeBy(500)
+        it.until("the near piece of it") { "45_0" in it.desk.tiles.value }
         picture("16-map")
         press("Heard 2")
         sees("KLM1023")

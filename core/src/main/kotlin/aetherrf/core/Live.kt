@@ -1,7 +1,9 @@
 package aetherrf.core
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import java.util.Base64
@@ -52,7 +54,7 @@ class Live(private val station: StationClient) {
         json.decode(station.post("/v1/jobs", json.encodeToString(Wanted(profile, WAITS, true, Tune(hz, program))), key))
 
     suspend fun job(id: String): LiveJob = json.decode(station.get("/v1/jobs/$id"))
-    fun watch(id: String): Flow<LiveLine> = station.lines("/v1/jobs/$id/live").filter { it.isNotBlank() }.map { json.decode<LiveLine>(it) }
+    fun watch(id: String): Flow<LiveLine> = station.lines("/v1/jobs/$id/live").filter { it.isNotBlank() }.map { json.decode<LiveLine>(it) }.flowOn(Dispatchers.IO)
     suspend fun record(id: String, on: Boolean) { station.put("/v1/jobs/$id/recording", """{"on":$on}""") }
 
     /** Ends it and keeps what was measured. */
