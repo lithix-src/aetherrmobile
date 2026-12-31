@@ -40,6 +40,11 @@ A phone that could not look says so, and one that had no network says that later
 | The camera | Only on the first screen, to read the code on the phone itself. No picture is kept |
 | Reports that wait | Each in a file of its own, encrypted with the same key, in a folder that is never backed up. They have the square, never the exact place. They are deleted once sent, after 24 hours, and when you turn the phone off |
 | The notification | Counts, the strongest level, and the time of the last report. It can be on the lock screen, so it never has a place or the station's address |
+| Refresh, listen, watch | The frequency or program that you chose. It goes to your station, as from its own page |
+| What you ask | The text goes to your station, which gives it to the model that its owner chose, and keeps the discussion for a limited time. The phone keeps it only in memory |
+| The microphone | Only from **Talk** until **Done** or **Cancel**, at most half a minute, and never with the app out of sight. The sound goes to your station, is turned into words there, and is not kept |
+| The map | The pieces of the map come from your station, so no map service learns where you look. Of the places that sources reported, the app keeps and shows only this phone's |
+| Aircraft and ships | What they broadcast publicly and your station heard. No person, and no phone |
 | Logs | The app writes none |
 | Screenshots | Blocked while joining, because the owner's login is in the app then |
 

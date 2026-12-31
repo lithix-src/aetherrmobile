@@ -1,23 +1,27 @@
 # AetherRF for Android
 
-The companion app of an [AetherRF station](https://github.com/lithix-src/aethrf). It shows what your phone senses now and what your station
-receives, and makes the phone one of the station's [sources](https://github.com/lithix-src/aethrf/blob/claude/project-thread-rz55pj/docs/MESH.md). It only receives. It never finds, names or follows a person or their device.
+The companion app of an [AetherRF station](https://github.com/lithix-src/aethrf). It shows what your station receives and what your phone senses, uses the
+station's radio when you press a button, and makes the phone one of the station's [sources](https://github.com/lithix-src/aethrf/blob/main/docs/MESH.md). Both only receive. The app never finds, names or follows a person or their device.
 
 | | State |
 | --- | --- |
 | Join your station with the code from `task phone:link`, or its link | **Built.** Tested against the station's own test program, **not yet** with a real phone or Tailscale |
-| The live screen: cell towers, Wi-Fi, Bluetooth, connection, place, and what the station receives | **Built**, tested in the same way |
+| **Now**: what arrives at the station, what is new there, the strongest signals, what this phone senses, and how things are | **Built**, tested in the same way |
+| **Signals**: every signal the station detected, and what it read from messages | **Built**, tested in the same way |
+| **Map**: aircraft and ships that the station heard, and where this phone had a network or none | **Built**, tested in the same way |
+| **Refresh** the station, **listen** to radio and **watch** television on the phone | **Built**, tested with made-up sound and video. **Nobody heard or saw anything on a phone yet** |
+| **Ask** the station's agent, by typing or talking | **Built**, tested with a scripted model. No real microphone or voice was used |
 | Report cell towers, how many Wi-Fi networks and Bluetooth devices, connection and place. One switch turns all of it off | **Built**, tested in the same way. No real cell tower, network or device was ever counted |
 | The magnetic field, only on the phone's own screen, because the [station cannot take it yet](docs/API_PROPOSALS.md) | **Built**, tested in the same way. No real sensor was ever read |
 | A switch for each of cell towers, Wi-Fi, Bluetooth and the magnetic field | **Built**, tested in the same way |
 | Go on with the screen off, with a notification. Reports wait encrypted on the phone while there is no network | **Built**, tested with a made-up Android, **not yet** on a phone. Nobody measured the battery it takes |
-| The map of findings and dead spots, and strength over days | Planned as version 0.4 |
+| Strength over days | Planned |
 
-It needs Android 12 or newer, and a station that has the mesh, which is on the branch `claude/project-thread-rz55pj` today.
+It needs Android 12 or newer, and a station of `main` from 2026-12-31 or newer. Phones that joined with an older version of the app [join again once](docs/USE.md#join) to refresh, listen, watch and ask.
 
-<img src="docs/screens/4-now.png" width="200" alt="The live screen"> <img src="docs/screens/6-phone.png" width="200" alt="What the phone senses"> <img src="docs/screens/7-off.png" width="200" alt="Switched off"> <img src="docs/screens/2-confirm.png" width="200" alt="Joining a station">
+<img src="docs/screens/now.png" width="190" alt="What is here now"> <img src="docs/screens/signals.png" width="190" alt="Every detected signal"> <img src="docs/screens/map.png" width="190" alt="The map"> <img src="docs/screens/listen.png" width="190" alt="Listening"> <img src="docs/screens/ask.png" width="190" alt="Asking the agent"> <img src="docs/screens/phone.png" width="190" alt="What the phone senses"> <img src="docs/screens/off.png" width="190" alt="Switched off"> <img src="docs/screens/confirm.png" width="190" alt="Joining a station">
 
-Everything in these pictures is made up: the station, its address, the levels and the place.
+Everything in these pictures is made up: the station, its address, the levels and the places.
 
 ## Documents
 
@@ -33,4 +37,5 @@ Everything in these pictures is made up: the station, its address, the levels an
 | What changed in each version | [Changelog](CHANGELOG.md) |
 
 License: [AGPL 3.0](LICENSE), as the station. The typefaces have [their own](docs/fonts/inter.LICENSE.txt): the SIL Open Font License, also for
-[JetBrains Mono](docs/fonts/jetbrains-mono.LICENSE.txt) and [Space Grotesk](docs/fonts/space-grotesk.LICENSE.txt).
+[JetBrains Mono](docs/fonts/jetbrains-mono.LICENSE.txt) and [Space Grotesk](docs/fonts/space-grotesk.LICENSE.txt). Television is played with [Media3](https://github.com/androidx/media) (Apache 2.0). The map comes from your station,
+and is made from [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain.

@@ -23,7 +23,7 @@ The simulated station answers as the contract says. So that the two cannot drift
 test program from the commit that `.github/workflows/check.yml` names, and tell the tests where it is. Without it they are skipped, and say so.
 
 ```sh
-git clone https://github.com/lithix-src/aethrf station && cd station && git checkout c171b4f
+git clone https://github.com/lithix-src/aethrf station && cd station && git checkout 483a3e4
 go build -o /tmp/station ./tests/ui/station
 cd ../aetherrmobile/core && AETHERRF_TEST_STATION=/tmp/station ../gradlew test
 ```

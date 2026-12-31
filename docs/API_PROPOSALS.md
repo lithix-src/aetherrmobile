@@ -1,6 +1,6 @@
 # Proposed changes to the station's API
 
-Back to the [README](../README.md). For whoever builds the station. Read at commit `c171b4f`. Nothing there was changed, and the app works without all of them.
+Back to the [README](../README.md). For whoever builds the station. Read at commit `483a3e4`. Nothing there was changed, and the app works without all of them.
 
 ## 1. A kind for the magnetic field
 
@@ -16,11 +16,12 @@ Today the station answers `400` to it. The app shows the value only on the phone
 
 ## 2. A code only for the app
 
-A command such as `task phone:app` would print a code with `observe`, `locate` and `report`, and no owner's login. The app takes such a code already.
+A command such as `task phone:app` would print a code with only the scopes that the phone should have, and no owner's login. The app takes a code with `observe`, `locate` and `report`
+already, also together with any of `submit`, `cancel`, `live` and `discuss`, and offers only what the login allows.
 
 ## 3. Logins without a recipe
 
-`POST /v1/admin/clients` refuses a login without `profiles`, although these three scopes never use one. The app names one of the station's recipes, and cannot start it.
+`POST /v1/admin/clients` refuses a login without `profiles`, although one that only looks and reports never uses any. For a phone that uses the radio, the app names `finder` and the recipes for listening and television.
 
 ## 4. A login that ends itself
 

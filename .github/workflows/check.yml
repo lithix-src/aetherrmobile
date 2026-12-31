@@ -11,8 +11,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The station that the tests run against. Its mesh is not merged yet, so its names can change. See docs/DEVELOP.md.
-  STATION: c171b4f
+  # The station that the tests run against. See docs/DEVELOP.md.
+  STATION: 483a3e4
 
 jobs:
   core:
