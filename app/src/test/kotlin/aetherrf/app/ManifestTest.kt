@@ -16,7 +16,14 @@ class ManifestTest {
 
     @Test fun `the app asks for no more than it uses`() {
         val asked = app.packageManager.getPackageInfo(app.packageName, GET_PERMISSIONS).requestedPermissions!!.filter { it.startsWith("android.permission.") }.toSet()
-        assertEquals(setOf("INTERNET", "ACCESS_NETWORK_STATE", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA", "ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE", "BLUETOOTH_SCAN").map { "android.permission.$it" }.toSet(), asked)
+        assertEquals(setOf("INTERNET", "ACCESS_NETWORK_STATE", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA", "ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE", "BLUETOOTH_SCAN",
+            "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION", "POST_NOTIFICATIONS", "WAKE_LOCK", "RECEIVE_BOOT_COMPLETED").map { "android.permission.$it" }.toSet(), asked)
+    }
+
+    /** The service starts only in sight, so the location is enough “while using the app”. */
+    @Test fun `it never asks for the location all the time, or to be spared by the battery saver`() {
+        val text = File("src/main/AndroidManifest.xml").readText()
+        for (one in listOf("ACCESS_BACKGROUND_LOCATION", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "EXACT_ALARM")) assertTrue(one, one !in text)
     }
 
     /** Android then holds back what could tell a place. And without BLUETOOTH_CONNECT it tells no names of paired devices. */

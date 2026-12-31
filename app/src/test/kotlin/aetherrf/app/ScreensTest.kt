@@ -148,7 +148,6 @@ class ScreensTest {
         sees("14, −48 dBm")
         sees("9, −62 dBm")
         sees("The station cannot take it yet")
-        picture("6-phone")
         press("Now")
         rule.onNode(isToggleable()).performClick()
         sees("Off means off")
@@ -201,6 +200,30 @@ class ScreensTest {
         rule.onNodeWithText("Looked, and found none").assertDoesNotExist()
         rule.onNodeWithText("Could not look").assertDoesNotExist()
         picture("9-switched-off")
+    }
+
+    @Test @Config(qualifiers = "w390dp-h1500dp-xhdpi")
+    fun `the background has a switch, and a choice of how often`() {
+        it.keeper.allows = true
+        it.joined(takePart = true)
+        it.until("a report") { it.model.shown.value.phone.sentAt != null }
+        show()
+        press("Phone")
+        sees("about every 5 minutes")
+        rule.onNodeWithText("only if the location is allowed", substring = true).assertDoesNotExist()
+        picture("6-phone")
+        press("Sparing")
+        sees("often looks quiet there")
+        rule.onNode(isToggleable() and hasText("Go on with the screen off")).performScrollIfNeeded().assertIsOn().performClick()
+        assertEquals(false, it.model.shown.value.kept)
+    }
+
+    @Test @Config(qualifiers = "w390dp-h1500dp-xhdpi")
+    fun `it says when Android does not let it go on out of sight`() {
+        it.joined(takePart = true)
+        show()
+        press("Phone")
+        sees("only if the location is allowed")
     }
 
     @Test fun `a magnetic field that the phone does not trust says so`() {

@@ -27,11 +27,15 @@ class MadeUpSenses(private val clock: Clock) : Senses {
     @Volatile var longitude = GREENWICH.second
     @Volatile var located = true
     @Volatile var looks = 0
+    @Volatile private var asked = 0
+    /** How often it was asked for a fresh place. */
+    fun located() = asked
 
     override suspend fun cells(): CellLook = cells.also { looks++ }
     override suspend fun nearby(kind: Nearby): NearbyLook = nearby.getValue(kind).also { nearbyLooks.merge(kind, 1, Int::plus) }
     override suspend fun field(): FieldLook = field.also { fieldLooks++ }
-    override fun network(): Network = network
+    override suspend fun network(): Network = network
+    override suspend fun locate() { asked++ }
     override fun fix(): Fix? = if (located) Fix(latitude, longitude, 12.0, clock.instant()) else null
 
     companion object {

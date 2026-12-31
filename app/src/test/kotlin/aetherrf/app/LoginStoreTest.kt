@@ -2,6 +2,7 @@ package aetherrf.app
 
 import aetherrf.app.store.LoginStore
 import aetherrf.app.store.Saved
+import aetherrf.core.HowOften
 import aetherrf.core.Login
 import aetherrf.core.Sense
 import org.junit.Assert.assertEquals
@@ -31,6 +32,7 @@ class LoginStoreTest {
         val old = """{"login":{"station":"https://station.example.ts.net","secret":"rfc_made_up","name":"phone-app-1"},"sourceId":"phone-1","phoneName":"My phone","takesPart":true,"asked":true}"""
         folder.root.resolve("login").writeBytes(MadeUpLocker().lock(old.encodeToByteArray()))
         assertEquals(emptySet<Sense>(), store.read()!!.off)
+        assertEquals(HowOften.USUAL, store.read()!!.often)
     }
 
     @Test fun `a file that does not open is as good as none`() {
