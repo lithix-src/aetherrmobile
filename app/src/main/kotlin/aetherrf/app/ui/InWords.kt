@@ -6,6 +6,7 @@ import aetherrf.core.ConnectionLook
 import aetherrf.core.Finding
 import aetherrf.core.Nearby
 import aetherrf.core.RadioState
+import aetherrf.core.Sense
 import aetherrf.core.Via
 import androidx.compose.ui.graphics.Color
 import java.time.Duration
@@ -37,7 +38,7 @@ fun via(v: Via) = when (v) {
     Via.OTHER -> "another way"
 }
 
-fun name(kind: Nearby) = when (kind) { Nearby.WIFI -> "Wi-Fi"; Nearby.BLUETOOTH -> "Bluetooth" }
+fun name(sense: Sense) = when (sense) { Sense.CELLS -> "Cell towers"; Sense.WIFI -> "Wi-Fi"; Sense.BLUETOOTH -> "Bluetooth"; Sense.MAGNETIC -> "Magnetic field" }
 fun things(kind: Nearby, n: Int) = when (kind) { Nearby.WIFI -> count(n, "network", "networks"); Nearby.BLUETOOTH -> count(n, "device", "devices") }
 
 fun reach(shown: Shown): Pair<Color, String> = when {
@@ -59,7 +60,7 @@ fun radio(state: RadioState): String? = when (state) {
 /** What a report said, line by line. */
 fun lines(finding: Finding): Pair<String, String> {
     val nearby = Nearby.entries.firstOrNull { it.kind == finding.kind }
-    val left = if (finding.kind == "connection") "Connection" else nearby?.let(::name) ?: listOfNotNull("Cell towers", finding.technology?.uppercase(Locale.ROOT)).joinToString(", ")
+    val left = if (finding.kind == "connection") "Connection" else nearby?.let { name(it.sense) } ?: listOfNotNull("Cell towers", finding.technology?.uppercase(Locale.ROOT)).joinToString(", ")
     val right = when (finding.state) {
         Finding.NOTHING -> if (finding.kind == "connection") "No network" else "Looked, and found none"
         Finding.NOT_LOOKED -> "Could not look"

@@ -11,6 +11,7 @@ import aetherrf.core.NoAnswer
 import aetherrf.core.Participation
 import aetherrf.core.PhoneState
 import aetherrf.core.Refused
+import aetherrf.core.Sense
 import aetherrf.core.Senses
 import aetherrf.core.StationClient
 import aetherrf.core.StationReader
@@ -53,6 +54,8 @@ data class Shown(
     /** The owner's login of the code, if it could not be ended. */
     val ownerStays: String? = null,
     val said: String? = null,
+    /** The senses that are switched off by themselves. */
+    val off: Set<Sense> = emptySet(),
 )
 
 /** What the sensors have to do besides answering. */
@@ -80,7 +83,7 @@ class AppModel(
     val shown: StateFlow<Shown> = mutable.asStateFlow()
 
     private fun home(from: Shown): Shown = saved?.let {
-        from.copy(stage = if (it.asked) Stage.Home else Stage.Allow, host = it.login.station.substringAfter("://"), loginName = it.login.name)
+        from.copy(stage = if (it.asked) Stage.Home else Stage.Allow, host = it.login.station.substringAfter("://"), loginName = it.login.name, off = it.off)
     } ?: Shown(Stage.Scan())
 
     // Joining
@@ -160,10 +163,17 @@ class AppModel(
         if (on) look() else rest()
     }
 
+    fun switchSense(sense: Sense, on: Boolean) {
+        val off = mutable.value.off.let { if (on) it - sense else it + sense }
+        remember { it.with(off = off) }
+        val now = current?.also { it.switch(off) }?.state?.value
+        mutable.update { it.copy(off = off, phone = now ?: it.phone) } // The screen shows it at once.
+    }
+
     private fun look() {
         val my = saved?.takeIf { it.takesPart } ?: return
         if (!inSight || looking?.isActive == true) return
-        val part = current ?: Participation(connect(my.login.station, my.login.secret), my.sourceId, my.phoneName, sensors.senses, clock).also { current = it }
+        val part = current ?: Participation(connect(my.login.station, my.login.secret), my.sourceId, my.phoneName, sensors.senses, clock, my.off).also { current = it }
         sensors.start()
         mutable.update { it.copy(phone = part.state.value) }
         looking = scope.launch {

@@ -1,5 +1,6 @@
 package aetherrf.core
 
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +15,7 @@ import java.time.Instant
 interface Senses {
     suspend fun cells(): CellLook
     suspend fun nearby(kind: Nearby): NearbyLook
+    suspend fun field(): FieldLook
     fun network(): Network
     fun fix(): Fix?
 }
@@ -46,6 +48,8 @@ data class PhoneState(
     val cells: CellLook? = null,
     val nearby: Map<Nearby, NearbyLook> = emptyMap(),
     val history: List<Level> = emptyList(),
+    val field: FieldLook? = null,
+    val fields: List<FieldAt> = emptyList(),
     val connection: ConnectionLook? = null,
     val place: Place? = null,
     val waiting: Int = 0,
@@ -66,6 +70,7 @@ class Participation(
     private val name: String,
     private val senses: Senses,
     private val clock: Clock,
+    private var off: Set<Sense> = emptySet(),
 ) {
     /** One look around, and in which square it began. */
     private class Around(val look: NearbyLook, val at: Instant, val place: Place?)
@@ -77,36 +82,63 @@ class Participation(
     private val queue = ArrayDeque<Report>()
     private val seen = sortedSetOf<String>()
     private val around = mutableMapOf<Nearby, Around>()
+    private val looking = mutableMapOf<Sense, Job>()
     private var registered = false
     private var said: Said? = null
     private var checkedAt = Instant.MIN
 
     suspend fun round() {
         if (state.value.ended != null) return
-        val cells = look()
+        look()
         val now = clock.instant()
         mutable.update { it.copy(place = square(now)) }
         val connection = connection(now)
         mutable.update { it.copy(connection = connection) }
-        if (due(connection, now)) queue(cells, connection, now)
+        if (due(connection, now)) queue(connection, now)
         if (connection is ConnectionLook.Reached) send()
         mutable.update { it.copy(waiting = queue.size) }
     }
 
     /** Looks at everything at once, and shows each as soon as it is known. A look for Bluetooth takes some seconds. */
-    private suspend fun look(): CellLook = coroutineScope {
+    private suspend fun look() = coroutineScope {
         val began = clock.instant()
         val here = square(began)
-        for (kind in Nearby.entries) if (looksAround(around[kind], began, here)) launch {
+        fun ask(sense: Sense, what: suspend () -> Unit) { if (sense !in off) looking[sense] = launch { what() } }
+        for (kind in Nearby.entries) if (looksAround(around[kind], began, here)) ask(kind.sense) {
             val look = senses.nearby(kind)
             around[kind] = Around(look, began, here)
             mutable.update { it.copy(nearby = it.nearby + (kind to look)) }
         }
-        senses.cells().also { cells ->
+        ask(Sense.MAGNETIC) {
+            val field = senses.field()
+            val now = clock.instant()
+            mutable.update { it.copy(field = field, fields = it.fields.filter { one -> recent(one.at, now) } + FieldAt(now, (field as? FieldLook.Measured)?.microtesla)) }
+        }
+        ask(Sense.CELLS) {
+            val cells = senses.cells()
             val now = clock.instant()
             mutable.update { it.copy(cells = cells, place = square(now), history = remember(it.history, cells, now)) }
         }
     }
+
+    /** Turns senses off and on. A look that is under way ends at once, and what it found before is not reported any more. */
+    fun switch(off: Set<Sense>) {
+        val now = clock.instant()
+        val ends = off - this.off
+        this.off = off
+        ends.forEach { looking.remove(it)?.cancel() }
+        around.keys.removeAll { it.sense in ends }
+        mutable.update { was ->
+            was.copy(
+                nearby = was.nearby.filterKeys { it.sense !in ends },
+                // The curves get a gap where nobody looked.
+                cells = was.cells.takeIf { Sense.CELLS !in ends }, history = if (Sense.CELLS in ends) was.history + Level(now, null) else was.history,
+                field = was.field.takeIf { Sense.MAGNETIC !in ends }, fields = if (Sense.MAGNETIC in ends) was.fields + FieldAt(now, null) else was.fields,
+            )
+        }
+    }
+
+    private fun recent(at: Instant, now: Instant) = Duration.between(at, now) <= REMEMBERS
 
     /** Android allows 4 looks for Wi-Fi in 2 minutes. What only a permission or a switch kept from looking costs none. */
     private fun looksAround(last: Around?, now: Instant, here: Place?): Boolean {
@@ -121,7 +153,7 @@ class Participation(
         senses.fix()?.takeIf { Duration.between(it.at, now) <= PLACE_LASTS }?.let { Place.of(it.latitude, it.longitude, it.accuracyM) }
 
     private fun remember(history: List<Level>, cells: CellLook, now: Instant) =
-        history.filter { Duration.between(it.at, now) <= REMEMBERS } + Level(now, (cells as? CellLook.Found)?.strongestDbm)
+        history.filter { recent(it.at, now) } + Level(now, (cells as? CellLook.Found)?.strongestDbm)
 
     private suspend fun connection(now: Instant): ConnectionLook {
         val before = state.value.connection
@@ -155,9 +187,11 @@ class Participation(
         return key != null && key != last.connection || moved && since >= MOVES_EVERY || since >= SAYS_EVERY
     }
 
-    private fun queue(cells: CellLook, connection: ConnectionLook, now: Instant) {
+    private fun queue(connection: ConnectionLook, now: Instant) {
         val place = state.value.place
-        queue.addLast(Report(now, listOfNotNull(finding(connection)) + around(place) + findings(cells), place))
+        val all = listOfNotNull(finding(connection)) + around(place) + state.value.cells?.let(::findings).orEmpty()
+        if (all.isEmpty()) return // Every sense is off and the station is silent, so there is nothing to say yet.
+        queue.addLast(Report(now, all, place))
         while (queue.size > MOST_WAITING) { queue.removeFirst(); drop() }
         said = Said(now, key(connection) ?: said?.connection, place)
     }

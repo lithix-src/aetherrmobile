@@ -1,9 +1,11 @@
 package aetherrf.app.ui
 
 import aetherrf.core.CellLook
+import aetherrf.core.FieldLook
 import aetherrf.core.Nearby
 import aetherrf.core.NearbyLook
 import aetherrf.core.PhoneState
+import aetherrf.core.Sense
 import aetherrf.core.WhyNot
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
@@ -26,22 +28,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 /** Wi-Fi and Bluetooth, side by side. */
 @Composable
-fun NearbyCards(phone: PhoneState) = Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
-    for (kind in Nearby.entries) NearbyCard(kind, phone.nearby[kind], (phone.cells as? CellLook.NotLooked)?.why, Modifier.weight(1f).fillMaxHeight())
+fun NearbyCards(phone: PhoneState, off: Set<Sense>) = Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
+    for (kind in Nearby.entries) NearbyCard(kind, phone.nearby[kind], kind.sense in off, (phone.cells as? CellLook.NotLooked)?.why, Modifier.weight(1f).fillMaxHeight())
 }
 
 @Composable
-private fun NearbyCard(kind: Nearby, look: NearbyLook?, cellsWhy: WhyNot?, modifier: Modifier) = Card("", Ink.teal, modifier) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (kind == Nearby.WIFI) Icons.wifi else Icons.bluetooth, Ink.soft, 18)
-        Words(name(kind), Type.text(13, color = Ink.soft))
-    }
-    when (look) {
+private fun NearbyCard(kind: Nearby, look: NearbyLook?, off: Boolean, cellsWhy: WhyNot?, modifier: Modifier) = Card("", Ink.teal, modifier) {
+    Named(if (kind == Nearby.WIFI) Icons.wifi else Icons.bluetooth, name(kind.sense))
+    if (off) SwitchedOff() else when (look) {
         null -> Note("Looking", Ink.soft)
         is NearbyLook.Found -> {
             // The number and its word are one text, so that a screen reader says them together.
@@ -54,6 +55,34 @@ private fun NearbyCard(kind: Nearby, look: NearbyLook?, cellsWhy: WhyNot?, modif
             Title("Could not look", Type.head(17))
             // The card of the cell towers above says the same then, and has the button.
             CouldNot(look.why, offer = look.why != cellsWhy)
+        }
+    }
+}
+
+/** The small name of a card, with its icon. */
+@Composable
+fun Named(icon: ImageVector, name: String) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Icon(icon, Ink.soft, 18)
+    Words(name, Type.text(13, color = Ink.soft))
+}
+
+@Composable
+fun SwitchedOff() = Note("Switched off, under Phone", Ink.soft)
+
+/** The magnetic field, beside the connection. It is only shown, because the station has no place for it. */
+@Composable
+fun FieldCard(phone: PhoneState, off: Boolean, modifier: Modifier) = Card("", Ink.teal, modifier) {
+    Named(Icons.magnet, name(Sense.MAGNETIC))
+    if (off) return@Card SwitchedOff()
+    when (val look = phone.field) {
+        null -> Note("Looking", Ink.soft)
+        is FieldLook.NotLooked -> { Title("Could not look", Type.head(17)); CouldNot(look.why) }
+        is FieldLook.Measured -> {
+            Words("${look.microtesla.roundToInt()} µT", Type.head(22))
+            val lately = phone.fields.mapNotNull { it.microtesla }.map { it.roundToInt() }
+            if (lately.isNotEmpty()) Note(if (lately.min() == lately.max()) "Lately the same" else "Lately ${lately.min()} to ${lately.max()} µT", Ink.soft)
+            if (!look.reliable) Note("The phone is not sure of this value. Move it in the shape of an 8.", Ink.amberInk)
+            FieldChart(phone.fields)
         }
     }
 }

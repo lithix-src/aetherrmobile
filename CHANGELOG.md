@@ -7,8 +7,10 @@ Back to the [README](README.md).
 - Counts Wi-Fi networks and Bluetooth devices, shows how strong the strongest is, and reports both. No name and no address is shown, kept or sent.
 - Says why it could not look: not allowed, turned off, refused by Android, or the screen was off. That is never “none”.
 - Asks for one more permission, “Nearby devices”, only to count Bluetooth devices.
+- Shows the strength of the magnetic field, and its range in the last hour while the app is open. It is not reported, because the station cannot take it yet.
+- A switch for each sense, under **Phone**. What is off is neither measured nor reported.
 
-Not tried: a real phone, so no real network or device was ever counted.
+Not tried: a real phone, so no real network or device was ever counted, and no real magnetic sensor read.
 
 ## 0.1.0, not released yet
 

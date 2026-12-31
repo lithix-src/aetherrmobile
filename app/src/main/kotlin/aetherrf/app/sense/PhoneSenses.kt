@@ -3,6 +3,7 @@ package aetherrf.app.sense
 import aetherrf.core.CellLook
 import aetherrf.core.CellReading
 import aetherrf.core.Cells
+import aetherrf.core.FieldLook
 import aetherrf.core.Fix
 import aetherrf.core.Nearby
 import aetherrf.core.NearbyLook
@@ -34,10 +35,12 @@ class PhoneSenses(private val context: Context) : Senses {
     private val places = PlaceSense(context)
     private val wifi = WifiSense(context)
     private val bluetooth = BluetoothSense(context)
+    private val magnet = FieldSense(context)
 
     fun start() { networks.start(); places.start() }
     fun stop() { networks.stop(); places.stop() }
 
+    override suspend fun field(): FieldLook = magnet.look()
     override fun network(): Network = networks.now()
     override fun fix(): Fix? = places.fix
 

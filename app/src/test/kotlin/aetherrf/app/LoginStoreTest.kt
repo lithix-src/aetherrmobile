@@ -3,6 +3,7 @@ package aetherrf.app
 import aetherrf.app.store.LoginStore
 import aetherrf.app.store.Saved
 import aetherrf.core.Login
+import aetherrf.core.Sense
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -23,6 +24,13 @@ class LoginStoreTest {
         store.write(saved)
         assertEquals("rfc_made_up", store.read()!!.login.secret)
         for (file in folder.root.listFiles()!!) for (word in listOf("rfc_made_up", "station.example")) assertFalse(word in file.readText())
+    }
+
+    @Test fun `what an older version saved has every sense on`() {
+        val store = LoginStore(folder.root, MadeUpLocker())
+        val old = """{"login":{"station":"https://station.example.ts.net","secret":"rfc_made_up","name":"phone-app-1"},"sourceId":"phone-1","phoneName":"My phone","takesPart":true,"asked":true}"""
+        folder.root.resolve("login").writeBytes(MadeUpLocker().lock(old.encodeToByteArray()))
+        assertEquals(emptySet<Sense>(), store.read()!!.off)
     }
 
     @Test fun `a file that does not open is as good as none`() {

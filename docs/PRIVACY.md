@@ -33,6 +33,8 @@ A phone that could not look says so, and one that had no network says that later
 | Cell towers | Counted by technology. Their identity only tells two apart while they are counted, and is then dropped |
 | Wi-Fi | A count, and how strong the strongest was. The name of a network, or the address of a sender without a name, only tells two apart while they are counted, and is then dropped. The app joins none |
 | Bluetooth | The same, with the address that a device announces. The app connects to none, does not follow one from look to look, and never uses it to find a place |
+| Magnetic field | Nothing. The value is only on the screen and, for up to an hour, in memory |
+| A sense that is switched off | Nothing, and it is not even measured. What the station already has stays there for up to 7 days |
 | Names, numbers and addresses | There is no field for one, in the app and at the station |
 | The login | Encrypted with a key in the Android Keystore, in a folder that is never backed up. The owner's login of the code is only in memory |
 | The camera | Only on the first screen, to read the code on the phone itself. No picture is kept |

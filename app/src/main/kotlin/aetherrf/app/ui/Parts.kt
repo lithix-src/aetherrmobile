@@ -76,7 +76,7 @@ fun Button(text: String, kind: Kind = Kind.PLAIN, enabled: Boolean = true, modif
     ) { Words(text, Type.text(15, 600, ink).copy(textAlign = TextAlign.Center)) }
 }
 
-/** The one switch of the app. The whole bar can be pressed. */
+/** The one switch that turns everything off. The whole bar can be pressed. */
 @Composable
 fun SwitchBar(title: String, below: String, on: Boolean, ground: Color, line: Color, press: (Boolean) -> Unit) {
     val shape = RoundedCornerShape(12.dp)
@@ -89,11 +89,25 @@ fun SwitchBar(title: String, below: String, on: Boolean, ground: Color, line: Co
             Words(title, Type.head(17))
             Words(below, Type.text(13, color = Ink.soft))
         }
-        Box(
-            Modifier.size(60.dp, 34.dp).clip(CircleShape).background(if (on) Ink.limeOn else Ink.raised).border(1.dp, if (on) Ink.lime else Ink.line2, CircleShape).padding(4.dp),
-            if (on) Alignment.CenterEnd else Alignment.CenterStart,
-        ) { Box(Modifier.size(26.dp).background(if (on) Ink.lime else Ink.dim, CircleShape)) }
+        Knob(on, 60, 34)
     }
+}
+
+@Composable
+private fun Knob(on: Boolean, width: Int, height: Int) = Box(
+    Modifier.size(width.dp, height.dp).clip(CircleShape).background(if (on) Ink.limeOn else Ink.raised).border(1.dp, if (on) Ink.lime else Ink.line2, CircleShape).padding(4.dp),
+    if (on) Alignment.CenterEnd else Alignment.CenterStart,
+) { Box(Modifier.size((height - 8).dp).background(if (on) Ink.lime else Ink.dim, CircleShape)) }
+
+/** The switch of one sense. The whole row can be pressed. */
+@Composable
+fun SwitchRow(icon: ImageVector, title: String, below: String, on: Boolean, press: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = press).padding(vertical = 8.dp),
+    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+) {
+    Icon(icon, if (on) Ink.lime else Ink.soft, 22)
+    Column(Modifier.weight(1f)) { Words(title, Type.text(14, 600)); Note(below, Ink.soft) }
+    Knob(on, 48, 28)
 }
 
 @Composable

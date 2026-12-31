@@ -1,5 +1,6 @@
 package aetherrf.app.ui
 
+import aetherrf.core.FieldAt
 import aetherrf.core.Level
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +76,23 @@ fun LevelChart(history: List<Level>, now: Instant) {
             Words(ago(Duration.ofMillis(span)), Type.mono(10.5, color = Ink.dim))
             Words("now", Type.mono(10.5, color = Ink.dim))
         }
+    }
+}
+
+/** The magnetic field of the last hour, small. Its scale is never less than 10 µT, so that small changes do not look large. */
+@Composable
+fun FieldChart(fields: List<FieldAt>) {
+    val known = fields.mapNotNull { it.microtesla }
+    if (known.size < 2) return
+    val middle = (known.min() + known.max()) / 2
+    val span = maxOf(10.0, (known.max() - known.min()) * 1.2)
+    val from = fields.first().at
+    val all = Duration.between(from, fields.last().at).toMillis().coerceAtLeast(1)
+    // The numbers stand above it in words.
+    Canvas(Modifier.fillMaxWidth().height(30.dp)) {
+        curve(fields.map { one ->
+            one.microtesla?.let { Offset(size.width * Duration.between(from, one.at).toMillis() / all, (size.height * (0.5 - (it - middle) / span)).toFloat()) }
+        }, 1.5)
     }
 }
 
