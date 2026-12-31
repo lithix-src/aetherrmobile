@@ -3,8 +3,9 @@ package aetherrf.app.ui
 import aetherrf.app.AetherApp
 import aetherrf.app.Desk
 import aetherrf.app.DeskShown
+import aetherrf.app.Shown
 import aetherrf.core.Broadcast
-import aetherrf.core.ChannelKind
+import aetherrf.core.Dial
 import aetherrf.core.LiveLine
 import aetherrf.core.Medium
 import aetherrf.core.OnAir
@@ -43,31 +44,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import java.time.Instant
 
-/** What is on the air on this phone, and the stations and channels that arrive. */
+/** What is on the air on this phone, the field for any other broadcast, and the stations and channels that arrive. */
 @Composable
-fun Broadcasts(view: StationView, does: DeskShown, air: OnAir?, desk: Desk) {
+fun Broadcasts(shown: Shown, view: StationView, does: DeskShown, air: OnAir?, desk: Desk, now: Instant) {
     does.problem?.let { Problem(it) }
     if (air != null) AirCard(air, does, desk)
-    if (does.rights.listen != null) for (type in listOf("fm_broadcast", "weather_radio"))
-        view.channels.firstOrNull { it.type == type }?.let { Arrives(it, if (type == "fm_broadcast") "FM stations that arrive" else "Weather radio that arrives", "LISTEN", air, desk) }
-    if (does.rights.watch != null) view.channels.firstOrNull { it.type == "tv_broadcast" }?.let { Arrives(it, "Television that arrives", "WATCH", air, desk) }
+    DialCard(view, does, desk)
+    if (does.rights.listen != null) for (type in listOf(Dial.FM, Dial.WEATHER))
+        view.channels.firstOrNull { it.type == type }?.let { Arrives(view, it, if (type == Dial.FM) "FM stations that arrive" else "Weather radio that arrives", "LISTEN", air, desk, now) }
+    if (does.rights.watch != null) view.channels.firstOrNull { it.type == Dial.TELEVISION }?.let { Arrives(view, it, "Television that arrives", "WATCH", air, desk, now) }
     if (does.known && does.rights.watch == null) Note("Watching needs a station with a HackRF, and a recipe for television that this login may use.")
-    if (view.channels.isEmpty()) Note("This station does not list what arrives. Update it to choose here.", Ink.soft)
-    Note("Only public broadcasts can be played. They use the station’s radio, not the one in this phone.")
-}
-
-@Composable
-private fun Arrives(kind: ChannelKind, title: String, label: String, air: OnAir?, desk: Desk) = Card(label, Ink.lime) {
-    Title(title)
-    if (kind.channels.isEmpty()) return@Card Note(kind.summary, Ink.soft)
-    Flow {
-        for (one in kind.channels) {
-            val what = broadcast(one, kind.type)
-            val on = air != null && air.phase != Phase.ENDED && air.broadcast.frequencyHz == one.frequency_hz && air.broadcast.medium == what.medium
-            Small(one.name ?: one.channel?.toString() ?: exact(one.frequency_hz), on = on, label = if (what.medium == Medium.WATCH) one.title else null) { desk.listen(what) }
-        }
-    }
+    if (view.channels.isEmpty()) Note("This station does not list what arrives. Update it to choose here, or type a frequency.", Ink.soft)
+    NearCard(shown, view, desk, now)
+    Note("Only public broadcasts can be played. They use the station’s radio. Android does not let apps like this one use a phone’s own FM or television receiver.")
 }
 
 @Composable

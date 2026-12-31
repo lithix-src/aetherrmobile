@@ -40,6 +40,7 @@ What each “could not look” is on the screen: [what the app says](USE.md#what
 | Subject | The limit | What the app does |
 | --- | --- | --- |
 | Television | The station sends pieces of MP4 with H.264 and AAC, which every phone can play | Plays them with [Media3](https://developer.android.com/jetpack/androidx/releases/media3) 1.11.2, about 2 seconds behind, and catches up if it falls back |
+| FM and television of the phone itself | Android's [radio](https://github.com/aosp-mirror/platform_frameworks_base/blob/main/core/java/android/hardware/radio/RadioManager.java) and tuner classes are for system apps. Their [permissions](https://github.com/aosp-mirror/platform_frameworks_base/blob/main/core/res/AndroidManifest.xml), `ACCESS_BROADCAST_RADIO` and `ACCESS_TV_TUNER`, cannot be given to others | Plays only what the station receives |
 | Sound of radio | Plain samples | Plays them directly. If the network is too slow, there is a gap |
 | Calls and other apps | Android tells an app to [be silent](https://developer.android.com/media/optimize/audio-focus) | Pauses, also when headphones are unplugged. It does not go on by itself |
 | Microphone | It needs a [permission](https://developer.android.com/training/permissions/requesting), and an app out of sight gets only silence | Asks at the first **Talk**. Leaving the app ends it, and nothing is sent |

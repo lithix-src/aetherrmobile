@@ -7,6 +7,8 @@ Back to the [README](../README.md) and the [index](INDEX.md). For whoever builds
 - [1. A kind for the magnetic field](#1-a-kind-for-the-magnetic-field)
 - [2. One answer about cell towers for each square](#2-one-answer-about-cell-towers-for-each-square)
 - [3. A connection says when a new certificate is coming](#3-a-connection-says-when-a-new-certificate-is-coming)
+- [4. A channel says who found it](#4-a-channel-says-who-found-it)
+- [5. The newest counts of a source, without places](#5-the-newest-counts-of-a-source-without-places)
 - [Done since](#done-since)
 - [See also](#see-also)
 
@@ -32,6 +34,24 @@ The app says `nothing` for each technology that it saw before and that is gone.
 
 The station makes a new certificate of its own when its addresses change, and before the old one ends. A phone that joined with the old fingerprint then
 trusts nothing at that address, which is right, and has to [join again](USE.md#join). While the old one is still valid, the station could tell a login the fingerprint of the next one.
+
+## 4. A channel says who found it
+
+`GET /v1/channels` has only what the station's own radios found. The app reads `signals` of `GET /v1/mesh` beside it, and [puts the two together](USE.md#listen-and-watch) by itself. The station could do that for every client:
+
+```json
+{"frequency_hz": 101100000, "title": "101.1 MHz", "state": "not_found", "found_by": [
+  {"source_id": "tablet", "name": "Tablet", "state": "found", "basis": "person", "found_at": "2026-12-31T12:00:00Z"}]}
+```
+
+- `state` of a source is `found`, `nothing` or `not_looked`, as in the mesh. The station's own radios can stand there too, with `receiver_id`.
+- A channel that only a source found is in the list, with a `state` of its own. The name `not_found` is only an example.
+- Counts of cell towers, Wi-Fi and Bluetooth are no channels, and stay in the mesh.
+
+## 5. The newest counts of a source, without places
+
+What a source counted is only in `places` of `GET /v1/mesh`. So a login without `locate` cannot see how many networks another device found, although a count says nothing about a place. Each entry of `sources` could have
+the newest finding of each kind.
 
 ## Done since
 

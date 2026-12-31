@@ -29,6 +29,7 @@ On this page: [What works](#what-works) · [Pictures](#pictures) · [Install](#i
 | **Signals**: every signal the station detected, and what it read from messages | **Built**, tested in the same way |
 | **Map**: aircraft and ships that the station heard, and where this phone had a network or none | **Built**, tested in the same way |
 | **Refresh** the station, **listen** to radio and **watch** television on the phone | **Built**, tested with made-up sound and video. **Nobody heard or saw anything on a phone yet** |
+| [**Type a frequency or channel**](docs/USE.md#listen-and-watch) that is not in the list, and see whether the station, this phone or another device found it | **Built**, tested in the same way, **not yet** on a phone |
 | **Ask** the station's agent, by typing or talking | **Built**, tested with a scripted model. No real microphone or voice was used |
 | Report cell towers, how many Wi-Fi networks and Bluetooth devices, connection and place. One switch turns all of it off | **Built**, tested in the same way. No real cell tower, network or device was ever counted |
 | The magnetic field, only on the phone's own screen, because the [station cannot take it yet](docs/API_PROPOSALS.md) | **Built**, tested in the same way. No real sensor was ever read |
