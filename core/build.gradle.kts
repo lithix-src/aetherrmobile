@@ -7,7 +7,7 @@ plugins {
 }
 
 group = "aetherrf"
-version = "0.4.0"
+version = "0.5.0"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -20,6 +20,8 @@ dependencies {
     api("com.squareup.okhttp3:okhttp:5.5.1")
     api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+    // Makes certificates for the simulated station.
+    testFixturesApi("com.squareup.okhttp3:okhttp-tls:5.5.1")
     testFixturesImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
     testImplementation(kotlin("test"))
 }

@@ -64,10 +64,13 @@ class Setup(folder: File) : AutoCloseable {
 
     /** The link that the station prints. Tests reach the made-up station on this computer whatever the link says. */
     val link = "https://station.example.ts.net/#sign-in=${station.owner.secret}"
+    /** Where the app really goes. Only a test about certificates changes it. */
+    private var reaches = station.url
+    fun use(url: String) { reaches = url }
     val model = open()
 
     fun open() = AppModel(store, SensesSwitch(senses, { sensing = true; placesEvery = it }, { sensing = false }), clock, scope,
-        { _, secret -> StationClient(station.url, secret, timeoutMs = 700) }, keeper = keeper, outbox = outbox, media = Media(player, ears))
+        { _, secret, certificate -> StationClient(reaches, secret, timeoutMs = 700, certificate = certificate) }, keeper = keeper, outbox = outbox, media = Media(player, ears))
 
     /** Android ends the app without a word. What is on the disk stays. */
     fun end() { scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.Main); keeper.stop() }
@@ -90,7 +93,10 @@ class Setup(folder: File) : AutoCloseable {
         shadowOf(Looper.getMainLooper()).idleFor(by)
     }
 
-    fun joined(takePart: Boolean) {
+    /** The code of “Add a device”, for a login with these rights. */
+    fun invited(vararg scopes: String) = "https://station.example.ts.net/#device=${station.invite(*scopes)}"
+
+    fun joined(takePart: Boolean, link: String = this.link) {
         model.inSight(true)
         model.scanned(link)
         until("the station answers") { (model.shown.value.stage as? Stage.Confirm)?.ready == true }

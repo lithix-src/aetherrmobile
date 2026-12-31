@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 abstract class StationContract {
     abstract val url: String
     abstract val ownerSecret: String
-    private val joiner get() = Joiner { base, secret -> StationClient(base, secret) }
+    private val joiner get() = Joiner { base, secret, _ -> StationClient(base, secret) }
 
     private fun joined() = runBlocking { assertIs<Joined.Done>(joiner.join(JoinLink(url, ownerSecret)) {}) }
     private fun client(secret: String) = StationClient(url, secret)

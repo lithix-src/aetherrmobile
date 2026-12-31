@@ -3,6 +3,8 @@ package aetherrf.app
 import aetherrf.app.store.LoginStore
 import aetherrf.app.store.Saved
 import aetherrf.core.HowOften
+import aetherrf.core.JoinLink
+import aetherrf.core.Joining
 import aetherrf.core.Login
 import aetherrf.core.Sense
 import org.junit.Assert.assertEquals
@@ -33,6 +35,20 @@ class LoginStoreTest {
         folder.root.resolve("login").writeBytes(MadeUpLocker().lock(old.encodeToByteArray()))
         assertEquals(emptySet<Sense>(), store.read()!!.off)
         assertEquals(HowOften.USUAL, store.read()!!.often)
+        assertEquals(setOf("observe", "locate", "report"), store.read()!!.login.scopes)
+        assertNull(store.read()!!.login.certificate)
+    }
+
+    @Test fun `a joining that is under way is locked too, and goes by itself`() {
+        val store = LoginStore(folder.root, MadeUpLocker())
+        assertNull(store.joining())
+        val half = Joining(JoinLink("https://station.example.ts.net", "rfc_once_made_up", once = true))
+        store.write(half)
+        assertEquals(half.secret, LoginStore(folder.root, MadeUpLocker()).joining()!!.secret)
+        assertNull(store.read())
+        for (file in folder.root.listFiles()!!) for (word in listOf(half.secret, "rfc_once", "station.example")) assertFalse(word in file.readText())
+        store.forgetJoining()
+        assertNull(store.joining())
     }
 
     @Test fun `a file that does not open is as good as none`() {
