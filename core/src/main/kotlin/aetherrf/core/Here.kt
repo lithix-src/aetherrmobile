@@ -45,7 +45,12 @@ data class ChannelKind(val type: String, val title: String, val summary: String,
 }
 
 @Serializable
-data class Channel(val frequency_hz: Long, val title: String, val channel: Int? = null, val name: String? = null, val state: String = "here", val programs: List<Program> = emptyList()) {
+data class Channel(val frequency_hz: Long, val title: String, val channel: Int? = null, val name: String? = null, val state: String = "here", val programs: List<Program> = emptyList(),
+    /** Who looked for it in the last 7 days. Empty at a station that does not say this. */
+    val detected_by: List<Detected> = emptyList(),
+) {
+    /** by is station, or source for another device. found_at is absent if nobody knows. */
+    @Serializable data class Detected(val by: String, val name: String, val state: String, val source_id: String? = null, val basis: String? = null, val found_at: String? = null)
     /** channel is what a television shows, such as 9.1. */
     @Serializable data class Program(val number: Int, val channel: String? = null, val name: String? = null)
 }

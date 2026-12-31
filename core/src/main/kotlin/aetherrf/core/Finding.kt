@@ -30,6 +30,7 @@ data class Finding(
     val technology: String? = null,
     val count: Int? = null,
     @SerialName("level_dbm") val levelDbm: Int? = null,
+    @SerialName("frequency_hz") val frequencyHz: Long? = null,
 ) {
     companion object {
         fun connection(via: Via, delayMs: Long, speedKbps: Long?) =
@@ -41,6 +42,8 @@ data class Finding(
         fun noCells(technology: String? = null) = Finding("cellular", NOTHING, MEASURED, technology = technology)
         fun notLooked() = Finding("cellular", NOT_LOOKED, "device")
 
+        /** What a person says about a broadcast where they are. The phone itself has no receiver for it. */
+        fun signal(frequencyHz: Long, comesIn: Boolean) = Finding("signal", if (comesIn) FOUND else NOTHING, "person", frequencyHz = frequencyHz)
 
         fun nearby(kind: Nearby, look: NearbyLook) = when (look) {
             is NearbyLook.Found -> Finding(kind.kind, FOUND, MEASURED, count = look.count, levelDbm = look.strongestDbm)

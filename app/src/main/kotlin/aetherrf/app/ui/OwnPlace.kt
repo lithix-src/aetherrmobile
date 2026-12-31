@@ -43,7 +43,7 @@ fun ownPlace(wanted: Boolean, whereabouts: Whereabouts): Own? {
 
 /** Where this phone is, and where the station is from there. station is null while it is asked. */
 @Composable
-fun WhereYouAre(own: Own?, wanted: Boolean, station: StationPlace?, now: Instant, want: () -> Unit) = Card("WHERE YOU ARE", Ink.lime) {
+fun WhereYouAre(own: Own?, wanted: Boolean, station: StationPlace?, now: Instant, findable: Boolean = false, want: () -> Unit) = Card("WHERE YOU ARE", Ink.lime) {
     when (own) {
         is Own.At -> Line("You", if (own.old(now)) "It was here ${ago(Duration.between(own.fix.at, now))}. Android has said nothing newer" else "Known to about ${far(own.fix.accuracyM)}")
         is Own.Not -> CouldNot(own.why, words = if (own.why == WhyNot.LOCATION_OFF) "Location is turned off on this phone, so the map cannot show where you are." else "The app may not know where this phone is, so the map cannot show it.")
@@ -51,7 +51,7 @@ fun WhereYouAre(own: Own?, wanted: Boolean, station: StationPlace?, now: Instant
             else { Note("This phone does not take part, so nothing asks where it is.", Ink.soft); Button("Show where I am", icon = Icons.place, press = want) }
     }
     if (station != null) Line("The station", toStation(own as? Own.At, station))
-    Note("Your exact place is only on this screen. It never leaves this phone. Reports have only a square of about 1 km.")
+    Note("${if (findable) "The map sends your exact place nowhere. It leaves this phone only to find it, as you allowed." else "Your exact place is only on this screen. It never leaves this phone."} Reports have only a square of about 1 km.")
 }
 
 private fun toStation(own: Own.At?, station: StationPlace): String = when (station) {

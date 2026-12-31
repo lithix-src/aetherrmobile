@@ -52,6 +52,8 @@ cp build/shots/readme/*.png docs/screens/
 The simulated station answers as the contract says. So that the two cannot drift apart, `StationContract` runs against both. Build the station's
 test program from the commit that `.github/workflows/check.yml` names, and tell the tests where it is. Without it they are skipped, and say so. `DeviceContract` does the same for one-time codes, over the encrypted port with the station's own certificate.
 
+`PhoneContract` tries what a station [asks a phone for](USE.md#when-your-station-asks). It says that it was skipped if the station cannot do that yet, which held for its `main` on 2026-12-31.
+
 The commit is the one that brought one-time codes. A station from before it (`483a3e4`) is still supported, and `--tests '*RealStationContract'` passes against it.
 
 ```sh
@@ -72,7 +74,7 @@ cd ../aetherrmobile/core && AETHERRF_TEST_STATION=/tmp/station ../gradlew test
 ## Rules
 
 - Tests before code. Never weaken one to make code pass.
-- Receive only. Counts and levels, never a name or an address: [what leaves the phone](PRIVACY.md). “Nothing” and “could not look” stay apart.
+- Receive only. Counts and levels, never a name or an address: [what leaves the phone](PRIVACY.md). A place is rounded to about 1 km, and [finding a lost phone](PRIVACY.md#the-exact-place) is the only exception. “Nothing” and “could not look” stay apart.
 - No location, station address, login or key in the repository, logs, tests or pictures. Tests use the observatory of Greenwich and `station.example.ts.net`.
 - No file over 400 lines. Every document is linked from the README. `RepositoryTest` and `DocumentsTest` check all of this.
 - The station is another repository. What it would need goes into [Proposed API changes](API_PROPOSALS.md).

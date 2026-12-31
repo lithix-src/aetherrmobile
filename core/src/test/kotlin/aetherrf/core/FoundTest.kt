@@ -120,4 +120,12 @@ class FoundTest {
         assertNull(view.elsewhere)
         assertEquals(4, view.broadcasts("fm_broadcast").size)
     }
+
+    @Test fun `a station that says itself who found a broadcast is believed, also about last week`() {
+        val list = json.decodeFromString<ChannelKind>("""{"type":"fm_broadcast","title":"FM radio","summary":"","channels":[{"frequency_hz":101100000,"title":"101.1 MHz","state":"not_checked","detected_by":[
+            {"by":"station","name":"This station","state":"not_looked"},{"by":"source","source_id":"tablet","name":"Tablet","state":"found","basis":"person","found_at":"2026-12-28T12:00:00Z"}]}]}""")
+        val one = read().copy(channels = listOf(list)).broadcasts("fm_broadcast").single()
+        assertEquals(listOf(Triple("Tablet", Seen.FOUND, true)), one.others.map { Triple(it.name, it.state, it.person) })
+        assertTrue(one.onlyOthers)
+    }
 }

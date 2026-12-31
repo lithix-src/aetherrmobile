@@ -1,5 +1,6 @@
 package aetherrf.app.keep
 
+import aetherrf.core.Wish
 import java.time.Duration
 
 /** Keeps the phone taking part while the app is out of sight. Android does it, and tests make it up. */
@@ -17,4 +18,10 @@ interface Keeper {
 
     /** Tells the person that it ended while the app was out of sight. */
     fun ended(why: String)
+
+    /** Tells the person that the station asks for something, for at most this time, or takes that back with null. */
+    fun asks(wish: Wish?, lasts: Duration)
+
+    /** Whether the person would see that. */
+    fun mayTell(): Boolean
 }

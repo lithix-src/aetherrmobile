@@ -11,15 +11,18 @@ import aetherrf.core.Counted
 import aetherrf.core.Dial
 import aetherrf.core.Finding
 import aetherrf.core.HowOften
+import aetherrf.core.Less
 import aetherrf.core.Medium
 import aetherrf.core.Nearby
 import aetherrf.core.NearbyLook
 import aetherrf.core.RadioState
 import aetherrf.core.Rights
+import aetherrf.core.Screen
 import aetherrf.core.Seen
 import aetherrf.core.Sense
 import aetherrf.core.Signal
 import aetherrf.core.Via
+import aetherrf.core.Wish
 import aetherrf.core.Witness
 import androidx.compose.ui.graphics.Color
 import java.time.Duration
@@ -83,6 +86,7 @@ fun may(scopes: Set<String>): String {
 
 /** What a report said, line by line. */
 fun lines(finding: Finding): Pair<String, String> {
+    finding.frequencyHz?.let { return "${exact(it)} MHz" to if (finding.state == Finding.FOUND) "Comes in, you said" else "Does not come in, you said" }
     val nearby = Nearby.entries.firstOrNull { it.kind == finding.kind }
     val left = if (finding.kind == "connection") "Connection" else nearby?.let { name(it.sense) } ?: listOfNotNull("Cell towers", finding.technology?.uppercase(Locale.ROOT)).joinToString(", ")
     val right = when (finding.state) {
@@ -98,6 +102,7 @@ fun lines(finding: Finding): Pair<String, String> {
 fun notice(shown: Shown): Pair<String, String> {
     val phone = shown.phone
     val waits = count(phone.waiting, "report waits", "reports wait")
+    if (phone.less.paused) return "Paused, because your station asked" to "Nothing is reported until it takes that back."
     return when (phone.connection) {
         is ConnectionLook.None -> "No network: $waits" to "They are sent when there is a network, for up to 24 hours."
         is ConnectionLook.Silent -> "The station does not answer: $waits" to "They are sent when it answers, for up to 24 hours."
@@ -119,6 +124,33 @@ fun notice(shown: Shown): Pair<String, String> {
             phone.sentAt?.let { "Last report at ${clock(it)}." },
         ).ifEmpty { listOf("Looking for the first time.") }.joinToString(" ")
     }
+}
+
+/** What the station asks for, as one question. It has no place and no address, because a notification shows it too. */
+fun asks(wish: Wish) = when (wish.kind) {
+    Wish.Kind.LOOK -> "Look again now?"
+    Wish.Kind.SHOW -> "Open “${wish.screen?.let(::name)}”?"
+    Wish.Kind.ASK -> "Does ${wish.frequencyHz?.let(::exact)} MHz come in where you are?"
+}
+fun name(screen: Screen) = when (screen) { Screen.NOW -> "Now"; Screen.SIGNALS -> "Signals"; Screen.MAP -> "Map"; Screen.ASK -> "Ask" }
+
+/** What a press does, where the question alone does not say it. */
+fun about(wish: Wish): String? = when (wish.kind) {
+    Wish.Kind.LOOK -> "The phone looks for ${list(wish.senses.map(::sense))}, and reports it."
+    Wish.Kind.SHOW -> wish.frequencyHz?.let { "It is about ${exact(it)} MHz." }
+    Wish.Kind.ASK -> "Your answer goes to the station with the square of about 1 km, as what a person noticed."
+}
+private fun sense(name: String) = when (name) { "connection" -> "the connection"; "cellular" -> "cell towers"; "wifi" -> "Wi-Fi"; "bluetooth" -> "Bluetooth"; "place" -> "the place"; "signal" -> "your answers about broadcasts"; else -> name }
+private fun list(all: List<String>) = if (all.size < 2) all.joinToString() else all.dropLast(1).joinToString(", ") + " and " + all.last()
+
+/** What an owner asked this phone to do less, or null. */
+fun less(less: Less): String? = when {
+    !less.any -> null
+    less.paused -> "An owner of your station asked this phone to pause. It reports nothing until they take that back."
+    else -> "An owner of your station asked this phone to " + listOfNotNull(
+        less.paceSeconds?.let { "report at most every ${if (it < 120) "$it seconds" else "${it / 60} minutes"}" },
+        less.off.takeIf { it.isNotEmpty() }?.let { "leave out ${list(it.map(::sense))}" },
+    ).joinToString(" and ") + ". Your own switches stay as they are."
 }
 
 fun name(often: HowOften) = when (often) { HowOften.SPARING -> "Sparing"; HowOften.USUAL -> "Usual"; HowOften.OFTEN -> "Often" }

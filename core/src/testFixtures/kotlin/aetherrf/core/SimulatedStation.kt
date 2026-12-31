@@ -64,6 +64,8 @@ class SimulatedStation(certificate: HeldCertificate? = null, private val now: ()
     @Volatile var silent = false
     @Volatile var radio = SimulatedRadio()
     val controls = SimulatedControls(now)
+    /** What it asks of devices. It knows nothing of that unless a test says so, as the stations before it. */
+    val phones = SimulatedPhones(now)
 
     private val stopping = CountDownLatch(1)
     private val threads = Executors.newCachedThreadPool { Thread(it).apply { isDaemon = true } }
@@ -127,6 +129,7 @@ class SimulatedStation(certificate: HeldCertificate? = null, private val now: ()
             line == "POST /v1/admin/clients" -> 201 to enroll(who, parse(body))
             line == "GET /v1/admin/clients" -> { ownerOnly(who); 200 to buildJsonObject { put("clients", JsonArray(logins.map(::client))) } }
             path.startsWith("/v1/admin/clients/") && path.endsWith("/revoke") -> 200 to revoke(who, path.split("/")[4])
+            path.startsWith("/v1/me/device") -> phones.answer(line, path, x.requestURI.query) { needs(who, "report"); parse(body) }?.let { (status, text) -> status to json(text) } ?: throw Problem(404, "not_found")
             path.startsWith("/v1/mesh/sources/") -> { needs(who, "report"); mesh(x.requestMethod, who, path, body) }
             path == "/v1/refresh" -> {
                 needs(who, if (x.requestMethod == "GET") "observe" else "submit")
@@ -241,6 +244,7 @@ class SimulatedStation(certificate: HeldCertificate? = null, private val now: ()
 
     override fun close() {
         controls.endAll("station_stopping")
+        phones.close()
         stopping.countDown()
         server.stop(0)
         threads.shutdownNow()

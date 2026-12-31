@@ -101,6 +101,8 @@ private fun Home(shown: Shown, model: AppModel, clock: () -> Instant) {
             }
         }
         air?.takeIf { tab != Tab.SIGNALS || !plays }?.let { Playing(it, { tab = Tab.SIGNALS; plays = true }, desk.tuner::stop) }
+        shown.search?.let { LookedFor(it, model::hush, model::endSearch) }
+        Asked(shown.asks, { tab = Tab.valueOf(it.name) }, model::answer)
         val tabs = Tab.entries.filter {
             when (it) {
                 Tab.NOW, Tab.PHONE -> true

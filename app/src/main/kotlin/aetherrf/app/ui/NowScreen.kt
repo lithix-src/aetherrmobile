@@ -17,6 +17,8 @@ fun NowScreen(shown: Shown, does: DeskShown, now: Instant, model: AppModel, ways
     shown.ownerStays?.let { OwnerStays(it, shown.said, model::endOwner) }
     phone.ended?.let { Problem(it.words) }
     phone.problem?.let { Problem(it) }
+    AskedForLess(phone)
+    LastPlace(shown.lastPlaceAt, now)
     TheStation(shown)
     val view = shown.station
     if (view != null) {
@@ -30,7 +32,7 @@ fun NowScreen(shown: Shown, does: DeskShown, now: Instant, model: AppModel, ways
     if (!shown.reports) Card("THIS PHONE", Ink.state) {
         Title("This login does not report")
         Note("The phone reads no sensor and sends nothing.", Ink.soft)
-    } else if (phone.on) SensesCard(phone, shown.off, now)
+    } else if (phone.on) SensesCard(phone, shown.off + phone.less.senses, now, shown.offers.find)
     else Card("THIS PHONE", Ink.state) {
         Title("Off means off")
         Note("The phone reads no sensor and sends nothing. What it reported before stays at the station for up to 7 days.", Ink.soft)
@@ -65,7 +67,8 @@ fun TakesPart(phone: PhoneState, now: Instant, press: (Boolean) -> Unit) {
     val waits = count(phone.waiting, "report waits", "reports wait")
     when {
         !phone.on -> SwitchBar("This phone is not taking part", "Nothing is measured or sent", false, Ink.raised, Ink.line2, press)
-        AppModel.noNetwork(phone) ->
+        phone.less.paused -> SwitchBar("Paused, because your station asked", if (phone.waiting > 0) "$waits here for up to 24 hours." else "Nothing is reported until it takes that back", true, Ink.amberGround, Ink.amberLine, press)
+        phone.connection is ConnectionLook.None ->
             SwitchBar("No network", "$waits here until there is a network, for up to 24 hours.", true, Ink.amberGround, Ink.amberLine, press)
         phone.connection is ConnectionLook.Silent ->
             SwitchBar("The station does not answer", "$waits here until it answers, for up to 24 hours.", true, Ink.amberGround, Ink.amberLine, press)

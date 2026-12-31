@@ -27,6 +27,9 @@ class KeepService : Service() {
         if (intent?.action == STOP) {
             model.takePart(false)
             stopSelf()
+        } else if (intent?.action == HUSH || intent?.action == END_SEARCH) {
+            if (intent.action == HUSH) model.hush() else model.endSearch()
+            if (!model.shown.value.kept) stopSelf()
         } else if (!model.shown.value.kept) {
             // Android ended the app and starts only the service again. From here it would not let the app look, so a tap is needed.
             if (intent == null && model.goesOn) app.notices.stopped("Not taking part any more", "Android ended the app, and lets it go on only after a tap.", AGAIN)
@@ -49,6 +52,8 @@ class KeepService : Service() {
 
     companion object {
         const val STOP = "aetherrf.app.STOP"
+        const val HUSH = "aetherrf.app.HUSH"
+        const val END_SEARCH = "aetherrf.app.END_SEARCH"
         const val AGAIN = "Take part again"
     }
 }

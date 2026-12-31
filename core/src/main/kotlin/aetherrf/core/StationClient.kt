@@ -62,7 +62,7 @@ private data class TakePart(val name: String, val kind: String)
  * The calls of the station's API that the app uses. It follows no redirect, so a login goes only to its own station.
  * With a certificate, given as its SHA-256, it talks only to a station that has exactly this one.
  */
-class StationClient(base: String, private val secret: String?, timeoutMs: Long = 10_000, certificate: String? = null) {
+class StationClient(base: String, private val secret: String?, private val timeoutMs: Long = 10_000, certificate: String? = null) {
     private val base = base.trimEnd('/')
     // The station says how it is every second while someone watches.
     private val quietMs = minOf(timeoutMs, 10_000)
@@ -96,7 +96,8 @@ class StationClient(base: String, private val secret: String?, timeoutMs: Long =
     /** Ends the source and deletes everything that it reported. */
     suspend fun leave(id: String) { call("DELETE", "/v1/mesh/sources/$id") }
 
-    internal suspend fun get(path: String): String = call("GET", path)
+    /** longerMs is how long the station may take on purpose, beside the usual time. */
+    internal suspend fun get(path: String, longerMs: Long = 0): String = if (longerMs == 0L) call("GET", path) else send("GET", path, null, null, longerMs + timeoutMs).readUtf8()
     internal suspend fun bytes(path: String): ByteArray = send("GET", path, null, null, SLOW_MS).readByteArray()
 
     /** With a key, the station does the same request only once, however often it comes. */
@@ -114,8 +115,8 @@ class StationClient(base: String, private val secret: String?, timeoutMs: Long =
         key?.let { header("Idempotency-Key", it) }
     }.build()
 
-    private suspend fun send(method: String, path: String, body: RequestBody?, key: String?, limitMs: Long? = null): Buffer {
-        val client = if (limitMs == null) http else http.newBuilder().callTimeout(limitMs, TimeUnit.MILLISECONDS).readTimeout(limitMs, TimeUnit.MILLISECONDS).build()
+    private suspend fun send(method: String, path: String, body: RequestBody?, key: String?, timeoutMs: Long? = null): Buffer {
+        val client = if (timeoutMs == null) http else http.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS).readTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
         val (response, answer) = client.newCall(request(method, path, body, key)).await()
         if (response.isSuccessful) return answer
         throw refused(response, answer.readUtf8())

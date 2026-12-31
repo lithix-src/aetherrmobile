@@ -11,7 +11,7 @@ On this page: [What works](#what-works) · [Pictures](#pictures) · [Install](#i
 | --- | --- | --- |
 | **[Index](docs/INDEX.md)** | Finding one thing | [By task](docs/INDEX.md#start-here) · [by subject, with code and tests](docs/INDEX.md#by-subject) · [every section](docs/INDEX.md#by-document) |
 | **[Install](docs/INSTALL.md)** | Putting it on your phone for the first time, updating and removing it | [Choose a way](docs/INSTALL.md#choose-a-way) · [one key for every update](docs/INSTALL.md#one-key-for-every-update) · [when it does not work](docs/INSTALL.md#when-it-does-not-work) |
-| **[Use](docs/USE.md)** | Joining, and what the screens say | [Join](docs/USE.md#join) · [the screens](docs/USE.md#the-screens) · [what it says](docs/USE.md#what-it-says) · [with the screen off](docs/USE.md#with-the-screen-off) · [turn it off](docs/USE.md#turn-it-off) |
+| **[Use](docs/USE.md)** | Joining, and what the screens say | [Join](docs/USE.md#join) · [the screens](docs/USE.md#the-screens) · [what it says](docs/USE.md#what-it-says) · [when your station asks](docs/USE.md#when-your-station-asks) · [with the screen off](docs/USE.md#with-the-screen-off) · [turn it off](docs/USE.md#turn-it-off) |
 | **[Privacy](docs/PRIVACY.md)** | What leaves the phone, and what never does | [A whole report](docs/PRIVACY.md#a-whole-report) · [what stays on the phone](docs/PRIVACY.md#what-stays-on-the-phone) · [what the station keeps](docs/PRIVACY.md#what-the-station-keeps) |
 | **[Signing](docs/SIGNING.md)** | Your signing key, which updates need | [Make the key](docs/SIGNING.md#make-the-key) · [sign an APK](docs/SIGNING.md#sign-an-apk-that-you-were-given) |
 | **[Android](docs/ANDROID.md)** | What Android allows, and where it was looked up | [Sensing](docs/ANDROID.md#what-the-phone-may-sense) · [the network](docs/ANDROID.md#the-network-and-installing) · [with the screen off](docs/ANDROID.md#with-the-screen-off) |
@@ -35,6 +35,8 @@ On this page: [What works](#what-works) · [Pictures](#pictures) · [Install](#i
 | The magnetic field, only on the phone's own screen, because the [station cannot take it yet](docs/API_PROPOSALS.md) | **Built**, tested in the same way. No real sensor was ever read |
 | A switch for each of cell towers, Wi-Fi, Bluetooth and the magnetic field | **Built**, tested in the same way |
 | Go on with the screen off, with a notification. Reports wait encrypted on the phone while there is no network | **Built**, tested with a made-up Android, **not yet** on a phone. Nobody measured the battery it takes |
+| [**When your station asks**](docs/USE.md#when-your-station-asks): look again, open a screen, or say what you receive. Off until you turn it on. An owner can also ask the phone to do less | **Built**, tested against a test program of the station's branch. **No station of its `main` can ask yet**, and no phone was tried |
+| [**Find a lost phone**](docs/USE.md#find-a-lost-phone): after unlocking root, the station gets its exact place and lets it ring. Off until you turn it on | **Built**, tested in the same way. **No phone was found or rang yet** |
 | Strength over days | Planned |
 
 It needs Android 12 or newer, and a station of `main` from 2026-12-31 or newer. One-time codes need a station with **Add a device**, and an older one is [joined as before](docs/USE.md#with-a-station-that-has-no-add-a-device). Phones that joined with an older version of the app [join again once](docs/USE.md#join) to refresh, listen, watch and ask.

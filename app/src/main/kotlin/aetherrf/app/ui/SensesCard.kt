@@ -38,7 +38,7 @@ import kotlin.math.roundToInt
 
 /** What the phone itself senses now, small. The curves of the last hour open below. */
 @Composable
-fun SensesCard(phone: PhoneState, off: Set<Sense>, now: Instant) = Card("THIS PHONE SENSES", Ink.teal) {
+fun SensesCard(phone: PhoneState, off: Set<Sense>, now: Instant, findable: Boolean = false) = Card("THIS PHONE SENSES", Ink.teal) {
     var curves by rememberSaveable { mutableStateOf(false) }
     val cellsWhy = (phone.cells as? CellLook.NotLooked)?.why
     Pair {
@@ -50,7 +50,7 @@ fun SensesCard(phone: PhoneState, off: Set<Sense>, now: Instant) = Card("THIS PH
         Tile(Icons.connection, "Connection") { Connection(phone.connection) }
     }
     Field(phone, Sense.MAGNETIC in off)
-    Note(if (phone.place != null) "Place known. Only a square of about 1 km leaves this phone." else "Place not known well enough. Reports go without one.")
+    Note(if (phone.place != null) "Place known. ${if (findable) "Reports have only a square of about 1 km. The exact place is sent only to find this phone" else "Only a square of about 1 km leaves this phone"}." else "Place not known well enough. Reports go without one.")
     if (curves) Curves(phone, off, now)
     Small(if (curves) "Hide the curves" else "Show the curves") { curves = !curves }
 }

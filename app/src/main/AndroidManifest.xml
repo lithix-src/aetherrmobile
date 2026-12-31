@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <!-- To count Bluetooth devices, and never to find a place with them. -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
-    <!-- Android shows cell towers and Wi-Fi networks only with the exact location. Only a square of about 1 km is sent. -->
+    <!-- Android shows cell towers and Wi-Fi networks only with the exact location. Reports have only a square of about 1 km. The exact place is sent only to find a lost phone, if its person allowed that. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- To go on while the app is out of sight, with a notification. The location is still only allowed “while using the app”. -->

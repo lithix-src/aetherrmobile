@@ -13,6 +13,9 @@ New here? [Install](INSTALL.md) it first.
 - [Where you are](#where-you-are)
 - [What it says](#what-it-says)
   - [What the counts mean](#what-the-counts-mean)
+- [When your station asks](#when-your-station-asks)
+  - [Find a lost phone](#find-a-lost-phone)
+  - [When it asks for less](#when-it-asks-for-less)
 - [With the screen off](#with-the-screen-off)
 - [Turn it off](#turn-it-off)
 - [See also](#see-also)
@@ -80,7 +83,7 @@ A **dimmed** number was not in the station's newest look, and can still work. On
 
 Everything else is refused, because it may be private. A broadcast that is not in the list may be only static where the station is.
 
-**Who found them** says how many the station found, which ones it missed, and what each other device that [reported](https://github.com/lithix-src/aethrf/blob/main/docs/MESH.md) the same frequency says. “Did not find it” and “has not looked” are two different answers.
+**Who found them** says how many the station found, which ones it missed, and what each other device that [reported](https://github.com/lithix-src/aethrf/blob/main/docs/MESH.md) the same frequency says in the last 24 hours, or in the last 7 days if the station itself lists it. “Did not find it” and “has not looked” are two different answers.
 
 **Found, with nothing to play** has what this phone counts now, and what others counted in the last 24 hours. Mobile networks, Wi-Fi and Bluetooth are private, and [no app can use a phone's own FM or television receiver](ANDROID.md#sound-television-and-the-microphone).
 So this phone adds counts, and no stations.
@@ -92,7 +95,7 @@ On the **Map**, the green point is this phone. A circle around it says how far o
 - **Below the map** stands how far away the station is and in which direction, in a straight line. If both are nearer to each other than their places are exact, it gives no direction.
 - **The station needs a place for that.** Someone has to tell it, on its own page. Until then the app says that nobody did, and an older station “does not say where it is itself”.
 - **If the phone does not take part**, nothing asks where it is until you press **Show where I am**. That ends when you leave the map, and nothing is reported.
-- **[Your exact place](PRIVACY.md#what-you-use-at-the-station)** stays on the phone. The app works out the distance itself.
+- **[Your exact place](PRIVACY.md#what-you-use-at-the-station)** is not sent from here. The app works out the distance itself.
 
 ## What it says
 
@@ -105,6 +108,7 @@ On the **Map**, the green point is this phone. A circle around it says how far o
 | Nobody looked, or – | The station has not looked for this lately. Not the same as none |
 | Probably only static | The station hears no broadcast on this frequency |
 | Written by a model, no evidence | A model can be wrong. What the station recorded is the evidence |
+| Paused, because your station asked | An owner [asked this phone](#when-it-asks-for-less) to report nothing for now |
 | No network | The phone itself has none. That is reported later, with the time and square of then |
 | Not your station | Something else answered at the address, with another certificate. You may be in another network. Nothing was sent to it |
 | The station does not answer | The phone has a network. Nobody knows the reason, so it is not reported as a dead spot |
@@ -122,6 +126,41 @@ not how many are there, and less how many people. A person can carry several, or
 
 **Magnetic field** is the strength in all directions together, in microtesla. The Earth alone has about 25 to 65, and steel, a car or a speaker nearby changes it.
 It is only shown. The station gets nothing of it, because it [cannot take it yet](API_PROPOSALS.md#1-a-kind-for-the-magnetic-field).
+
+## When your station asks
+
+An owner of your station, or its agent while it answers them, can ask this phone for something. **Everything is off** until you turn it on under **Phone**, **When your station asks**. It works only while the phone takes part.
+
+| You turn on | Then |
+| --- | --- |
+| **Look again**, after a tap | A card asks you. Press **Look now**, and the phone looks and reports |
+| **Look again**, by itself | The phone does it without a tap, once an owner said at the station that it trusts this phone. Until then a card asks you |
+| **Show me something** | A card offers to open **Now**, **Signals**, the **Map** or **Ask**. Nothing opens by itself, and nothing plays |
+| **Ask me what I receive** | A card asks whether a broadcast comes in where you are. **Yes** and **No** go to the station with your square of about 1 km, and **Not sure** without one |
+| **Can be found** | Whoever unlocks root at your station can [find this phone](#find-a-lost-phone) and let it ring |
+| **Answer at once** | The phone also waits for this with the screen off. That needs more battery, and nobody measured how much |
+
+- **The card** stands above the tabs on every screen, and says whether an owner or the agent asks. **Not now** says no.
+- **With the screen off** the phone hears of it with its next check, as often as it [reports](#with-the-screen-off), and a notification tells you. It goes when it is too late for an answer. Without notifications the station learns that nobody would see it.
+- **What this app never does:** open a screen or turn a sense on by itself. It rings and tells its exact place only for a search that you allowed.
+- **“Your station cannot ask yet”?** It is from before this. Everything else works.
+
+### Find a lost phone
+
+Turn on **Can be found** before you lose it. It is off until then. It also needs notifications, and an owner who said at the station that it trusts this phone.
+
+- **Who can look:** only somebody who [unlocked root](https://github.com/lithix-src/aethrf/blob/main/docs/ROOT.md) at your station. The agent cannot.
+- **What they get:** the exact place, about once a minute, for up to 30 minutes after the first one. It is [the only time that it leaves the phone](PRIVACY.md#the-exact-place).
+- **Ringing:** as loud as an alarm can be, also when the phone is silent, for up to 2 minutes. Then the volume is as before.
+- **It is never secret.** A notification stands there all the time, and a card on every screen. Both have **Stop ringing** and **End the search**.
+- **When the battery falls to 10 percent,** the phone sends its exact place once. A notification and **Now** say so, with the time.
+- **It starts late with the screen off:** with the next check, so after about 5 minutes with **Usual**. **Answer at once** is quicker.
+- **It cannot be found** while it is off or without a network, after a restart until you tap its notification, with location turned off, or with the switch on top off. Battery saver [can prevent it too](ANDROID.md#with-the-screen-off).
+
+### When it asks for less
+
+An owner can also ask this phone to pause, to report less often, or to leave something out. The app does so, says it on **Now** and **Phone**, and goes on as you had it once they take that back. Your own switches stay as they are, and of
+both the smaller one counts: an owner cannot turn on what you turned off. While it is paused, the phone still tells the station every few minutes that it is there.
 
 ## With the screen off
 
@@ -148,7 +187,7 @@ It also reports sooner, after you moved to another square or the network changed
 - **Delete what this phone reported** removes that at once, and turns the phone off.
 - **Disconnect** has the station end the login of this phone and delete what it reported. Then the phone forgets the station. If the station does not answer, you can try again, stay connected, or forget it anyway. Then the login
   stays valid until its owner ends it under Settings, Access & agents. The same holds for a station from before one-time codes.
-- **Lost the phone?** Revoke its login at the station, under Settings, Access & agents. **Phone** shows its name.
+- **Lost the phone?** First [look for it](#find-a-lost-phone), if you allowed that. If it is gone, revoke its login at the station, under Settings, Access & agents. **Phone** shows its name.
 
 ## See also
 

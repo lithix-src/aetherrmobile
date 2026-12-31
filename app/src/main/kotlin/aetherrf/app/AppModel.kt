@@ -3,7 +3,7 @@ package aetherrf.app
 import aetherrf.app.keep.Keeper
 import aetherrf.app.store.LoginStore
 import aetherrf.app.store.Saved
-import aetherrf.core.ConnectionLook
+import aetherrf.core.Finder
 import aetherrf.core.HowOften
 import aetherrf.core.JoinLink
 import aetherrf.core.Joined
@@ -13,12 +13,13 @@ import aetherrf.core.Joiner
 import aetherrf.core.Joining
 import aetherrf.core.Login
 import aetherrf.core.NoAnswer
+import aetherrf.core.Offers
 import aetherrf.core.Outbox
 import aetherrf.core.Participation
 import aetherrf.core.PhoneState
+import aetherrf.core.Press
 import aetherrf.core.Refused
 import aetherrf.core.Sense
-import aetherrf.core.Senses
 import aetherrf.core.StationClient
 import aetherrf.core.Whereabouts
 import aetherrf.core.problem
@@ -36,9 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Clock
 import java.time.Duration
-
-/** What the sensors have to do besides answering. start takes how often to ask for the place, and may be called again with another time. */
-class SensesSwitch(val senses: Senses, val start: (Duration) -> Unit, val stop: () -> Unit)
+import java.time.Instant
 
 /** The app without its screens: joining, taking part, in sight and out of it, and reading the station. */
 class AppModel(
@@ -53,10 +52,10 @@ class AppModel(
     private val media: Media,
     /** Where the phone is, for the map alone. */
     val whereabouts: Whereabouts,
+    private val finder: Finder,
+    /** Of the app, in numbers. The station lists it. */
+    private val version: String? = null,
 ) {
-    /** followMs is how often a refresh of the station is followed. */
-    class Pace(val lookMs: Long = 10_000, val readMs: Long = 60_000, val followMs: Long = 2_000)
-
     private var saved: Saved? = store.read()
     /** A joining with a one-time code whose answer did not come. */
     private var half: Joining? = store.joining()
@@ -81,7 +80,7 @@ class AppModel(
     private fun client(login: Login) = connect(login.station, login.secret, login.certificate)
 
     private fun home(from: Shown): Shown = saved?.let {
-        from.copy(stage = if (it.asked) Stage.Home else Stage.Allow, host = it.login.station.substringAfter("://"), loginName = it.login.name, scopes = it.login.scopes, off = it.off, background = it.background, often = it.often)
+        from.copy(stage = if (it.asked) Stage.Home else Stage.Allow, host = it.login.station.substringAfter("://"), loginName = it.login.name, scopes = it.login.scopes, off = it.off, background = it.background, often = it.often, offers = it.offers, lastPlaceAt = it.lastPlaceAt?.let(Instant::ofEpochSecond))
     } ?: Shown(link?.let { confirm(it, problem = HALF) } ?: Stage.Scan())
 
     private fun confirm(at: JoinLink, ready: Boolean = false, problem: String? = null, busy: Boolean = false, over: Boolean = false) =
@@ -194,6 +193,20 @@ class AppModel(
         changed()
     }
 
+    /** Changes what the station may ask this phone for. */
+    fun offer(offers: Offers) {
+        remember { it.with(offers = offers) }
+        mutable.update { it.copy(offers = offers) }
+        changed()
+    }
+
+    /** Someone answered what the station asked. */
+    fun answer(id: String, press: Press) { answers?.press(id, press); changed() }
+
+    /** The person found the phone, or does not want it to be looked for. */
+    fun hush() { answers?.search?.hush(); changed() }
+    fun endSearch() { answers?.search?.stop(); changed() }
+
     /** Something changed, such as the network, or the time is over. So the phone looks now. */
     fun changed() { changes.trySend(Unit) }
 
@@ -219,19 +232,28 @@ class AppModel(
     private fun look() {
         val my = saved?.takeIf { it.takesPart } ?: return
         if (!inSight || looking?.isActive == true) return
-        val part = current ?: Participation(client(my.login), my.sourceId, my.phoneName, sensors.senses, clock, my.off, outbox, my.often).also { current = it }
+        val part = current ?: Participation(client(my.login), my.sourceId, my.phoneName, sensors.senses, clock, my.off, outbox, my.often, version, my.offers, my.less).also { current = it }
+        val answers = answers ?: Answers(client(my.login), part, keeper, clock, pace.askS, { mutable.value.offers }, { mutable.value.opens(desks.value?.state?.value?.rights) }, finder, mutable.value.lastPlaceAt, {
+            remember { my -> my.with(lastPlaceAt = it.epochSecond) }
+            mutable.update { now -> now.copy(lastPlaceAt = it) }
+        }, ::changed).also { answers = it }
         sensors.start(IN_SIGHT)
         mutable.update { it.copy(phone = part.state.value) }
         looking = scope.launch {
-            launch { part.state.collect { now -> mutable.update { it.copy(phone = now) } } }
+            launch { part.state.collect { now -> mutable.update { it.copy(phone = now) }; if (now.less != saved?.less) remember { it.with(less = now.less) } } }
+            launch { answers.state.collect { all -> mutable.update { it.copy(asks = all) } } }
+            launch { answers.search.state.collect { now -> mutable.update { it.copy(search = now) } } }
             emptying?.join()
             while (true) {
                 keep() // The location may have been allowed meanwhile.
                 keeper.hold()
                 try {
+                    part.offer(answers.able())
+                    mutable.update { it.copy(searchable = finder.mayShow()) }
                     part.round(inSight)
+                    if (part.state.value.ended == null) answers.turn(inSight, this@launch)
                     // The alarm is set before the phone may fall asleep.
-                    if (!inSight && part.state.value.ended == null) keeper.wakeAfter(part.next())
+                    if (!inSight && part.state.value.ended == null) keeper.wakeAfter(answers.next(part.next()))
                 } finally { keeper.letGo() }
                 if (part.state.value.ended != null) break
                 if (inSight) withTimeoutOrNull(pace.lookMs) { changes.receive() } else changes.receive()
@@ -241,18 +263,25 @@ class AppModel(
             letGo()
             if (!inSight) part.state.value.ended?.let { keeper.ended(it.words) }
             remember { it.with(takesPart = false) }
-            current = null
+            forgetAsked()
             mutable.update { it.copy(phone = part.state.value) }
             currentCoroutineContext().cancelChildren()
         }
     }
 
     private var current: Participation? = null
+    private var answers: Answers? = null
+    private fun forgetAsked() {
+        answers?.search?.over()
+        current = null; answers = null
+        keeper.asks(null, Duration.ZERO)
+        mutable.update { it.copy(asks = emptyList(), search = null) }
+    }
 
     private fun rest(): Job? {
         val was = looking
         looking = null
-        current = null
+        forgetAsked()
         was?.cancel()
         sensors.stop()
         letGo()
@@ -275,14 +304,7 @@ class AppModel(
         empty(was)
         work {
             was?.cancelAndJoin() // A report that is on its way would come after the end.
-            try {
-                client(my.login).leave(my.sourceId)
-                deleted()
-            } catch (e: Refused) {
-                if (e.status == 404) deleted() else say("The station refused: ${e.detail}")
-            } catch (_: NoAnswer) {
-                say("The station does not answer, so nothing was deleted. Try again later.")
-            }
+            client(my.login).deleteReported(my.sourceId)?.let(::say) ?: deleted()
         }
     }
 
@@ -303,18 +325,10 @@ class AppModel(
         mutable.update { it.copy(stage = Stage.Leaving(), said = null) }
         work {
             was?.cancelAndJoin()
-            val problem = try {
-                client(my.login).endOwnLogin()
-                return@work forget()
-            } catch (e: Refused) {
-                // It was ended already, or the station is from before it could do this.
-                if (e.status == 401) return@work forget()
-                if (e.status == 404) return@work forget("This station is too old to end the login of this phone. End “${my.login.name}” on its page, under Settings, Access & agents. What this phone reported stays there for up to 7 days.")
-                "The station refused: ${e.detail} The login is still valid."
-            } catch (_: NoAnswer) {
-                "The station does not answer. So the login of this phone is still valid there, and what it reported is still there."
+            when (val left = client(my.login).endLogin(my.login.name)) {
+                is Left.Gone -> forget(left.tell)
+                is Left.Stays -> mutable.update { it.copy(stage = Stage.Leaving(left.why)) }
             }
-            mutable.update { it.copy(stage = Stage.Leaving(problem)) }
         }
     }
 
@@ -357,6 +371,7 @@ class AppModel(
         } else {
             reading?.cancel()
             desks.value?.leave()
+            answers?.leaves()
             if (mutable.value.kept) { sensors.start(mutable.value.often.places); changed() } else pause()
         }
     }
@@ -364,6 +379,7 @@ class AppModel(
     private fun pause() {
         looking?.cancel()
         looking = null
+        answers?.search?.over()
         sensors.stop()
     }
 
@@ -376,12 +392,8 @@ class AppModel(
     private fun remember(change: (Saved) -> Saved) { saved = saved?.let(change)?.also(store::write) }
 
     companion object {
-        private const val NO_CODE = "This is not the code of a station. It starts with https://, and the station makes it for a device."
-        private const val OWNERS = "This code signs in an owner, and this app never becomes one. Make a code for the app: on the station’s page under Map, Sources, Add a device."
-        private const val HALF = "The app ended before the station had answered. Try again. The same code still works for this phone, and for no other."
         const val USUAL_NAME = "My phone"
         const val LONGEST_NAME = 40
         private val IN_SIGHT: Duration = Duration.ofSeconds(30)
-        fun noNetwork(phone: PhoneState) = phone.on && phone.connection is ConnectionLook.None
     }
 }
