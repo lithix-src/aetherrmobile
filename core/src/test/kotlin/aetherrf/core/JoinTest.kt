@@ -91,4 +91,45 @@ class JoinTest {
         station.logins += SimulatedStation.Login("cli_x", "program", "rfc_x", "standalone", setOf("observe", "submit"))
         assertEquals(JoinProblem.WRONG_LOGIN, assertIs<Joined.Failed>(join("rfc_x")).problem)
     }
+
+    @Test fun `the new login may use the radio and ask, and never manage the station`() {
+        join()
+        val mine = station.logins.last()
+        assertEquals(setOf("observe", "locate", "report", "submit", "cancel", "live", "discuss"), mine.scopes)
+        assertEquals("standalone", mine.kind)
+        assertEquals(setOf("finder", "listen", "watch"), mine.profiles.toSet())
+    }
+
+    @Test fun `what listening and watching need is added only if it is missing`() {
+        station.controls.recipes["radio"] = "broadcast_audio"
+        join()
+        assertEquals(setOf("finder", "radio", "watch"), station.logins.last().profiles.toSet())
+        assertEquals(listOf("PUT /v1/admin/profiles/watch"), station.requests.filter { it.startsWith("PUT ") })
+    }
+
+    @Test fun `a station that cannot receive television gets no recipe for it`() {
+        station.controls.television = false
+        join()
+        assertEquals(setOf("finder", "listen"), station.logins.last().profiles.toSet())
+    }
+
+    @Test fun `a station that takes no recipe can still be joined`() {
+        station.refuse["PUT /v1/admin/profiles/"] = SimulatedStation.Refusal(409, "invalid_state")
+        assertTrue(assertIs<Joined.Done>(join()).ownerEnded)
+        assertEquals(listOf("finder"), station.logins.last().profiles)
+    }
+
+    @Test fun `the rights of a login say what the app may offer`() {
+        fun rights(secret: String) = runBlocking { StationClient(station.url, secret).rights() }
+        join()
+        val all = rights(station.logins.last().secret)
+        assertTrue(all.refresh && all.ask && all.scan && all.cancel)
+        assertEquals("listen" to "watch", all.listen to all.watch)
+        assertEquals("Maxwell", all.agent)
+        // A phone that joined with an earlier version of the app only looks.
+        station.logins += SimulatedStation.Login("cli_old", "phone-old", "rfc_old", "standalone", Joiner.SCOPES)
+        assertEquals(Rights(), rights("rfc_old"))
+        station.controls.agent = null
+        assertFalse(rights(station.logins[1].secret).ask)
+    }
 }
