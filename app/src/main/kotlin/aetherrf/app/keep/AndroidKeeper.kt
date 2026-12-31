@@ -1,5 +1,6 @@
 package aetherrf.app.keep
 
+import aetherrf.core.Wish
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -49,6 +50,9 @@ class AndroidKeeper(private val context: Context, private val notices: Notices, 
         alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + time.toMillis(), alarm)
 
     override fun ended(why: String) = notices.stopped("This phone is not taking part any more", why, "Open")
+
+    override fun asks(wish: Wish?, lasts: Duration) = notices.asks(wish, lasts)
+    override fun mayTell() = notices.mayAsk
 
     private companion object {
         const val LONGEST_MS = 120_000L

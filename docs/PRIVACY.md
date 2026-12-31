@@ -5,6 +5,7 @@ Back to the [README](../README.md) and the [index](INDEX.md). Only your own stat
 ## Contents
 
 - [A whole report](#a-whole-report)
+- [What the phone says about itself](#what-the-phone-says-about-itself)
 - [What the phone measures](#what-the-phone-measures)
 - [What stays on the phone](#what-stays-on-the-phone)
 - [What you use at the station](#what-you-use-at-the-station)
@@ -40,6 +41,24 @@ A phone that could not look says so, and one that had no network says that later
 
 How a report gets there: [other sources](https://github.com/lithix-src/aethrf/blob/main/docs/MESH.md) of the station.
 
+## What the phone says about itself
+
+A station that lists its devices gets this too, once a minute while the app is open, and otherwise with each check:
+
+```json
+{"kind": "app", "version": "0.6.0", "pace_seconds": 300, "paused": false,
+  "senses": [{"sense": "connection", "state": "on"}, {"sense": "cellular", "state": "on"}, {"sense": "wifi", "state": "off"}, {"sense": "bluetooth", "state": "cannot"}, {"sense": "place", "state": "on"}, {"sense": "signal", "state": "on"}],
+  "offers": [{"offer": "look", "how": "tap"}, {"offer": "ask", "how": "tap"}]}
+```
+
+It has no model, number or Android version. `offers` is what you [allow the station to ask for](USE.md#when-your-station-asks), and is only sent to one that can ask. `cannot` says that Android does not let it look now, and not why.
+
+| What it asks | What the station gets |
+| --- | --- |
+| To look again | A report as above, and when the phone looked. Or one word for why it could not, such as `screen_off` or `no_permission` |
+| What you receive | `yes`, `no` or `unsure`. The first two also as a report: the frequency, found or not, that a person said it, and the square |
+| To show something | That you pressed **Open**, or **Not now** |
+
 ## What the phone measures
 
 | | What leaves the phone |
@@ -59,7 +78,7 @@ How a report gets there: [other sources](https://github.com/lithix-src/aethrf/bl
 | The login | Encrypted with a key in the Android Keystore, in a folder that is never backed up. The phone makes the secret itself, and a station that knows one-time codes gets only its SHA-256 when it joins. If no answer comes, the code and the secret wait encrypted in the same folder, because only both together work again. The owner's login of an older code is only in memory |
 | The camera | Only [to join](USE.md#join), on the first screen, to read the code on the phone itself. No picture is kept |
 | Reports that [wait](USE.md#with-the-screen-off) | Each in a file of its own, encrypted with the same key, in a folder that is never backed up. They have the square, never the exact place. They are deleted once sent, after 24 hours, and when you turn the phone off |
-| The notification | Counts, the strongest level, and the time of the last report. It can be on the lock screen, so it never has a place or the station's address |
+| The notification | Counts, the strongest level, and the time of the last report. Another one says [what your station asks](USE.md#when-your-station-asks), such as a frequency. They can be on the lock screen, so none has a place or the station's address |
 | Logs | The app writes none |
 | Screenshots | Blocked while joining, because a code or an owner's login is in the app then |
 

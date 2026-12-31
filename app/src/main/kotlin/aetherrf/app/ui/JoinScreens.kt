@@ -193,7 +193,7 @@ private val ASKS_FOR_NOTICES = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRA
 /** Older versions of Android show notifications without asking. */
 @Composable
 fun ColumnScope.AllowNotice() {
-    if (ASKS_FOR_NOTICES) Choice(Icons.now, "Notification", "Says that this phone takes part, and when it stopped. It goes on without one, but you would not see it.", "Allow the notification", POST_NOTIFICATIONS)
+    if (ASKS_FOR_NOTICES) Choice(Icons.now, "Notification", "Says that this phone takes part, when it stopped, and what your station asks. It goes on without one, but you would not see it.", "Allow the notification", POST_NOTIFICATIONS)
 }
 
 @Composable

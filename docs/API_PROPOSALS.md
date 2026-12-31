@@ -1,6 +1,6 @@
 # Proposed changes to the station's API
 
-Back to the [README](../README.md) and the [index](INDEX.md). For whoever builds the station. Read at commit `d701e45`. Nothing there was changed, and the app works without all of them.
+Back to the [README](../README.md) and the [index](INDEX.md). For whoever builds the station. Read at commit `d701e45`. Nothing there was changed, and the app works without all of them. What the station's project agreed to on 2026-12-31 says so, and none of it is on its `main` yet.
 
 ## Contents
 
@@ -14,7 +14,7 @@ Back to the [README](../README.md) and the [index](INDEX.md). For whoever builds
 
 ## 1. A kind for the magnetic field
 
-Today the station answers `400` to it. The app [shows the value](USE.md#what-the-counts-mean) only on the phone until this exists.
+Agreed, and not built yet. Today the station answers `400` to it. The app [shows the value](USE.md#what-the-counts-mean) only on the phone until this exists.
 
 ```json
 {"kind": "magnetic", "state": "found", "basis": "measured", "field_ut": 48.2}
@@ -26,18 +26,18 @@ Today the station answers `400` to it. The app [shows the value](USE.md#what-the
 
 ## 2. One answer about cell towers for each square
 
-The station keeps the newest finding for each technology in a square. A `cellular` finding without a technology, `nothing` or `not_looked`, therefore
+Agreed, and not built yet. The station keeps the newest finding for each technology in a square. A `cellular` finding without a technology, `nothing` or `not_looked`, therefore
 stays beside a newer one that found 4G there. A newer finding of a kind could remove older ones of the same source, kind and square that have no technology.
 The app says `nothing` for each technology that it saw before and that is gone.
 
 ## 3. A connection says when a new certificate is coming
 
-The station makes a new certificate of its own when its addresses change, and before the old one ends. A phone that joined with the old fingerprint then
+Agreed in another form, and not built yet: the code will also name the key of the certificate, which stays the same. The station makes a new certificate of its own when its addresses change, and before the old one ends. A phone that joined with the old fingerprint then
 trusts nothing at that address, which is right, and has to [join again](USE.md#join). While the old one is still valid, the station could tell a login the fingerprint of the next one.
 
 ## 4. A channel says who found it
 
-`GET /v1/channels` has only what the station's own radios found. The app reads `signals` of `GET /v1/mesh` beside it, and [puts the two together](USE.md#listen-and-watch) by itself. The station could do that for every client:
+Built on a branch of the station as `detected_by`, for the last 7 days, and the app reads it where it is there. Otherwise `GET /v1/channels` has only what the station's own radios found. The app reads `signals` of `GET /v1/mesh` beside it, and [puts the two together](USE.md#listen-and-watch) by itself. The station could do that for every client:
 
 ```json
 {"frequency_hz": 101100000, "title": "101.1 MHz", "state": "not_found", "found_by": [

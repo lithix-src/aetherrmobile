@@ -4,6 +4,7 @@ import aetherrf.app.keep.AndroidKeeper
 import aetherrf.app.keep.KeepService
 import aetherrf.app.keep.Notices
 import aetherrf.app.keep.StartedAgain
+import aetherrf.core.Wish
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.app.AlarmManager
@@ -30,6 +31,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowPowerManager
 import java.time.Duration
+import java.time.Instant
 
 /** What the app asks of Android to go on out of sight. Android is Robolectric's here, and no phone was tried. */
 @RunWith(RobolectricTestRunner::class)
@@ -148,5 +150,24 @@ class AndroidKeeperTest {
         keeper.ended("Made up")
         assertNotNull(notifications.getNotification(Notices.STOPPED_ID))
         assertEquals("Made up", notifications.getNotification(Notices.STOPPED_ID).text())
+    }
+
+    private fun wish(id: String, hz: Long) = Wish(id, Wish.Kind.ASK, agent = true, until = Instant.now().plusSeconds(3600), frequencyHz = hz)
+
+    @Test fun `it says what the station asks, in its own words, until it is too late`() {
+        keeper.asks(wish("req_1", 98_500_000), Duration.ofMinutes(40))
+        val one = notifications.getNotification(Notices.ASKS_ID)
+        assertEquals("Does 98.5 MHz come in where you are?", one.title())
+        assertEquals("Your station asks. Open the app to answer.", one.text())
+        assertEquals(2_400_000, one.timeoutAfter)
+        assertEquals(MainActivity::class.java.name, shadowOf(one.contentIntent).savedIntent.component!!.className)
+        keeper.asks(null, Duration.ZERO)
+        assertNull(notifications.getNotification(Notices.ASKS_ID))
+    }
+
+    @Test fun `without the permission, or with that kind switched off, nobody would see it`() {
+        assertTrue(keeper.mayTell())
+        notifications.setNotificationsEnabled(false)
+        assertFalse(keeper.mayTell())
     }
 }

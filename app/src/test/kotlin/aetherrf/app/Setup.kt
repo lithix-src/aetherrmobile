@@ -14,6 +14,7 @@ import aetherrf.core.MadeUpWhereabouts
 import aetherrf.core.Outbox
 import aetherrf.core.SimulatedStation
 import aetherrf.core.StationClient
+import aetherrf.core.Wish
 import android.os.Looper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +47,12 @@ class MadeUpKeeper(@Volatile var allows: Boolean = false) : Keeper {
     override fun letGo() { awake = false }
     override fun wakeAfter(time: Duration) { wakes = time }
     override fun ended(why: String) { ended = why }
+    /** What the person was told that the station asks for, and how often. */
+    var asked: Wish? = null
+    var tells = 0
+    var mayTell = true
+    override fun asks(wish: Wish?, lasts: Duration) { asked = wish; if (wish != null) tells++ }
+    override fun mayTell() = mayTell
 }
 
 /** The app with a made-up station, made-up senses and a clock that a test moves. */
@@ -72,7 +79,7 @@ class Setup(folder: File) : AutoCloseable {
     val model = open()
 
     fun open() = AppModel(store, SensesSwitch(senses, { sensing = true; placesEvery = it }, { sensing = false }), clock, scope,
-        { _, secret, certificate -> StationClient(reaches, secret, timeoutMs = 700, certificate = certificate) }, keeper = keeper, outbox = outbox, media = Media(player, ears), whereabouts = whereabouts)
+        { _, secret, certificate -> StationClient(reaches, secret, timeoutMs = 700, certificate = certificate) }, keeper = keeper, outbox = outbox, media = Media(player, ears), whereabouts = whereabouts, version = "0.7.0")
 
     /** Android ends the app without a word. What is on the disk stays. */
     fun end() { scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.Main); keeper.stop() }

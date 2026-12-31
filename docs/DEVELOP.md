@@ -52,6 +52,8 @@ cp build/shots/readme/*.png docs/screens/
 The simulated station answers as the contract says. So that the two cannot drift apart, `StationContract` runs against both. Build the station's
 test program from the commit that `.github/workflows/check.yml` names, and tell the tests where it is. Without it they are skipped, and say so. `DeviceContract` does the same for one-time codes, over the encrypted port with the station's own certificate.
 
+`PhoneContract` tries what a station [asks a phone for](USE.md#when-your-station-asks). It says that it was skipped if the station cannot do that yet, which held for its `main` on 2026-12-31.
+
 The commit is the one that brought one-time codes. A station from before it (`483a3e4`) is still supported, and `--tests '*RealStationContract'` passes against it.
 
 ```sh

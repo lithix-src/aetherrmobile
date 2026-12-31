@@ -63,8 +63,8 @@ class Requests(
     /** Whether the station can ask, and may. */
     val possible get() = offers().any && part.state.value.run { trusted != null && ended == null }
 
-    /** Whether something came that nobody has begun with. */
-    val fresh get() = open.any { it.request_id !in taken }
+    /** What came and nobody has begun with. */
+    val fresh get() = open.map { it.request_id }.toSet() - taken
 
     /** Asks what the station wants. With waitSeconds the answer comes as soon as there is something new, or at the end. Returns whether the station answered. */
     suspend fun fetch(waitSeconds: Int = 0): Boolean {

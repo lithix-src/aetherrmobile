@@ -1,9 +1,11 @@
 package aetherrf.app
 
 import aetherrf.core.HowOften
+import aetherrf.core.Offers
 import aetherrf.core.PhoneState
 import aetherrf.core.Sense
 import aetherrf.core.StationView
+import aetherrf.core.Wish
 import java.time.Instant
 
 sealed interface Stage {
@@ -49,6 +51,9 @@ data class Shown(
     val background: Boolean = true,
     val kept: Boolean = false,
     val often: HowOften = HowOften.USUAL,
+    /** What the station may ask this phone for, and what it asks for now. */
+    val offers: Offers = Offers(),
+    val asks: List<Wish> = emptyList(),
 ) {
     val reports get() = "report" in scopes
     val reads get() = "observe" in scopes

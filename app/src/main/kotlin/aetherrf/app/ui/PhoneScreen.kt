@@ -22,8 +22,10 @@ fun PhoneScreen(shown: Shown, does: DeskShown, model: AppModel) = Screen(shown) 
         if (phone.on) Ink.limeGround else Ink.raised, if (phone.on) Ink.limeLine else Ink.line2, model::takePart)
     phone.ended?.let { Problem(it.words) }
     if (shown.reports) {
+        AskedForLess(phone)
         WhatItSenses(shown, model)
         Background(shown, model)
+        WhenItAsks(shown, model)
         WhatLeft(phone)
     }
     Card("STATION", Ink.near) {
@@ -54,7 +56,7 @@ private fun WhatItSenses(shown: Shown, model: AppModel) {
                 Triple(Sense.CELLS, Icons.tower, "How many, and the strongest"), Triple(Sense.WIFI, Icons.wifi, "How many, and the strongest"),
                 Triple(Sense.BLUETOOTH, Icons.bluetooth, "Only while the screen is on"), Triple(Sense.MAGNETIC, Icons.magnet, "Shown here. The station cannot take it yet"),
             )) {
-                SwitchRow(icon, name(sense), words, sense !in shown.off) { model.switchSense(sense, it) }
+                SwitchRow(icon, name(sense), if (sense in shown.phone.less.senses) "Your station asked to leave this out" else words, sense !in shown.off) { model.switchSense(sense, it) }
                 Rule()
             }
             TwoSides("Connection", "How long the station takes to answer")

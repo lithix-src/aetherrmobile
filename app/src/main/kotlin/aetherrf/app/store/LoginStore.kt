@@ -2,7 +2,9 @@ package aetherrf.app.store
 
 import aetherrf.core.HowOften
 import aetherrf.core.Joining
+import aetherrf.core.Less
 import aetherrf.core.Login
+import aetherrf.core.Offers
 import aetherrf.core.Sense
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -23,9 +25,11 @@ import javax.crypto.spec.GCMParameterSpec
 class Saved(val login: Login, val sourceId: String, val phoneName: String, val takesPart: Boolean, val asked: Boolean, val off: Set<Sense> = emptySet(),
     /** Whether it goes on while the app is out of sight, and how often it reports. */
     val background: Boolean = true, val often: HowOften = HowOften.USUAL,
+    /** What the station may ask for, and what it asked this phone to do less. The latter counts also while there is no network. */
+    val offers: Offers = Offers(), val less: Less = Less(),
 ) {
-    fun with(takesPart: Boolean = this.takesPart, asked: Boolean = this.asked, off: Set<Sense> = this.off, background: Boolean = this.background, often: HowOften = this.often) =
-        Saved(login, sourceId, phoneName, takesPart, asked, off, background, often)
+    fun with(takesPart: Boolean = this.takesPart, asked: Boolean = this.asked, off: Set<Sense> = this.off, background: Boolean = this.background, often: HowOften = this.often,
+        offers: Offers = this.offers, less: Less = this.less) = Saved(login, sourceId, phoneName, takesPart, asked, off, background, often, offers, less)
     override fun toString() = "Saved"
 }
 

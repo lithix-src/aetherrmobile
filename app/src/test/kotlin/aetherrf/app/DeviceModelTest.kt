@@ -38,7 +38,7 @@ class DeviceModelTest {
         it.pass(Duration.ofMinutes(3))
         it.until("it was asked again") { it.station.requests.count { r -> r == "GET /v1/health" } > 3 }
         val calls = it.station.requests.map { r -> r.substringBefore("/phone-") }.toSet()
-        assertEquals(setOf("GET /v1/health", "POST /v1/me/secret", "PUT /v1/mesh/sources", "POST /v1/mesh/sources"), calls)
+        assertEquals(setOf("GET /v1/health", "POST /v1/me/secret", "PUT /v1/me/device", "PUT /v1/mesh/sources", "POST /v1/mesh/sources"), calls)
         assertNull(it.store.joining())
     }
 
