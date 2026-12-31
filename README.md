@@ -24,7 +24,7 @@ On this page: [What works](#what-works) · [Pictures](#pictures) · [Install](#i
 
 | | State |
 | --- | --- |
-| Join your station with a code that works once, over Tailscale or the station's own port. **Disconnect** ends the login again | **Built.** Tested against the station's own test program, **not yet** with a real phone or Tailscale |
+| Join your station with a code that works once, over Tailscale or the station's own port. **Disconnect** ends the login again | **Built.** Tested against the station's own test program. One phone with Android 17 has joined a real station |
 | **Now**: what arrives at the station, what is new there, the strongest signals, what this phone senses, and how things are | **Built**, tested in the same way |
 | **Signals**: every signal the station detected, and what it read from messages | **Built**, tested in the same way |
 | **Map**: aircraft and ships that the station heard, where this phone had a network or none, and where you are. Also where the station is, once it says so | **Built**, tested in the same way |
