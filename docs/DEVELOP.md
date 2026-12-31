@@ -14,6 +14,9 @@ cd core && ../gradlew test                    # the core, on any computer
 ./gradlew :app:lintDebug :app:assembleDebug   # the APK, in app/build/outputs/apk/debug
 ```
 
+GitHub does not check pull requests. So run all of the above before you open one, and say in it what passed. GitHub runs them only on
+`main`, or when someone starts **check** by hand under **Actions**.
+
 ## Against the station's own program
 
 The simulated station answers as the contract says. So that the two cannot drift apart, `StationContract` runs against both. Build the station's
