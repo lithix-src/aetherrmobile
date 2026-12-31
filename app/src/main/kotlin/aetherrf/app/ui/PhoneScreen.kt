@@ -1,8 +1,10 @@
 package aetherrf.app.ui
 
 import aetherrf.app.AppModel
+import aetherrf.app.DeskShown
 import aetherrf.app.Shown
 import aetherrf.core.HowOften
+import aetherrf.core.Rights
 import aetherrf.core.Sense
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -13,7 +15,7 @@ import androidx.compose.runtime.setValue
 import java.util.Locale
 
 @Composable
-fun PhoneScreen(shown: Shown, model: AppModel) = Screen(shown) {
+fun PhoneScreen(shown: Shown, does: DeskShown, model: AppModel) = Screen(shown) {
     val phone = shown.phone
     var sure by remember { mutableStateOf(false) }
     SwitchBar(if (phone.on) "This phone takes part" else "This phone is not taking part", "The switch stops everything at once", phone.on,
@@ -57,9 +59,11 @@ fun PhoneScreen(shown: Shown, model: AppModel) = Screen(shown) {
         Column {
             TwoSides("Station", shown.host)
             TwoSides("This login", shown.loginName)
-            TwoSides("It may", "Read, see places, report")
+            TwoSides("It may", may(does.rights))
             TwoSides("Waiting to be sent", if (phone.waiting == 0) "Nothing" else count(phone.waiting, "report", "reports"))
         }
+        val less = does.rights.run { !refresh || listen == null }
+        if (does.known && less) Note("To refresh, listen, watch and ask from this phone, disconnect and join again once with a new code. Phones that joined before version 0.4 only look.", Ink.soft)
         shown.said?.let { Note(it, Ink.amberInk) }
         Button("Delete what this phone reported", Kind.DANGER, press = model::deleteReports)
         if (!sure) Button("Disconnect from the station", Kind.DANGER) { sure = true }
@@ -70,3 +74,6 @@ fun PhoneScreen(shown: Shown, model: AppModel) = Screen(shown) {
         }
     }
 }
+
+private fun may(rights: Rights) = listOfNotNull("Read, see places, report", "refresh".takeIf { rights.refresh }, "listen".takeIf { rights.listen != null }, "watch".takeIf { rights.watch != null },
+    "ask".takeIf { rights.ask || rights.mayAsk }).joinToString(", ")

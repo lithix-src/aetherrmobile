@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit
  * The tests in StationContract also run against the station's own program, so the two cannot drift apart.
  */
 class SimulatedStation(private val now: () -> Instant = Instant::now) : AutoCloseable {
-    class Login(val id: String, val name: String, val secret: String, val kind: String, val scopes: Set<String>, var active: Boolean = true)
+    class Login(val id: String, val name: String, val secret: String, val kind: String, val scopes: Set<String>, var active: Boolean = true, val profiles: List<String> = listOf("fm_baseline"))
     class Source(val id: String, var name: String, val owner: String, val reports: MutableList<JsonObject> = CopyOnWriteArrayList())
     class Refusal(val status: Int, val code: String)
 
@@ -43,6 +43,7 @@ class SimulatedStation(private val now: () -> Instant = Instant::now) : AutoClos
     @Volatile var lateMs = 0L
     @Volatile var silent = false
     @Volatile var radio = SimulatedRadio()
+    val controls = SimulatedControls(now)
 
     private val stopping = CountDownLatch(1)
     private val threads = Executors.newCachedThreadPool { Thread(it).apply { isDaemon = true } }
@@ -55,7 +56,7 @@ class SimulatedStation(private val now: () -> Instant = Instant::now) : AutoClos
 
     fun reports(id: String) = sources.getValue(id).reports
 
-    private class Problem(val status: Int, val code: String, val detail: String = code) : Exception()
+    private class Problem(val status: Int, val code: String, val detail: String = code, val reason: String? = null) : Exception()
 
     private fun answer(x: HttpExchange) {
         val path = x.requestURI.path
@@ -65,11 +66,11 @@ class SimulatedStation(private val now: () -> Instant = Instant::now) : AutoClos
         if (lateMs > 0) stopping.await(lateMs, TimeUnit.MILLISECONDS)
         val (status, body) = try {
             refuse.entries.firstOrNull { line.startsWith(it.key) }?.let { throw Problem(it.value.status, it.value.code) }
-            route(x, line, path)
+            try { route(x, line, path) } catch (e: SimulatedControls.Problem) { throw Problem(e.status, e.code, reason = e.reason) } ?: return
         } catch (e: Problem) {
             e.status to buildJsonObject {
                 put("type", JsonPrimitive("about:blank")); put("title", JsonPrimitive(e.code)); put("status", JsonPrimitive(e.status))
-                put("code", JsonPrimitive(e.code)); put("detail", JsonPrimitive(e.detail))
+                put("code", JsonPrimitive(e.code)); put("detail", JsonPrimitive(e.detail)); e.reason?.let { put("reason", JsonPrimitive(it)) }
             }
         }
         if (loseReply.any { line.startsWith(it) }) return
@@ -79,28 +80,44 @@ class SimulatedStation(private val now: () -> Instant = Instant::now) : AutoClos
         raw?.let { x.responseBody.write(it) }
     }
 
-    private fun route(x: HttpExchange, line: String, path: String): Pair<Int, JsonElement?> {
+    private fun route(x: HttpExchange, line: String, path: String): Pair<Int, JsonElement?>? {
         if (line == "GET /v1/health") return 200 to json("""{"status":"ok","version":"simulated"}""")
         val secret = x.requestHeaders.getFirst("Authorization")?.removePrefix("Bearer ")
         val who = logins.firstOrNull { it.active && it.secret == secret } ?: throw Problem(401, "unauthenticated", "no valid credential")
-        val body = x.requestBody.readBytes().decodeToString()
+        val raw = x.requestBody.readBytes()
+        val body = raw.decodeToString()
         return when {
             line == "GET /v1/me" -> 200 to me(who)
             line == "POST /v1/admin/clients" -> 201 to enroll(who, parse(body))
             line == "GET /v1/admin/clients" -> { ownerOnly(who); 200 to buildJsonObject { put("clients", JsonArray(logins.map(::client))) } }
             path.startsWith("/v1/admin/clients/") && path.endsWith("/revoke") -> 200 to revoke(who, path.split("/")[4])
             path.startsWith("/v1/mesh/sources/") -> { needs(who, "report"); mesh(x.requestMethod, who, path, body) }
+            path == "/v1/refresh" -> {
+                needs(who, if (x.requestMethod == "GET") "observe" else "submit")
+                if (x.requestMethod == "POST") { if (who.kind != "owner" && "finder" !in who.profiles) throw Problem(403, "forbidden"); controls.refresh() }
+                if (x.requestMethod == "DELETE") controls.round = controls.round(3, "ended")
+                (if (x.requestMethod == "POST") 202 else 200) to json(radio.shows?.refresh(now(), controls.round) ?: throw Problem(404, "not_found"))
+            }
+            line == "GET /v1/profiles" -> 200 to json(controls.profiles())
+            line == "GET /v1/capabilities" -> 200 to json(controls.capabilities())
+            path.startsWith("/v1/admin/profiles/") && x.requestMethod == "PUT" -> { ownerOnly(who); 200 to json(controls.save(path.substringAfterLast("/"), parse(body))) }
+            path.endsWith("/speech") -> { needs(who, "discuss"); bytes(x, controls.speech()); null }
+            listOf("/v1/jobs", "/v1/discussions", "/v1/voice").any(path::startsWith) -> controls.answer(x, path, who, raw)?.let { (status, text) -> status to text.takeIf { it.isNotEmpty() }?.let(::json) }
+            line == "GET /v1/mesh" -> { needs(who, "locate"); 200 to json(radio.shows?.mesh(now(), reported()) ?: throw Problem(404, "not_found")) }
+            path.startsWith("/assets/map/") -> 200 to json(javaClass.getResource("/map/${path.substringAfterLast("/")}")?.readText() ?: throw Problem(404, "not_found"))
             x.requestMethod == "GET" -> { needs(who, "observe"); 200 to json(radio.answer(path, now()) ?: throw Problem(404, "not_found")) }
             else -> throw Problem(404, "not_found")
         }
     }
 
+    private fun bytes(x: HttpExchange, data: ByteArray) { x.responseHeaders.add("Content-Type", "audio/wav"); x.sendResponseHeaders(200, data.size.toLong()); x.responseBody.write(data) }
     private fun needs(who: Login, scope: String) { if (who.kind != "owner" && scope !in who.scopes) throw Problem(403, "forbidden") }
     private fun ownerOnly(who: Login) { if (who.kind != "owner") throw Problem(403, "forbidden") }
 
     private fun me(who: Login) = buildJsonObject {
         put("client_id", JsonPrimitive(who.id)); put("kind", JsonPrimitive(who.kind)); put("local", JsonPrimitive(false)); put("name", JsonPrimitive(who.name))
-        put("profiles", JsonArray(listOf(JsonPrimitive("fm_baseline")))); put("scopes", JsonArray(who.scopes.sorted().map(::JsonPrimitive)))
+        put("profiles", JsonArray(who.profiles.map(::JsonPrimitive))); put("scopes", JsonArray(who.scopes.sorted().map(::JsonPrimitive)))
+        controls.agent?.takeIf { who.kind == "owner" || "discuss" in who.scopes }?.let { put("discuss", json("""{"agent_name":"$it","looks_live":false,"connections":[{"name":"model","model":"made-up"}]}""")) }
     }
 
     private fun client(one: Login) = buildJsonObject {
@@ -115,7 +132,7 @@ class SimulatedStation(private val now: () -> Instant = Instant::now) : AutoClos
         if (!Regex("[a-z][a-z0-9_-]{0,62}").matches(name)) throw Problem(400, "invalid_parameter", "name must be a lowercase slug")
         if (body["profiles"]?.jsonArray.isNullOrEmpty()) throw Problem(400, "invalid_parameter", "profiles must name at least one")
         if (logins.any { it.active && it.name == name }) throw Problem(409, "invalid_state", "an active client already has this name")
-        val fresh = Login("cli_${logins.size}", name, "rfc_made_up_${logins.size}", body.text("kind")!!, body["scopes"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet())
+        val fresh = Login("cli_${logins.size}", name, "rfc_made_up_${logins.size}", body.text("kind")!!, body["scopes"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet(), profiles = body["profiles"]!!.jsonArray.map { it.jsonPrimitive.content })
         logins += fresh
         return JsonObject(client(fresh) + ("secret" to JsonPrimitive(fresh.secret)))
     }
@@ -151,6 +168,14 @@ class SimulatedStation(private val now: () -> Instant = Instant::now) : AutoClos
         }
     }
 
+    private fun reported() = sources.values.flatMap { one ->
+        one.reports.mapNotNull { report ->
+            val at = report["place"]?.jsonObject ?: return@mapNotNull null
+            val found = report["findings"]!!.jsonArray.joinToString(",") { """{"source_id":"${one.id}","found_at":${report["found_at"]},"received_at":${report["found_at"]},"finding":$it}""" }
+            """{"latitude":${at["latitude"]},"longitude":${at["longitude"]},"size_deg":0.01,"findings":[$found]}"""
+        }
+    }
+
     private fun asJson(one: Source) = json("""{"id":"${one.id}","name":"${one.name}","kind":"phone","state":"${if (one.reports.isEmpty()) "waiting" else "reporting"}",
         "simulated":true,"since":"${now()}","findings":${one.reports.size}}""")
 
@@ -163,6 +188,7 @@ class SimulatedStation(private val now: () -> Instant = Instant::now) : AutoClos
     private fun JsonObject.text(name: String) = this[name]?.jsonPrimitive?.content
 
     override fun close() {
+        controls.endAll("station_stopping")
         stopping.countDown()
         server.stop(0)
         threads.shutdownNow()

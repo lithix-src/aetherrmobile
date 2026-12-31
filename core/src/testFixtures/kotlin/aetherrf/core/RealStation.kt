@@ -6,7 +6,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /** The station's own test program, with a scripted radio. AETHERRF_TEST_STATION names the built file. */
 class RealStation(program: String) : AutoCloseable {
-    private val process = ProcessBuilder(program, "-mode", "simulation").redirectError(ProcessBuilder.Redirect.DISCARD).start()
+    private val process = ProcessBuilder(program, "-mode", "simulation", "-television", "-model=agent", "-hears=what is on the air").redirectError(ProcessBuilder.Redirect.DISCARD).start()
     private val ready = Json.parseToJsonElement(process.inputStream.bufferedReader().readLine() ?: error("the station did not start")).jsonObject
     val url = ready.getValue("url").jsonPrimitive.content
     val ownerSecret = ready.getValue("token").jsonPrimitive.content

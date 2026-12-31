@@ -2,14 +2,20 @@ package aetherrf.app.ui
 
 import aetherrf.app.Reach
 import aetherrf.app.Shown
+import aetherrf.core.Broadcast
 import aetherrf.core.CellLook
+import aetherrf.core.Channel
+import aetherrf.core.ChannelKind
 import aetherrf.core.ConnectionLook
 import aetherrf.core.Finding
 import aetherrf.core.HowOften
+import aetherrf.core.Medium
 import aetherrf.core.Nearby
 import aetherrf.core.NearbyLook
 import aetherrf.core.RadioState
+import aetherrf.core.Rights
 import aetherrf.core.Sense
+import aetherrf.core.Signal
 import aetherrf.core.Via
 import androidx.compose.ui.graphics.Color
 import java.time.Duration
@@ -17,6 +23,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 
 /** A number with a real minus sign. */
 fun minus(v: Number) = v.toString().replace('-', '−')
@@ -109,3 +116,28 @@ fun about(often: HowOften) = "${name(often)}: about every ${often.every.toMinute
 }
 
 fun speed(kbps: Long) = if (kbps < 1000) "$kbps kbit/s" else "about ${kbps / 1000} Mbit/s"
+
+/** The name of a kind that arrives here, short enough for a small sign. */
+fun short(kind: String) = when (kind) {
+    "television" -> "TV"; "fm_radio" -> "FM"; "weather_radio" -> "Weather radio"; "aircraft" -> "Aircraft"; "ships" -> "Ships"; "sensors" -> "Sensors"; else -> "Other"
+}
+
+fun span(seconds: Int) = when { seconds < 90 -> "$seconds s"; seconds < 5400 -> "${(seconds + 30) / 60} min"; else -> "${(seconds + 1800) / 3600} h" }
+
+/** The broadcast that a signal probably is, or null if it cannot be played. A measured line is never exactly at its channel. */
+fun broadcast(one: Signal, channels: List<ChannelKind>, rights: Rights): Broadcast? {
+    if (one.type !in setOf("fm_broadcast", "weather_radio", "tv_broadcast")) return null
+    val watch = one.type == "tv_broadcast"
+    if ((if (watch) rights.watch else rights.listen) == null) return null
+    // The station's own list has the exact ones. A television channel is 6 MHz wide, and an FM station 0.2.
+    val near = channels.firstOrNull { it.type == one.type }?.channels?.minByOrNull { abs(it.frequency_hz - one.frequencyHz) }?.takeIf { abs(it.frequency_hz - one.frequencyHz) <= if (watch) 3_000_000 else 60_000 }
+    if (near != null) return broadcast(near, one.type)
+    val step = if (one.type == "weather_radio") 25_000L else 100_000L
+    return if (watch) null else ((one.frequencyHz + step / 2) / step * step).let { Broadcast(Medium.LISTEN, it, "${exact(it)} MHz") }
+}
+
+fun broadcast(one: Channel, type: String) =
+    if (type == "tv_broadcast") Broadcast(Medium.WATCH, one.frequency_hz, one.name ?: one.title) else Broadcast(Medium.LISTEN, one.frequency_hz, one.name ?: "${exact(one.frequency_hz)} MHz")
+
+/** 98.5, and 162.475 for weather radio. */
+fun exact(hz: Long): String = String.format(Locale.ROOT, "%.3f", hz / 1e6).trimEnd('0').let { if (it.endsWith('.')) it + "0" else it }

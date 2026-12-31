@@ -10,9 +10,28 @@ Back to the [README](../README.md).
 3. Check the address, name the phone, and press **Join**.
 4. Allow the exact location, for cell towers and Wi-Fi, and nearby devices, for Bluetooth. You can say no to each. Then press **Take part**. Or only look.
 
-The code is an owner's login, so whoever has it controls the station. The app makes a login for the phone that may only read, see places and
-report (`observe`, `locate`, `report`), checks it, keeps it encrypted, and then ends the owner's. If ending it fails, the app says **Still valid**
+The code is an owner's login, so whoever has it controls the station. The app makes a login for the phone that may read, see places and report
+(`observe`, `locate`, `report`), use the radio and ask (`submit`, `cancel`, `live`, `discuss`), and never change a setting, a schedule or a login. If the station has no
+recipe for listening or television yet, the app adds one, as the station's own page does. It then checks the new login, keeps it encrypted, and ends the owner's. If ending it fails, the app says **Still valid**
 until it worked.
+
+**Joined with a version before 0.4?** That login only looks and reports. To refresh, listen, watch and ask, press **Disconnect** under **Phone**, end the old login at the station, and join again.
+
+## The screens
+
+| Screen | Has |
+| --- | --- |
+| **Now** | What arrives at the station, what is new there, the strongest signals, what this phone senses, and how things are. **Refresh** has the station look at everything once |
+| **Signals** | Every signal of the last 24 hours that the station lists, strongest first. **Listen and watch** has the broadcasts that arrive |
+| **Map** | Aircraft and ships at the last place they sent, and squares where this phone had a network or none. Looking at it never uses the radio |
+| **Ask** | The station's agent. Only if the station has a [model](https://github.com/lithix-src/aethrf/blob/main/docs/MODELS.md) |
+| **Phone** | What this phone senses and sends, and its login |
+
+- **Listening and watching hold the station's radio.** Its other scans wait. It ends with **Stop**, when you leave the app or lock the phone, and at the station's limit. Only public broadcasts can be played.
+- **Record** keeps sound or video at the station, not on the phone.
+- **The agent** reads what the station recorded. It starts scans itself only if you turn that on for your questions. If you ask it to play something, it plays on this phone.
+- **Talk** opens the microphone until you press **Done**, at most half a minute. The station turns the sound into words, if speech is turned on there.
+- **A button is missing?** This phone's login may not do it, or the station cannot. **Phone** lists what the login may do.
 
 ## What it says
 
@@ -22,6 +41,9 @@ until it worked.
 | Could not look | Nobody knows. The reason stands below, such as a permission or airplane mode |
 | Switched off, under Phone | You turned this sense off. Nobody looked |
 | The phone is not sure of this value | Its magnetic sensor has to find its bearings. Move the phone in the shape of an 8 |
+| Nobody looked, or – | The station has not looked for this lately. Not the same as none |
+| Probably only static | The station hears no broadcast on this frequency |
+| Written by a model, no evidence | A model can be wrong. What the station recorded is the evidence |
 | No network | The phone itself has none. That is reported later, with the time and square of then |
 | The station does not answer | The phone has a network. Nobody knows the reason, so it is not reported as a dead spot |
 | As it was at 14:05. It is not live | The station could not be reached since then |

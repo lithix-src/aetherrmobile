@@ -2,6 +2,18 @@
 
 Back to the [README](README.md).
 
+## 0.4.0, not released yet
+
+- The screens of the station's new interface: **Now** with what is here and what is new, **Signals** with every detected signal, and a **Map**.
+- **Refresh** has the station look at everything once, and shows how far it is.
+- **Listen and watch**: FM, weather radio and television play on the phone. You can choose a program, pause, and record at the station. It ends when you leave the app.
+- **Ask** the station's agent, by typing or talking. What it writes is marked as no evidence, and figures that are in none of its sources are marked too.
+- The login of the phone may now also use the radio and ask. **Phones that joined before have to join again once** for that. Everything else goes on without it.
+- The spectrum no longer shows a check of all frequencies as one band.
+- Asks for the microphone, only when you press **Talk**.
+
+Not tried: a real phone. So nobody has yet heard sound, seen television, or used the microphone, and it is not known how far the picture is behind.
+
 ## 0.3.0, not released yet
 
 - Goes on with the screen off, or while you use another app, with a notification that says what it counted and has **Stop**. This is on by default, and has a switch under **Phone**.

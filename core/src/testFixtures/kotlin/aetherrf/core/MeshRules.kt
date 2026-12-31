@@ -8,7 +8,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.time.Duration
 import java.time.Instant
 
-/** What the station checks in a report, from internal/mesh/mesh.go at commit c171b4f. */
+/** What the station checks in a report, from internal/mesh/mesh.go at commit 483a3e4. */
 object MeshRules {
     private val may = mapOf(
         "connection" to setOf("via", "delay_ms", "speed_kbps"),

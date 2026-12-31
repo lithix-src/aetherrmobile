@@ -11,10 +11,16 @@ class SimulatedRadio(
     val spectrumGone: Boolean = false,
     val held: Boolean = false,
     val minutesAgo: Long = 5,
+    /** A check of everything after the look at FM, as a refresh of the station ends with. It is coarse, and has every signal. */
+    val everything: Boolean = false,
+    val shows: SimulatedShows? = SimulatedShows(),
 ) {
     fun answer(path: String, now: Instant): String? = when {
         path == "/v1/station" -> """{"station_id":"made-up","version":"simulated","mode":"$mode","now":"$now","receiver":{"state":"$state"}${if (held) ""","hold":{"since":"$now"}""" else ""}}"""
         path == "/v1/signals" -> signals(now)
+        path == "/v1/situation" -> shows?.situation(now)
+        path == "/v1/channels" -> shows?.channels(now)
+        path == "/v1/positions" -> shows?.positions(now)
         path == "/v1/observations/obs_fm/spectrum/outline" && !spectrumGone -> outline()
         else -> null
     }
@@ -22,12 +28,13 @@ class SimulatedRadio(
     private fun signals(now: Instant): String {
         val at = now.minusSeconds(minutesAgo * 60)
         val list = signals.joinToString(",") { (hz, db) ->
-            """{"frequency_hz":$hz,"above_noise_db":$db,"level_db":${db - 73.5},"title":"FM radio station","type":"fm_broadcast","basis":"band_plan","playable":true,"measured_at":"$at","observation_id":"obs_fm","receiver_id":"main","profile_id":"fm_baseline"}"""
+            """{"frequency_hz":$hz,"above_noise_db":$db,"level_db":${db - 73.5},"title":"FM radio station","type":"fm_broadcast","basis":"band_plan","playable":true,"measured_at":"$at","observation_id":"${if (everything) "obs_all" else "obs_fm"}","receiver_id":"main","profile_id":"fm_baseline"}"""
         }
-        val looks = if (!looked) "" else
+        val whole = """{"observation_id":"obs_all","band":"many bands","from_hz":1000000,"to_hz":6000000000,"at":"$now","signals":${signals.size + 9},"receiver_id":"main","profile_id":"reception-check"},"""
+        val looks = if (!looked) "" else (if (everything) whole else "") +
             """{"observation_id":"obs_433","band":"Amateur radio, 70 cm","from_hz":430000000,"to_hz":440000000,"at":"$now","signals":0,"receiver_id":"main","profile_id":"sensors"},
                {"observation_id":"obs_fm","band":"FM radio","from_hz":88000000,"to_hz":108000000,"at":"$at","signals":${signals.size},"receiver_id":"main","profile_id":"fm_baseline"}"""
-        return """{"from":"$at","to":"$now","summary":"Made up","kinds":[],"messages":[],"signals":[$list],"signals_total":${signals.size},"looked":[$looks]}"""
+        return """{"from":"$at","to":"$now","summary":"Made up","kinds":[],"messages":[${shows?.messages(now).orEmpty()}],"signals":[$list],"signals_total":${signals.size},"looked":[$looks]}"""
     }
 
     private fun outline(): String {

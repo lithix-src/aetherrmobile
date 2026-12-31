@@ -18,6 +18,15 @@ Back to the [README](../README.md). Looked up on 2026-12-30 and 31. Nothing of i
 | Local network | [Android 17 wants a permission](https://developer.android.com/privacy-and-security/local-network-permission) from apps made for it | Is made for Android 16 (`targetSdk` 36), which needs none |
 | Developer registration | [Installing by cable stays as it is](https://developer.android.com/developer-verification/guides) | Nothing for now |
 
+## Sound, television and the microphone
+
+| Subject | The limit | What the app does |
+| --- | --- | --- |
+| Television | The station sends pieces of MP4 with H.264 and AAC, which every phone can play | Plays them with [Media3](https://developer.android.com/jetpack/androidx/releases/media3) 1.11.2, about 2 seconds behind, and catches up if it falls back |
+| Sound of radio | Plain samples | Plays them directly. If the network is too slow, there is a gap |
+| Calls and other apps | Android tells an app to [be silent](https://developer.android.com/media/optimize/audio-focus) | Pauses, also when headphones are unplugged. It does not go on by itself |
+| Microphone | It needs a [permission](https://developer.android.com/training/permissions/requesting), and an app out of sight gets only silence | Asks at the first **Talk**. Leaving the app ends it, and nothing is sent |
+
 ## With the screen off
 
 | Subject | The limit | What the app does |

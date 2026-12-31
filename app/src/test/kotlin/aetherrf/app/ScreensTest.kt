@@ -107,6 +107,7 @@ class ScreensTest {
         }
         show()
         sees("Strongest of 4")
+        press("Show the curves")
         sees("94.9 MHz")
         sees("38.5 dB")
         sees("14 networks")
