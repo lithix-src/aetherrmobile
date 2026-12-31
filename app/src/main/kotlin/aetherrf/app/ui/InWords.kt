@@ -1,0 +1,67 @@
+package aetherrf.app.ui
+
+import aetherrf.app.Reach
+import aetherrf.app.Shown
+import aetherrf.core.ConnectionLook
+import aetherrf.core.Finding
+import aetherrf.core.RadioState
+import aetherrf.core.Via
+import androidx.compose.ui.graphics.Color
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** A number with a real minus sign. */
+fun minus(v: Number) = v.toString().replace('-', '−')
+fun dbm(v: Int) = "${minus(v)} dBm"
+fun count(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
+fun mhz(hz: Long): String = String.format(Locale.ROOT, "%.1f", hz / 1e6).removeSuffix(".0")
+fun db(v: Double) = String.format(Locale.ROOT, "%.1f", v).removeSuffix(".0") + " dB"
+
+fun ago(d: Duration): String = when {
+    d.seconds < 60 -> "${d.seconds.coerceAtLeast(0)} s ago"
+    d.toMinutes() < 60 -> "${d.toMinutes()} min ago"
+    d.toHours() < 48 -> count(d.toHours().toInt(), "hour ago", "hours ago")
+    else -> "${d.toDays()} days ago"
+}
+
+fun clock(at: Instant, zone: ZoneId = ZoneId.systemDefault()): String = DateTimeFormatter.ofPattern("HH:mm").withZone(zone).format(at)
+
+fun via(v: Via) = when (v) {
+    Via.CELLULAR -> "mobile data"
+    Via.WIFI -> "Wi-Fi"
+    Via.WIRED -> "a cable"
+    Via.OTHER -> "another way"
+}
+
+fun reach(shown: Shown): Pair<Color, String> = when {
+    shown.phone.connection is ConnectionLook.None && shown.phone.on -> Ink.amber to "No network"
+    shown.reach == Reach.ONLINE -> Ink.lime to "Station online"
+    shown.reach == Reach.ASKING -> Ink.dim to "Asking"
+    shown.reach == Reach.SILENT -> Ink.amber to "No answer"
+    shown.reach == Reach.LOGIN_ENDED -> Ink.redInk to "Login ended"
+    else -> Ink.amber to "Refused"
+}
+
+fun radio(state: RadioState): String? = when (state) {
+    RadioState.OK, RadioState.UNKNOWN -> null
+    RadioState.FAULT -> "The station’s radio has a fault, so it receives nothing now. The station’s page says what to do."
+    RadioState.UNAVAILABLE -> "The station cannot use its radio now. The station’s page says what to do."
+    RadioState.HELD -> "The owner stopped the station’s radio. It receives nothing until they release it."
+}
+
+/** What a report said, line by line. */
+fun lines(finding: Finding): Pair<String, String> {
+    val left = if (finding.kind == "connection") "Connection" else listOfNotNull("Cell towers", finding.technology?.uppercase(Locale.ROOT)).joinToString(", ")
+    val right = when (finding.state) {
+        Finding.NOTHING -> if (finding.kind == "connection") "No network" else "Looked, and found none"
+        Finding.NOT_LOOKED -> "Could not look"
+        else -> if (finding.kind == "connection") listOfNotNull(finding.via?.let(::via), finding.delayMs?.let { "$it ms" }, finding.speedKbps?.let(::speed)).joinToString(", ")
+            else listOfNotNull(finding.count?.toString(), finding.levelDbm?.let(::dbm)).joinToString(", ")
+    }
+    return left to right
+}
+
+fun speed(kbps: Long) = if (kbps < 1000) "$kbps kbit/s" else "about ${kbps / 1000} Mbit/s"

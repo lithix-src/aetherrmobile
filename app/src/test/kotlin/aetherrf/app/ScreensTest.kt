@@ -1,0 +1,161 @@
+package aetherrf.app
+
+import aetherrf.app.ui.App
+import aetherrf.app.ui.Ink
+import aetherrf.app.ui.ScanScreen
+import aetherrf.core.CellGroup
+import aetherrf.core.CellLook
+import aetherrf.core.Network
+import aetherrf.core.SimulatedRadio
+import aetherrf.core.WhyNot
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.Duration
+
+/** The screens, with a made-up station. Each picture in docs/screens was made here. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w390dp-h844dp-xhdpi")
+class ScreensTest {
+    @get:Rule(order = 0) val folder = TemporaryFolder()
+    @get:Rule(order = 1) val rule = createComposeRule()
+    private lateinit var it: Setup
+
+    @Before fun start() { it = Setup(folder.root) }
+    @After fun close() = it.close()
+
+    private fun show() = rule.setContent {
+        val shown by it.model.shown.collectAsState()
+        App(shown, it.model) { it.clock.instant() }
+    }
+
+    private fun sees(text: String) = it.until("“$text” on the screen", rule::waitForIdle) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun press(text: String) { rule.onNodeWithText(text).performScrollIfNeeded().performClick() }
+    private fun androidx.compose.ui.test.SemanticsNodeInteraction.performScrollIfNeeded() = also { runCatching { it.performScrollTo() } }
+
+    private fun picture(name: String) {
+        rule.waitForIdle()
+        val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
+        val file = File(System.getProperty("shots")!!, "$name.png").apply { parentFile!!.mkdirs() }
+        file.outputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
+    }
+
+    @Test fun `someone scans the code, joins and takes part`() {
+        rule.setContent {
+            val shown by it.model.shown.collectAsState()
+            if (shown.stage is Stage.Scan) ScanScreen((shown.stage as Stage.Scan).problem, it.model::scanned) { m, _ -> Box(m.background(Ink.raised)) }
+            else App(shown, it.model) { it.clock.instant() }
+        }
+        it.model.inSight(true)
+        sees("Scan the code of your station")
+        picture("1-scan")
+        rule.runOnIdle { it.model.scanned(it.link) }
+        sees("Encrypted, certificate checked")
+        rule.onNodeWithText("station.example.ts.net").assertIsDisplayed()
+        picture("2-confirm")
+        press("Join")
+        sees("Android will ask you")
+        sees("Station online")
+        picture("3-allow")
+        press("Take part")
+        sees("Last report")
+        rule.onNode(isToggleable()).assertIsOn()
+    }
+
+    @Test @Config(qualifiers = "w390dp-h1420dp-xhdpi")
+    fun `the live screen shows the phone and the station`() {
+        it.station.radio = SimulatedRadio(mode = "hackrf")
+        it.joined(takePart = true)
+        for (dbm in listOf(-88, -86, -90, -95, null, null, -99, -97, -93, -91)) {
+            it.senses.cells = if (dbm == null) CellLook.NotLooked(WhyNot.TOO_OLD) else CellLook.Found(listOf(CellGroup("5g", 1, -103), CellGroup("4g", 3, dbm)))
+            val before = it.senses.looks
+            it.pass(Duration.ofSeconds(10))
+            it.until("a look") { it.senses.looks > before }
+        }
+        show()
+        sees("Strongest of 4")
+        sees("94.9 MHz")
+        sees("38.5 dB")
+        sees("To the station over mobile data")
+        rule.onNodeWithContentDescription("Strongest cell tower lately", substring = true).assertIsDisplayed()
+        picture("4-now")
+    }
+
+    @Test @Config(qualifiers = "w390dp-h1420dp-xhdpi")
+    fun `without a network it says what waits, and what is old`() {
+        it.joined(takePart = true)
+        it.until("a report") { it.model.shown.value.phone.sentAt != null }
+        it.until("the station was read") { it.model.shown.value.reach == Reach.ONLINE }
+        it.senses.network = Network.None
+        it.senses.cells = CellLook.Nothing
+        it.station.silent = true
+        it.pass(Duration.ofMinutes(1))
+        it.until("it is silent") { it.model.shown.value.reach == Reach.SILENT }
+        show()
+        sees("1 report waits here")
+        sees("Looked, and found none")
+        sees("It is not live")
+        sees("Made up: the station simulates")
+        picture("5-no-network")
+    }
+
+    @Test @Config(qualifiers = "w390dp-h1000dp-xhdpi")
+    fun `off means off, and the phone's own page says what left it`() {
+        it.joined(takePart = true)
+        it.until("a report") { it.model.shown.value.phone.sentAt != null }
+        show()
+        press("Phone")
+        sees("51.48, 0.00")
+        sees("3, −91 dBm")
+        picture("6-phone")
+        press("Now")
+        rule.onNode(isToggleable()).performClick()
+        sees("Off means off")
+        rule.onNode(isToggleable()).assertIsOff()
+        picture("7-off")
+    }
+
+    @Test fun `could not look is never shown as none`() {
+        it.senses.cells = CellLook.NotLooked(WhyNot.NOT_ALLOWED)
+        it.joined(takePart = true)
+        show()
+        sees("Could not look")
+        sees("Allow the exact location")
+        rule.onNodeWithText("Looked, and found none").assertDoesNotExist()
+    }
+
+    @Test fun `disconnecting asks once more`() {
+        it.joined(takePart = false)
+        show()
+        press("Phone")
+        press("Disconnect from the station")
+        sees("End the login")
+        press("Disconnect now")
+        sees("Scan the code of your station")
+    }
+}

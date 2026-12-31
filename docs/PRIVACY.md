@@ -1,0 +1,37 @@
+# What leaves the phone
+
+Back to the [README](../README.md). Only your own station gets anything. There is no Google service, no statistics and no crash report.
+
+This is a whole report, and the tests send this very text:
+
+<!-- report -->
+```json
+{
+  "found_at": "NOW",
+  "place": {"latitude": 51.48, "longitude": 0.0, "accuracy_m": 812},
+  "findings": [
+    {"kind": "connection", "state": "found", "basis": "measured", "via": "cellular", "delay_ms": 38, "speed_kbps": 24000},
+    {"kind": "cellular", "state": "found", "basis": "measured", "technology": "4g", "count": 3, "level_dbm": -91},
+    {"kind": "cellular", "state": "nothing", "basis": "measured", "technology": "5g"}
+  ]
+}
+```
+
+A phone that could not look says so, and one that had no network says that later:
+
+<!-- report -->
+```json
+{"found_at": "NOW", "findings": [{"kind": "connection", "state": "nothing", "basis": "device"}, {"kind": "cellular", "state": "not_looked", "basis": "device"}]}
+```
+
+| | |
+| --- | --- |
+| Place | Rounded on the phone to a square of 0.01 degrees, about 1 km, before a report is made. The exact place is only in memory. It is not used if it is vaguer than 2 km or older than 2 minutes |
+| Cell towers | Counted by technology. Their identity only tells two apart while they are counted, and is then dropped |
+| Names, numbers and addresses | There is no field for one, in the app and at the station |
+| The login | Encrypted with a key in the Android Keystore, in a folder that is never backed up. The owner's login of the code is only in memory |
+| The camera | Only on the first screen, to read the code on the phone itself. No picture is kept |
+| Logs | The app writes none |
+| Screenshots | Blocked while joining, because the owner's login is in the app then |
+
+A few squares together still tell roughly where you were. At the station only the owner and logins with `locate` see them, for up to 7 days.
