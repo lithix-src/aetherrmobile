@@ -1,0 +1,192 @@
+package aetherrf.app.ui
+
+import aetherrf.app.AppModel
+import aetherrf.app.Shown
+import aetherrf.app.Stage
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
+import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.Manifest.permission.CAMERA
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+
+fun allowed(context: Context, permission: String) = context.checkSelfPermission(permission) == PERMISSION_GRANTED
+
+/** The buttons are below what scrolls, so that they are always in sight. */
+@Composable
+private fun Step(number: Int, title: String, dot: Color, state: String, buttons: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Top(dot, state)
+        Column(Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(12.dp)) {
+            Words("JOIN / STEP $number OF 3", Type.mono(11, color = Ink.dim))
+            Title(title, Type.head(26))
+            content()
+        }
+        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp), content = buttons)
+    }
+
+/** The camera is a parameter, because tests have none. */
+@Composable
+fun ScanScreen(problem: String?, scanned: (String) -> Unit, camera: @Composable (Modifier, (String) -> Unit) -> Unit = { m, found -> Scanner(m, found) }) {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(allowed(context, CAMERA)) }
+    var refused by rememberSaveable { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(RequestPermission()) { allowed = it; refused = !it }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { allowed = allowed(context, CAMERA) }
+    Step(1, "Scan the code of your station", Ink.dim, "Not connected", buttons = {
+        Button("Paste the link instead") { scanned(takeLink(context)) }
+    }) {
+        Words("On the station’s computer, run task phone:link and point the phone at the code.", Type.text(15, color = Ink.soft))
+        problem?.let { Problem(it) }
+        Box(Modifier.fillMaxWidth().heightIn(min = 360.dp).clip(RoundedCornerShape(16.dp)).background(Ink.raised), Alignment.Center) {
+            if (allowed) camera(Modifier.fillMaxWidth().heightIn(min = 360.dp, max = 460.dp), scanned)
+            else Column(Modifier.padding(24.dp), Arrangement.spacedBy(14.dp)) {
+                Words(
+                    if (refused) "The camera is not allowed. You can allow it in Android’s settings, or paste the link." else "The camera is used only on this screen, to read the code. No picture is kept.",
+                    Type.text(14, color = Ink.soft),
+                )
+                if (refused) Button("Open the settings") { openSettings(context) } else Button("Use the camera", Kind.MAIN) { ask.launch(CAMERA) }
+            }
+        }
+    }
+}
+
+/** Reads a link from the clipboard, and removes it from there, because it is an owner's login. Any other text stays. */
+private fun takeLink(context: Context): String {
+    val board = context.getSystemService(ClipboardManager::class.java)
+    val text = board.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+    if ("sign-in=" in text) board.clearPrimaryClip()
+    return text
+}
+
+fun openSettings(context: Context) = context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+
+@Composable
+fun Problem(text: String) {
+    val shape = RoundedCornerShape(12.dp)
+    Words(text, Type.text(14, color = Ink.amberInk), Modifier.fillMaxWidth().clip(shape).background(Ink.amberGround).border(1.dp, Ink.amberLine, shape).padding(14.dp))
+}
+
+@Composable
+fun ConfirmScreen(stage: Stage.Confirm, again: () -> Unit, join: (String) -> Unit, cancel: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf(AppModel.USUAL_NAME) }
+    val (dot, state) = when { stage.ready -> Ink.near to "Found"; stage.problem != null -> Ink.amber to "No way in"; else -> Ink.dim to "Asking" }
+    Step(2, "Join this station?", dot, state, buttons = {
+        if (stage.ready) Button(if (stage.busy) "Joining" else "Join", Kind.MAIN, !stage.busy) { join(name) }
+        else if (stage.problem != null) Button("Try again", Kind.MAIN, press = again)
+        Button("Cancel", enabled = !stage.busy, press = cancel)
+    }) {
+        stage.problem?.let { Problem(it) }
+        Card(if (stage.ready) "FOUND" else "THE CODE SAYS", Ink.near) {
+            Words(stage.host, Type.head(19))
+            if (stage.ready) Pill("Encrypted, certificate checked", Ink.limeGround, Ink.lime)
+            Words("Call this phone", Type.text(13.5, color = Ink.soft))
+            BasicTextField(
+                name, { name = it.take(AppModel.LONGEST_NAME) }, Modifier.fillMaxWidth().semantics { contentDescription = "Call this phone" },
+                enabled = !stage.busy, textStyle = Type.text(15), singleLine = true, cursorBrush = SolidColor(Ink.lime),
+                decorationBox = { field ->
+                    val shape = RoundedCornerShape(6.dp)
+                    Box(Modifier.background(Ink.ground, shape).border(1.dp, Ink.line2, shape).heightIn(min = 46.dp).padding(horizontal = 12.dp), Alignment.CenterStart) { field() }
+                },
+            )
+        }
+        Card("WHAT THIS PHONE MAY DO", Ink.lime) {
+            May(true, "Read what the station receives", "And see the places that sources reported")
+            May(true, "Report what this phone measures", "Counts and strengths")
+            May(false, "Not start a scan or change a setting", "The code could. The app gives that right back")
+        }
+        Note("The code is an owner’s login. The app uses it once to make a smaller login for this phone, and then ends it.")
+    }
+}
+
+@Composable
+private fun May(yes: Boolean, title: String, below: String) = Row(Modifier.padding(vertical = 4.dp), Arrangement.spacedBy(12.dp)) {
+    Box(Modifier.size(28.dp).background(if (yes) Ink.limeGround else Ink.raised, RoundedCornerShape(6.dp)), Alignment.Center) {
+        Icon(if (yes) Icons.yes else Icons.no, if (yes) Ink.lime else Ink.dim, 16)
+    }
+    Column { Words(title, Type.text(14, 600)); Note(below, Ink.soft) }
+}
+
+@Composable
+fun AllowScreen(shown: Shown, endOwner: () -> Unit, answered: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    var exact by remember { mutableStateOf(allowed(context, ACCESS_FINE_LOCATION)) }
+    var refused by rememberSaveable { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(RequestMultiplePermissions()) { exact = it[ACCESS_FINE_LOCATION] == true; refused = !exact }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { exact = allowed(context, ACCESS_FINE_LOCATION) }
+    val (dot, state) = reach(shown)
+    Step(3, "Android will ask you", dot, state, buttons = {
+        Button("Take part", Kind.MAIN) { answered(true) }
+        Button("Only look, do not take part") { answered(false) }
+    }) {
+        shown.ownerStays?.let { OwnerStays(it, shown.said, endOwner) }
+        Words("You can say no. The app then says “could not look”, and never “nothing found”.", Type.text(15, color = Ink.soft))
+        Card("YOUR CHOICE", Ink.lime) {
+            Choice(Icons.place, "Exact location", "Android shows cell towers only with it. Only a square of about 1 km is sent.", exact)
+            if (!exact && !refused) Button("Allow") { ask.launch(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)) }
+            if (!exact && refused) Button("Open the settings") { openSettings(context) }
+        }
+        Note("Nothing is measured before you press “Take part”. This version measures and reports only while the app is open.")
+    }
+}
+
+@Composable
+private fun Choice(icon: ImageVector, title: String, below: String, allowed: Boolean) =
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Icon(icon, if (allowed) Ink.lime else Ink.soft, 22)
+        Column(Modifier.weight(1f)) { Words(title, Type.text(14, 600)); Note(below, Ink.soft) }
+        if (allowed) Pill("Allowed", Ink.limeGround, Ink.lime)
+    }
+
+/** The owner's login of the code could not be ended, and whoever has the code still controls the station. */
+@Composable
+fun OwnerStays(name: String, said: String?, endOwner: () -> Unit) = Card("STILL VALID", Ink.amber) {
+    Title("The code is still an owner’s login")
+    Note("This phone has its own login now, but the station did not end the one of the code. Try again, or end “$name” on the station’s page, under Settings, Access & agents.", Ink.soft)
+    said?.let { Note(it, Ink.amberInk) }
+    Button("End it now", Kind.MAIN, press = endOwner)
+}

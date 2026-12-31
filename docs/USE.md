@@ -1,0 +1,38 @@
+# Use the app
+
+Back to the [README](../README.md).
+
+## Join
+
+1. Turn Tailscale on, on the phone and on the station's computer. The app takes only the [address of Tailscale](https://github.com/lithix-src/aethrf/blob/main/docs/PHONE.md#tailscale), or another with a certificate that Android knows.
+   The station's direct port has a certificate of its own, and is not supported yet.
+2. On the station's computer, run `task phone:link`. In the app, scan the code. Or copy the link to the phone and press **Paste the link instead**. The app then removes it from the clipboard.
+3. Check the address, name the phone, and press **Join**.
+4. Allow the exact location, and press **Take part**. Or only look.
+
+The code is an owner's login, so whoever has it controls the station. The app makes a login for the phone that may only read, see places and
+report (`observe`, `locate`, `report`), checks it, keeps it encrypted, and then ends the owner's. If ending it fails, the app says **Still valid**
+until it worked.
+
+## What it says
+
+| It says | It means |
+| --- | --- |
+| Looked, and found none | Android answered, and there was no cell tower |
+| Could not look | Nobody knows. The reason stands below, such as a permission or airplane mode |
+| No network | The phone itself has none. That is reported later, with the time and square of then |
+| The station does not answer | The phone has a network. Nobody knows the reason, so it is not reported as a dead spot |
+| As it was at 14:05. It is not live | The station could not be reached since then |
+| Made up: the station simulates | The station runs in simulation. Nothing it shows was received |
+| The station has not looked | No scan in the last 24 hours. Not the same as nothing there |
+
+A “tower” is a cell: one mast can carry several. The level is the strongest one, in dBm, and −70 is stronger than −110.
+
+This version works only while the app is open and in sight. Reports that wait for a network are kept in memory, up to 200, and are lost when Android ends the app.
+
+## Turn it off
+
+- **The switch** stops the sensors and the reports at once. What was reported stays at the station for up to 7 days.
+- **Delete what this phone reported** removes that at once, and turns the phone off.
+- **Disconnect** makes the phone forget the station. The station's owner ends the login under Settings, Access & agents. The app cannot do that itself.
+- **Lost the phone?** Revoke its login `phone-app-…` at the station.

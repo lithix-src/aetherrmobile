@@ -10,7 +10,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class StationReaderTest {
-    private val station = SimulatedStation()
+    private val station = HandClock().let { clock -> SimulatedStation { clock.instant() } }
     @AfterTest fun close() = station.close()
     private fun read(radio: SimulatedRadio) = runBlocking { station.radio = radio; StationReader(StationClient(station.url, station.owner.secret)).read() }
 

@@ -1,0 +1,73 @@
+name: check
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  # The station that the tests run against. Its mesh is not merged yet, so its names can change. See docs/DEVELOP.md.
+  STATION: c171b4f
+
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with: { repository: lithix-src/aethrf, path: station, fetch-depth: 0 }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+      - uses: actions/setup-go@v6
+        with: { go-version-file: station/go.mod, cache-dependency-path: station/go.sum }
+      - name: Build the station's own test program
+        run: git checkout --quiet "$STATION" && go build -o "$RUNNER_TEMP/station" ./tests/ui/station
+        working-directory: station
+      - name: Test without Android, against that program too
+        run: rm -rf ../station && ../gradlew test
+        working-directory: core
+        env: { AETHERRF_TEST_STATION: "${{ runner.temp }}/station" }
+
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+      - name: Test the app and its screens, and look for mistakes
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --continue
+      - name: Build the release, if the owner's key is there
+        env:
+          KEY: ${{ secrets.AETHERRF_KEYSTORE_BASE64 }}
+          AETHERRF_KEYSTORE_PASSWORD: ${{ secrets.AETHERRF_KEYSTORE_PASSWORD }}
+          AETHERRF_KEY_ALIAS: ${{ secrets.AETHERRF_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEY" ]; then echo "No signing key, so there is only the debug APK. See docs/SIGNING.md." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          export AETHERRF_KEYSTORE="$RUNNER_TEMP/owner.jks"
+          printf %s "$KEY" | base64 -d > "$AETHERRF_KEYSTORE"
+          ./gradlew :app:assembleRelease
+          rm "$AETHERRF_KEYSTORE"
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p out/apk
+          cp app/build/outputs/apk/debug/*.apk out/apk/aetherrf-debug.apk || true
+          cp app/build/outputs/apk/release/app-release.apk out/apk/aetherrf.apk || true
+          (cd out/apk && sha256sum -- *.apk | tee -a "$GITHUB_STEP_SUMMARY") || true
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: apk, path: out/apk, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: reports
+          path: |
+            build/shots
+            app/build/reports
+          if-no-files-found: ignore
