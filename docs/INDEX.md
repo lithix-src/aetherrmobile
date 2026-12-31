@@ -2,11 +2,23 @@
 
 Back to the [README](../README.md). Every document with every section, and every subject with its code and tests. For people and for agents.
 
-- **You have a question:** [start here](#start-here).
-- **You have a subject, or a file, and look for what belongs to it:** [by subject](#by-subject).
-- **You want to see what there is:** [by document](#by-document).
+Each document opens with its contents, and ends with **See also**, which leads to the ones beside it. [How this stays complete](DEVELOP.md#the-documents).
 
-Each document ends with **See also**, which leads to the ones beside it. [How this stays complete](DEVELOP.md#the-documents).
+## Contents
+
+- [Start here](#start-here): you want to do something, or have a question
+- [By subject](#by-subject): you have a subject or a file, and look for what belongs to it
+- [By document](#by-document): everything that there is
+  - [Install](#install)
+  - [Use](#use)
+  - [Privacy](#privacy)
+  - [Signing](#signing)
+  - [Branches and releases](#branches-and-releases)
+  - [Android](#android)
+  - [Develop](#develop)
+  - [Proposed API changes](#proposed-api-changes)
+  - [Beside these](#beside-these)
+- [The station's documents](#the-stations-documents): the ones that the app depends on
 
 ## Start here
 
@@ -53,6 +65,7 @@ What all of it comes together in is [`AppModel`](../app/src/main/kotlin/aetherrf
 
 ### [Install](INSTALL.md)
 
+- [Choose a way](INSTALL.md#choose-a-way)
 - [What you need](INSTALL.md#what-you-need)
 - [Prepare the phone](INSTALL.md#prepare-the-phone)
 - [Prepare the computer](INSTALL.md#prepare-the-computer)

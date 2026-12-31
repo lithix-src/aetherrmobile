@@ -3,6 +3,13 @@
 Back to the [README](../README.md) and the [index](INDEX.md). Android takes an update only if it is signed with the same key as what is installed. The key is yours. It is
 never in this repository, and Claude never sees it. Until you made one, there is only the [debug APK](INSTALL.md#build-the-package-and-install-it-with-adb).
 
+## Contents
+
+- [Make the key](#make-the-key)
+- [Sign an APK that you were given](#sign-an-apk-that-you-were-given)
+- [Let GitHub sign](#let-github-sign)
+- [See also](#see-also)
+
 ## Make the key
 
 In PowerShell on Windows, `keytool` comes with Android Studio. It asks for a password:

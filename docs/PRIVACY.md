@@ -2,6 +2,15 @@
 
 Back to the [README](../README.md) and the [index](INDEX.md). Only your own station gets anything. There is no Google service, no statistics and no crash report.
 
+## Contents
+
+- [A whole report](#a-whole-report)
+- [What the phone measures](#what-the-phone-measures)
+- [What stays on the phone](#what-stays-on-the-phone)
+- [What you use at the station](#what-you-use-at-the-station)
+- [What the station keeps](#what-the-station-keeps)
+- [See also](#see-also)
+
 ## A whole report
 
 This is one, and the tests send this very text:

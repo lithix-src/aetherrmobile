@@ -2,6 +2,16 @@
 
 Back to the [README](../README.md) and the [index](INDEX.md).
 
+## Contents
+
+- [The folders](#the-folders)
+- [Build and test](#build-and-test)
+- [The pictures in the README](#the-pictures-in-the-readme)
+- [Against the station's own program](#against-the-stations-own-program)
+- [The documents](#the-documents)
+- [Rules](#rules)
+- [See also](#see-also)
+
 ## The folders
 
 | Folder | Has | Needs |
@@ -52,10 +62,10 @@ cd ../aetherrmobile/core && AETHERRF_TEST_STATION=/tmp/station ../gradlew test
 
 ## The documents
 
-`DocumentsTest` fails if a link leads nowhere, a section is missing from the [index](INDEX.md), or a document does not lead on. So:
+`DocumentsTest` fails if a link leads nowhere, a section is missing from the [index](INDEX.md) or from the contents of its document, or a document does not lead on. So:
 
-- **A new document** begins with the way back to the README and the index, and ends with **See also**: two related documents or more, each with why. It goes into the README and the index.
-- **A new or renamed section** goes into the [index](INDEX.md#by-document) under its document.
+- **A new document** begins with the way back to the README and the index and with its **Contents**, and ends with **See also**: two related documents or more, each with why. It goes into the contents of the README and into the index.
+- **A new or renamed section** goes into the contents of its document, in the same order, and into the [index](INDEX.md#by-document).
 - **A new subject** gets a row in [By subject](INDEX.md#by-subject), with its code and tests. No test notices if that is missing.
 - Say a thing in one place, and link to that section from the others. The links to the station go to its `main`, and no test looks at them.
 

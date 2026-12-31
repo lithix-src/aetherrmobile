@@ -3,6 +3,25 @@
 The companion app of an [AetherRF station](https://github.com/lithix-src/aethrf). It shows what your station receives and what your phone senses, uses the
 station's radio when you press a button, and makes the phone one of the station's [sources](https://github.com/lithix-src/aethrf/blob/main/docs/MESH.md). Both only receive. The app never finds, names or follows a person or their device.
 
+## Contents
+
+On this page: [What works](#what-works) · [Pictures](#pictures) · [Install](#install) · [License](#license)
+
+| Read | For | In it |
+| --- | --- | --- |
+| **[Index](docs/INDEX.md)** | Finding one thing | [By task](docs/INDEX.md#start-here) · [by subject, with code and tests](docs/INDEX.md#by-subject) · [every section](docs/INDEX.md#by-document) |
+| **[Install](docs/INSTALL.md)** | Putting it on your phone for the first time, updating and removing it | [Choose a way](docs/INSTALL.md#choose-a-way) · [one key for every update](docs/INSTALL.md#one-key-for-every-update) · [when it does not work](docs/INSTALL.md#when-it-does-not-work) |
+| **[Use](docs/USE.md)** | Joining, and what the screens say | [Join](docs/USE.md#join) · [the screens](docs/USE.md#the-screens) · [what it says](docs/USE.md#what-it-says) · [with the screen off](docs/USE.md#with-the-screen-off) · [turn it off](docs/USE.md#turn-it-off) |
+| **[Privacy](docs/PRIVACY.md)** | What leaves the phone, and what never does | [A whole report](docs/PRIVACY.md#a-whole-report) · [what stays on the phone](docs/PRIVACY.md#what-stays-on-the-phone) · [what the station keeps](docs/PRIVACY.md#what-the-station-keeps) |
+| **[Signing](docs/SIGNING.md)** | Your signing key, which updates need | [Make the key](docs/SIGNING.md#make-the-key) · [sign an APK](docs/SIGNING.md#sign-an-apk-that-you-were-given) |
+| **[Android](docs/ANDROID.md)** | What Android allows, and where it was looked up | [Sensing](docs/ANDROID.md#what-the-phone-may-sense) · [the network](docs/ANDROID.md#the-network-and-installing) · [with the screen off](docs/ANDROID.md#with-the-screen-off) |
+| **[Develop](docs/DEVELOP.md)** | Building, testing and changing it | [Build and test](docs/DEVELOP.md#build-and-test) · [the documents](docs/DEVELOP.md#the-documents) · [rules](docs/DEVELOP.md#rules) |
+| **[Branches and releases](docs/RELEASES.md)** | How a change becomes a version | [Branches](docs/RELEASES.md#branches) · [versions](docs/RELEASES.md#versions) · [publish one](docs/RELEASES.md#publish-one) |
+| **[Proposed API changes](docs/API_PROPOSALS.md)** | Changes that the station would need. None was made | [The magnetic field](docs/API_PROPOSALS.md#1-a-kind-for-the-magnetic-field) |
+| **[Changelog](CHANGELOG.md)** | What changed in each version | |
+
+## What works
+
 | | State |
 | --- | --- |
 | Join your station with a code that works once, over Tailscale or the station's own port. **Disconnect** ends the login again | **Built.** Tested against the station's own test program, **not yet** with a real phone or Tailscale |
@@ -19,6 +38,8 @@ station's radio when you press a button, and makes the phone one of the station'
 
 It needs Android 12 or newer, and a station of `main` from 2026-12-31 or newer. One-time codes need a station with **Add a device**, and an older one is [joined as before](docs/USE.md#with-a-station-that-has-no-add-a-device). Phones that joined with an older version of the app [join again once](docs/USE.md#join) to refresh, listen, watch and ask.
 
+## Pictures
+
 | | | |
 | :---: | :---: | :---: |
 | <img src="docs/screens/now.png" width="240" alt="What is here now"><br>Now | <img src="docs/screens/signals.png" width="240" alt="Every detected signal"><br>Signals | <img src="docs/screens/map.png" width="240" alt="The map"><br>Map |
@@ -31,22 +52,8 @@ Everything in these pictures is made up: the station, its address, the levels an
 
 Open `main` in Android Studio, connect the phone, and press **Run**. [Install](docs/INSTALL.md) has every step, also with an APK file, and what to do when it does not work.
 
-## Documents
+## License
 
-Looking for one thing? The [index](docs/INDEX.md) has every section, and every subject with its code and tests.
-
-| For | Read |
-| --- | --- |
-| Putting it on your phone for the first time, updating and removing it | [Install](docs/INSTALL.md) |
-| What the screens say, and what to do when it does not work | [Use](docs/USE.md) |
-| What leaves the phone, and what never does | [Privacy](docs/PRIVACY.md) |
-| Your signing key, which updates need | [Signing](docs/SIGNING.md) |
-| What Android allows, and where it was looked up | [Android](docs/ANDROID.md) |
-| Building, testing and changing it | [Develop](docs/DEVELOP.md) |
-| Changes that the station would need. None was made | [Proposed API changes](docs/API_PROPOSALS.md) |
-| Branches, versions and their tags | [Branches and releases](docs/RELEASES.md) |
-| What changed in each version | [Changelog](CHANGELOG.md) |
-
-License: [AGPL 3.0](LICENSE), as the station. The typefaces have [their own](docs/fonts/inter.LICENSE.txt): the SIL Open Font License, also for
+[AGPL 3.0](LICENSE), as the station. The typefaces have [their own](docs/fonts/inter.LICENSE.txt): the SIL Open Font License, also for
 [JetBrains Mono](docs/fonts/jetbrains-mono.LICENSE.txt) and [Space Grotesk](docs/fonts/space-grotesk.LICENSE.txt). Television is played with [Media3](https://github.com/androidx/media) (Apache 2.0). The map comes from your station,
 and is made from [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain.

@@ -2,6 +2,15 @@
 
 Back to the [README](../README.md) and the [index](INDEX.md). The station works [the same way](https://github.com/lithix-src/aethrf/blob/main/docs/RELEASES.md).
 
+## Contents
+
+- [Branches](#branches)
+- [Versions](#versions)
+- [Publish one](#publish-one)
+- [Run a certain version](#run-a-certain-version)
+- [Settings, once](#settings-once)
+- [See also](#see-also)
+
 ## Branches
 
 - `main` is the only branch that stays, and the default one. Everything arrives through a pull request.

@@ -3,6 +3,25 @@
 Back to the [README](../README.md) and the [index](INDEX.md). From a new phone to an app that opens, on a Windows PC. macOS and Linux differ only where it says PowerShell.
 The app is in no app store, and there is no download on GitHub yet.
 
+## Contents
+
+- [Choose a way](#choose-a-way)
+- [What you need](#what-you-need)
+- [Prepare the phone](#prepare-the-phone)
+- [Prepare the computer](#prepare-the-computer)
+- [With Android Studio](#with-android-studio)
+  - [Without a cable](#without-a-cable)
+- [Build the package, and install it with adb](#build-the-package-and-install-it-with-adb)
+- [An APK that you were given](#an-apk-that-you-were-given)
+- [An APK without a computer](#an-apk-without-a-computer)
+- [Is it the right one?](#is-it-the-right-one)
+- [One key for every update](#one-key-for-every-update)
+- [Remove it](#remove-it)
+- [When it does not work](#when-it-does-not-work)
+- [See also](#see-also)
+
+## Choose a way
+
 **Nobody has installed it on a real phone yet.** The steps come from Android's and Samsung's own pages, looked up on 2026-12-31, and from building the app on Linux.
 
 **From start to finish:** [prepare the phone](#prepare-the-phone), [prepare the computer](#prepare-the-computer), and then choose one way.

@@ -23,7 +23,7 @@ class DocumentsTest {
     private fun File.sections(): Map<String, String> {
         val seen = mutableMapOf<String, Int>()
         return prose().filter { Regex("#{1,6} .*").matches(it) }.associate { line ->
-            val title = line.trimStart('#').trim()
+            val title = line.trimStart('#').trim().replace(Regex("""\[([^\]]*)]\([^)]*\)"""), "$1")
             val plain = title.lowercase().replace(Regex("""[^\p{L}\p{N} _-]"""), "").replace(' ', '-')
             val before = seen.merge(plain, 1, Int::plus)!! - 1
             (if (before == 0) plain else "$plain-$before") to line
