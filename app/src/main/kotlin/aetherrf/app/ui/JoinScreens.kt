@@ -178,7 +178,7 @@ fun AllowScreen(shown: Shown, endOwner: () -> Unit, answered: (Boolean) -> Unit)
         Note("The station gave this phone a login. It may ${may(shown.scopes)}.", Ink.soft)
         Words("You can say no. The app then says “could not look”, and never “nothing found”.", Type.text(15, color = Ink.soft))
         Card("YOUR CHOICE", Ink.lime) {
-            Choice(Icons.place, "Exact location", "Android shows cell towers and Wi-Fi only with it. Only a square of about 1 km is sent.", "Allow the location", ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
+            Choice(Icons.place, "Exact location", "Android shows cell towers and Wi-Fi only with it. Reports have only a square of about 1 km.", "Allow the location", ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
             Rule()
             Choice(Icons.bluetooth, "Nearby devices", "To count Bluetooth devices. No names, no addresses.", "Allow nearby devices", BLUETOOTH_SCAN)
             if (ASKS_FOR_NOTICES) Rule()

@@ -95,7 +95,7 @@ On the **Map**, the green point is this phone. A circle around it says how far o
 - **Below the map** stands how far away the station is and in which direction, in a straight line. If both are nearer to each other than their places are exact, it gives no direction.
 - **The station needs a place for that.** Someone has to tell it, on its own page. Until then the app says that nobody did, and an older station “does not say where it is itself”.
 - **If the phone does not take part**, nothing asks where it is until you press **Show where I am**. That ends when you leave the map, and nothing is reported.
-- **[Your exact place](PRIVACY.md#what-you-use-at-the-station)** stays on the phone. The app works out the distance itself.
+- **[Your exact place](PRIVACY.md#what-you-use-at-the-station)** is not sent from here. The app works out the distance itself.
 
 ## What it says
 

@@ -121,6 +121,7 @@ class AsksScreensTest {
         val one = phones.search(ring = true)
         sees("THIS PHONE IS BEING LOOKED FOR")
         press("Now")
+        sees("The exact place is sent only to find this phone")
         sees("Stop ringing")
         picture("45-looked-for")
         press("Stop ringing")

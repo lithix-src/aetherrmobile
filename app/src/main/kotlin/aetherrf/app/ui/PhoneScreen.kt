@@ -60,7 +60,7 @@ private fun WhatItSenses(shown: Shown, model: AppModel) {
                 Rule()
             }
             TwoSides("Connection", "How long the station takes to answer")
-            TwoSides("Place", "A square of about 1 km")
+            TwoSides("Place", if (shown.offers.find) "A square of about 1 km, and exactly only to find this phone" else "A square of about 1 km")
         }
         Note("What is switched off is neither measured nor reported. What the station already has stays there for up to 7 days.")
     }

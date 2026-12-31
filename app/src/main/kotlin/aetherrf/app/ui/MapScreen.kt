@@ -105,7 +105,7 @@ fun MapScreen(shown: Shown, does: DeskShown, desk: Desk, now: Instant, whereabou
     val squares = view?.squares.orEmpty().filter { phone && (!lastHour || Duration.between(it.at, view!!.now).toMinutes() < 60) }
     WorldMap(heard, squares, own as? Own.At, view?.station as? StationPlace.At, view?.now ?: now, now, desk)
     does.mapProblem?.let { Note(it, Ink.amberInk) }
-    WhereYouAre(own, wanted, view?.station, now) { asked = true }
+    WhereYouAre(own, wanted, view?.station, now, shown.offers.find) { asked = true }
     Card("", Ink.near) {
         Segments(listOf("Findings", "Heard ${heard.size}", "Key"), part) { part = it }
         when {

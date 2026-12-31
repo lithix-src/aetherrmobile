@@ -32,7 +32,7 @@ fun NowScreen(shown: Shown, does: DeskShown, now: Instant, model: AppModel, ways
     if (!shown.reports) Card("THIS PHONE", Ink.state) {
         Title("This login does not report")
         Note("The phone reads no sensor and sends nothing.", Ink.soft)
-    } else if (phone.on) SensesCard(phone, shown.off + phone.less.senses, now)
+    } else if (phone.on) SensesCard(phone, shown.off + phone.less.senses, now, shown.offers.find)
     else Card("THIS PHONE", Ink.state) {
         Title("Off means off")
         Note("The phone reads no sensor and sends nothing. What it reported before stays at the station for up to 7 days.", Ink.soft)
