@@ -17,6 +17,9 @@ class HandClock(@Volatile var at: Instant = Instant.parse("2026-12-31T12:00:00Z"
 /** What a made-up phone senses, at the observatory of Greenwich. No test has a place of anyone. */
 class MadeUpSenses(private val clock: Clock) : Senses {
     @Volatile var cells: CellLook = Cells.summarize(FOUR_TOWERS)
+    /** 14 networks and 9 devices. None has a name or an address, not even a made-up one. */
+    val nearby = java.util.concurrent.ConcurrentHashMap<Nearby, NearbyLook>(mapOf(Nearby.WIFI to NearbyLook.Found(14, -48), Nearby.BLUETOOTH to NearbyLook.Found(9, -62)))
+    val nearbyLooks = java.util.concurrent.ConcurrentHashMap<Nearby, Int>()
     @Volatile var network: Network = Network.Has(Via.CELLULAR, 24_000)
     @Volatile var latitude = GREENWICH.first
     @Volatile var longitude = GREENWICH.second
@@ -24,6 +27,7 @@ class MadeUpSenses(private val clock: Clock) : Senses {
     @Volatile var looks = 0
 
     override suspend fun cells(): CellLook = cells.also { looks++ }
+    override suspend fun nearby(kind: Nearby): NearbyLook = nearby.getValue(kind).also { nearbyLooks.merge(kind, 1, Int::plus) }
     override fun network(): Network = network
     override fun fix(): Fix? = if (located) Fix(latitude, longitude, 12.0, clock.instant()) else null
 

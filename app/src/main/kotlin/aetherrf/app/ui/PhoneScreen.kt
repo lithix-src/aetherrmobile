@@ -20,10 +20,12 @@ fun PhoneScreen(shown: Shown, model: AppModel) = Screen(shown) {
     Card("WHAT IT SENSES", Ink.lime) {
         Column {
             TwoSides("Cell towers", "How many, and the strongest")
+            TwoSides("Wi-Fi", "How many, and the strongest")
+            TwoSides("Bluetooth", "How many, and the strongest")
             TwoSides("Connection", "How long the station takes to answer")
             TwoSides("Place", "A square of about 1 km")
         }
-        Note("It reports every 5 minutes, and sooner after you moved to another square or changed the network. Only while the app is open: reporting with the screen off comes in a later version, as do Wi-Fi, Bluetooth and the map.")
+        Note("It reports every 5 minutes, and sooner after you moved to another square or changed the network. Only while the app is open: reporting with the screen off comes in a later version, as does the map.")
     }
     val last = phone.lastSent
     Card(if (last == null) "WHAT LEFT THIS PHONE" else "WHAT LEFT THIS PHONE AT ${phone.sentAt?.let { clock(it) }}", Ink.teal) {

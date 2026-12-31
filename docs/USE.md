@@ -8,7 +8,7 @@ Back to the [README](../README.md).
    The station's direct port has a certificate of its own, and is not supported yet.
 2. On the station's computer, run `task phone:link`. In the app, scan the code. Or copy the link to the phone and press **Paste the link instead**. The app then removes it from the clipboard.
 3. Check the address, name the phone, and press **Join**.
-4. Allow the exact location, and press **Take part**. Or only look.
+4. Allow the exact location, for cell towers and Wi-Fi, and nearby devices, for Bluetooth. You can say no to each. Then press **Take part**. Or only look.
 
 The code is an owner's login, so whoever has it controls the station. The app makes a login for the phone that may only read, see places and
 report (`observe`, `locate`, `report`), checks it, keeps it encrypted, and then ends the owner's. If ending it fails, the app says **Still valid**
@@ -18,7 +18,7 @@ until it worked.
 
 | It says | It means |
 | --- | --- |
-| Looked, and found none | Android answered, and there was no cell tower |
+| Looked, and found none | Android answered, and there was no cell tower, network or device that this phone could hear |
 | Could not look | Nobody knows. The reason stands below, such as a permission or airplane mode |
 | No network | The phone itself has none. That is reported later, with the time and square of then |
 | The station does not answer | The phone has a network. Nobody knows the reason, so it is not reported as a dead spot |
@@ -27,6 +27,10 @@ until it worked.
 | The station has not looked | No scan in the last 24 hours. Not the same as nothing there |
 
 A “tower” is a cell: one mast can carry several. The level is the strongest one, in dBm, and −70 is stronger than −110.
+
+**Wi-Fi** counts networks by name, so a home with three senders of one name is one network, and so are two neighbors who use the same name. Each hidden
+network counts by itself. **Bluetooth** counts devices that announce themselves within 6 seconds. Many do not, such as headphones that are in use, so the count is
+not how many are there, and less how many people. A person can carry several, or none. The phone looks for both once a minute, and sooner in another square.
 
 This version works only while the app is open and in sight. Reports that wait for a network are kept in memory, up to 200, and are lost when Android ends the app.
 

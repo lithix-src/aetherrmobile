@@ -13,6 +13,9 @@ class Fix(val latitude: Double, val longitude: Double, val accuracyM: Double, va
 /** The middle of a square of 0.01 degrees, about 1 km. Only this leaves the phone. */
 @Serializable
 data class Place(val latitude: Double, val longitude: Double, @SerialName("accuracy_m") val accuracyM: Int) {
+    /** Whether both name the same square, however well each is known. */
+    fun sameSquare(other: Place) = latitude == other.latitude && longitude == other.longitude
+
     companion object {
         private const val VAGUE_M = 2_000.0 // A vaguer place would name the wrong square.
         private const val TO_THE_CORNER_M = 800

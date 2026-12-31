@@ -4,7 +4,7 @@ Back to the [README](../README.md). For whoever builds the station. Read at comm
 
 ## 1. A kind for the magnetic field
 
-Today the station answers `400` to it. Version 0.2 shows the value only on the phone until this exists.
+Today the station answers `400` to it. A later version of the app will show the value only on the phone until this exists.
 
 ```json
 {"kind": "magnetic", "state": "found", "basis": "measured", "field_ut": 48.2}

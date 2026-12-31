@@ -5,14 +5,21 @@ class CellReading(val technology: String, val dbm: Int?, val ageMs: Long, val ke
 
 data class CellGroup(val technology: String, val count: Int, val strongestDbm: Int?)
 
-/** Why the phone could not look. */
-enum class WhyNot(val words: String) {
-    NOT_ALLOWED("The exact location is not allowed. Android shows cell towers only with it."),
-    LOCATION_OFF("Location is turned off on this phone. Android shows cell towers only with it."),
+/** Why the phone could not look. asked is true if Android was asked for a look, which it allows only a few times. */
+enum class WhyNot(val words: String, val asked: Boolean = false) {
+    NOT_ALLOWED("The exact location is not allowed. Android shows cell towers and Wi-Fi only with it."),
+    LOCATION_OFF("Location is turned off on this phone. Android shows cell towers and Wi-Fi only with it."),
     AIRPLANE_MODE("Airplane mode is on."),
     NO_RADIO("This phone has no mobile radio, or it is turned off."),
-    TOO_OLD("Android gave only old values."),
-    NO_ANSWER("Android gave no answer."),
+    TOO_OLD("Android gave only old values.", asked = true),
+    NO_ANSWER("Android gave no answer.", asked = true),
+    REFUSED("Android allows only a few looks in a short time. The phone looks again in a minute.", asked = true),
+    NO_WIFI("This phone has no Wi-Fi."),
+    WIFI_OFF("Wi-Fi is turned off."),
+    NO_BLUETOOTH("This phone has no Bluetooth that can look around."),
+    BLUETOOTH_OFF("Bluetooth is turned off."),
+    NEARBY_NOT_ALLOWED("“Nearby devices” is not allowed. Android shows Bluetooth only with it."),
+    SCREEN_OFF("The screen was off. Android pauses Bluetooth then."),
 }
 
 /** Found, nothing and could not look are three different answers. */

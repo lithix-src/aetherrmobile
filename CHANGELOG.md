@@ -2,6 +2,14 @@
 
 Back to the [README](README.md).
 
+## 0.2.0, not released yet
+
+- Counts Wi-Fi networks and Bluetooth devices, shows how strong the strongest is, and reports both. No name and no address is shown, kept or sent.
+- Says why it could not look: not allowed, turned off, refused by Android, or the screen was off. That is never “none”.
+- Asks for one more permission, “Nearby devices”, only to count Bluetooth devices.
+
+Not tried: a real phone, so no real network or device was ever counted.
+
 ## 0.1.0, not released yet
 
 - Joins a station with the code from `task phone:link`. The app makes a small login for the phone and ends the owner's login of the code.

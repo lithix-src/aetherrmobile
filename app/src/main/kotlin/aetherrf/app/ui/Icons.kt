@@ -22,6 +22,8 @@ object Icons {
     val phone = drawn("phone", "M9 2.5h6a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2z", "M11 18.5h2")
     val place = drawn("place", "M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z", circle(12.0, 10.0, 2.4))
     val tower = drawn("tower", "M12 21V10M8 21h8", circle(12.0, 8.0, 1.6), "M8.2 11.8a5.4 5.4 0 0 1 0-7.6M15.8 4.2a5.4 5.4 0 0 1 0 7.6M5.4 14a9 9 0 0 1 0-12M18.6 2a9 9 0 0 1 0 12")
+    val wifi = drawn("wifi", "M2.5 9a14 14 0 0 1 19 0M5.8 12.6a9.2 9.2 0 0 1 12.4 0M9 16a4.6 4.6 0 0 1 6 0", circle(12.0, 19.2, 0.8))
+    val bluetooth = drawn("bluetooth", "m7 7 10 10-5 4V3l5 4L7 17")
     val connection = drawn("connection", "M4 17h3M4 17a8 8 0 0 1 16 0M17 17h3M12 17l4-5")
     val yes = drawn("yes", "m5 12 5 5 9-10", width = 2.4f)
     val no = drawn("no", "M6 6l12 12M18 6 6 18", width = 2.4f)

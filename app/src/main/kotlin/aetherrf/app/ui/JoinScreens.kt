@@ -5,6 +5,7 @@ import aetherrf.app.Shown
 import aetherrf.app.Stage
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.Manifest.permission.BLUETOOTH_SCAN
 import android.Manifest.permission.CAMERA
 import android.content.ClipboardManager
 import android.content.Context
@@ -153,11 +154,6 @@ private fun May(yes: Boolean, title: String, below: String) = Row(Modifier.paddi
 
 @Composable
 fun AllowScreen(shown: Shown, endOwner: () -> Unit, answered: (Boolean) -> Unit) {
-    val context = LocalContext.current
-    var exact by remember { mutableStateOf(allowed(context, ACCESS_FINE_LOCATION)) }
-    var refused by rememberSaveable { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(RequestMultiplePermissions()) { exact = it[ACCESS_FINE_LOCATION] == true; refused = !exact }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { exact = allowed(context, ACCESS_FINE_LOCATION) }
     val (dot, state) = reach(shown)
     Step(3, "Android will ask you", dot, state, buttons = {
         Button("Take part", Kind.MAIN) { answered(true) }
@@ -166,21 +162,29 @@ fun AllowScreen(shown: Shown, endOwner: () -> Unit, answered: (Boolean) -> Unit)
         shown.ownerStays?.let { OwnerStays(it, shown.said, endOwner) }
         Words("You can say no. The app then says “could not look”, and never “nothing found”.", Type.text(15, color = Ink.soft))
         Card("YOUR CHOICE", Ink.lime) {
-            Choice(Icons.place, "Exact location", "Android shows cell towers only with it. Only a square of about 1 km is sent.", exact)
-            if (!exact && !refused) Button("Allow") { ask.launch(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)) }
-            if (!exact && refused) Button("Open the settings") { openSettings(context) }
+            Choice(Icons.place, "Exact location", "Android shows cell towers and Wi-Fi only with it. Only a square of about 1 km is sent.", "Allow the location", ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
+            Rule()
+            Choice(Icons.bluetooth, "Nearby devices", "To count Bluetooth devices. No names, no addresses.", "Allow nearby devices", BLUETOOTH_SCAN)
         }
         Note("Nothing is measured before you press “Take part”. This version measures and reports only while the app is open.")
     }
 }
 
 @Composable
-private fun Choice(icon: ImageVector, title: String, below: String, allowed: Boolean) =
+private fun ColumnScope.Choice(icon: ImageVector, title: String, below: String, allow: String, vararg permissions: String) {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(allowed(context, permissions[0])) }
+    var refused by rememberSaveable { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(RequestMultiplePermissions()) { allowed = it[permissions[0]] == true; refused = !allowed }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { allowed = allowed(context, permissions[0]) }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Icon(icon, if (allowed) Ink.lime else Ink.soft, 22)
         Column(Modifier.weight(1f)) { Words(title, Type.text(14, 600)); Note(below, Ink.soft) }
         if (allowed) Pill("Allowed", Ink.limeGround, Ink.lime)
     }
+    if (!allowed && !refused) Button(allow) { ask.launch(arrayOf(*permissions)) }
+    if (!allowed && refused) Button("Open the settings") { openSettings(context) }
+}
 
 /** The owner's login of the code could not be ended, and whoever has the code still controls the station. */
 @Composable

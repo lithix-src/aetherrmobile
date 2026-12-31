@@ -8,13 +8,6 @@ import aetherrf.core.CellLook
 import aetherrf.core.ConnectionLook
 import aetherrf.core.PhoneState
 import aetherrf.core.StationView
-import aetherrf.core.WhyNot
-import android.Manifest.permission.ACCESS_COARSE_LOCATION
-import android.Manifest.permission.ACCESS_FINE_LOCATION
-import android.content.Intent
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,13 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.time.Duration
@@ -46,6 +34,7 @@ fun NowScreen(shown: Shown, now: Instant, model: AppModel) = Screen(shown) {
     phone.problem?.let { Problem(it) }
     if (phone.on) {
         CellsCard(phone, now)
+        NearbyCards(phone)
         ConnectionCard(phone, now)
         PlaceLine(phone)
     } else Card("THIS PHONE", Ink.state) {
@@ -103,21 +92,6 @@ private fun Group(one: CellGroup) = Row(Modifier.fillMaxWidth(), Arrangement.spa
     Words(count(one.count, "tower", "towers"), Type.text(13, color = Ink.soft), Modifier.width(70.dp))
     Bar(one.strongestDbm?.let { (it + 130) / 80f } ?: 0f, Ink.teal, Modifier.weight(1f))
     Words(one.strongestDbm?.let(::dbm) ?: "no level", Type.mono(12).copy(textAlign = TextAlign.End), Modifier.width(74.dp))
-}
-
-/** Says why the phone could not look, and offers what helps. */
-@Composable
-private fun CouldNot(why: WhyNot) {
-    val context = LocalContext.current
-    var refused by rememberSaveable { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(RequestMultiplePermissions()) { refused = it[ACCESS_FINE_LOCATION] != true }
-    Note(why.words, Ink.soft)
-    when (why) {
-        WhyNot.NOT_ALLOWED ->
-            if (refused) Button("Open the settings") { openSettings(context) } else Button("Allow the exact location") { ask.launch(arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)) }
-        WhyNot.LOCATION_OFF -> Button("Turn location on") { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
-        else -> Unit
-    }
 }
 
 @Composable
