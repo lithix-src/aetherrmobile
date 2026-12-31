@@ -6,8 +6,14 @@ import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.util.Locale
 
-/** An aircraft or a ship, where it last said that it is. It has no address and no number: only what it calls itself. */
-data class Sender(val ship: Boolean, val name: String, val latitude: Double, val longitude: Double, val at: Instant, val course: Double?, val detail: String)
+/** An aircraft, a ship, or what else speaks on the ships' channels, where it last said that it is. It has no address and no number: only what it calls itself. */
+data class Sender(val kind: Kind, val name: String, val latitude: Double, val longitude: Double, val at: Instant, val course: Double?, val detail: String) {
+    /** nameless is for one that did not say its name. word is what the name alone does not tell. */
+    enum class Kind(val said: String, val nameless: String, val word: String? = null) {
+        AIRCRAFT("", "An aircraft"), SHIP("", "A ship"), MARK("aid_to_navigation", "A buoy or beacon", "Buoy or beacon"), LAND("base_station", "A station on land", "Station on land"),
+        RESCUE("rescue_aircraft", "A rescue aircraft", "Rescue aircraft"), BEACON("emergency_device", "A distress beacon", "Distress beacon, or a test of one"),
+    }
+}
 
 /** How the station listened in the time of the map. */
 data class Listened(val heard: Int, val withPosition: Int)
@@ -37,12 +43,14 @@ class MapReader(private val station: StationClient, private val sourceId: String
 
     private fun sender(one: Position): Sender? {
         val who = one.aircraft ?: one.ship ?: return null
-        val ship = one.ship != null
-        return Sender(ship, who.callsign?.takeIf { !ship } ?: who.name ?: if (ship) "A ship" else "An aircraft", who.latitude ?: return null, who.longitude ?: return null,
-            Instant.parse(who.position_at ?: return null), if (ship) who.course_deg else who.track_deg, if (ship) speed(who) else height(who))
+        val kind = if (one.ship == null) Sender.Kind.AIRCRAFT else Sender.Kind.entries.firstOrNull { it.said == who.kind } ?: Sender.Kind.SHIP
+        val aircraft = kind == Sender.Kind.AIRCRAFT
+        val detail = if (aircraft) height(who) else listOfNotNull(kind.word, speed(who), "only on charts".takeIf { who.virtual }).joinToString(", ")
+        return Sender(kind, who.callsign?.takeIf { aircraft } ?: who.name ?: kind.nameless, who.latitude ?: return null, who.longitude ?: return null,
+            Instant.parse(who.position_at ?: return null), if (aircraft) who.track_deg else who.course_deg, detail)
     }
 
-    private fun speed(who: Who) = who.speed_kt?.let { "${Math.round(it)} kt" } ?: ""
+    private fun speed(who: Who) = who.speed_kt?.let { "${Math.round(it)} kt" }
     private fun height(who: Who) = when {
         who.on_ground == true -> "on the ground"
         who.altitude_ft == null -> ""
@@ -63,6 +71,7 @@ class MapReader(private val station: StationClient, private val sourceId: String
     @Serializable private data class HowMany(val records: Int, val senders: Int, val with_position: Int) { fun said() = if (records == 0) null else Listened(senders, with_position) }
     @Serializable private data class Position(val aircraft: Who? = null, val ship: Who? = null)
     @Serializable private data class Who(
+        val kind: String? = null, val virtual: Boolean = false,
         val callsign: String? = null, val name: String? = null, val latitude: Double? = null, val longitude: Double? = null, val position_at: String? = null,
         val altitude_ft: Int? = null, val vertical_rate_fpm: Int? = null, val on_ground: Boolean? = null, val track_deg: Double? = null, val course_deg: Double? = null, val speed_kt: Double? = null,
     )

@@ -21,7 +21,9 @@ import aetherrf.core.refresh
 import aetherrf.core.rights
 import aetherrf.core.voice
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -120,18 +122,15 @@ class Desk(private val station: StationClient, val sourceId: String, private val
 
     private fun cannot(what: PageAction) = mutable.update { it.copy(problem = "“${what.title}” works only on the station’s page. The app cannot do it yet.") }
 
-    fun readMap() {
-        val reader = MapReader(station, sourceId)
-        scope.launch {
-            try {
-                val view = reader.read()
-                mutable.update { it.copy(map = view, mapProblem = null) }
-            } catch (_: NoAnswer) {
-                mutable.update { it.copy(mapProblem = "The station does not answer, so this is as it was.") }
-            } catch (e: Refused) {
-                mutable.update { it.copy(mapProblem = "The station refused: ${e.detail}") }
-            }
-        }
+    /** Says whether the map could be read. One lost answer says nothing about the station: the line on top of every screen does. */
+    fun readMap(): Deferred<Boolean> = scope.async {
+        val problem = try {
+            val view = MapReader(station, sourceId).read()
+            mutable.update { it.copy(map = view, mapProblem = null) }
+            return@async true
+        } catch (_: NoAnswer) { null } catch (e: Refused) { "The station refused: ${e.detail}".takeIf { e.status < 500 } }
+        mutable.update { it.copy(mapProblem = problem ?: "The map could not be read just now${if (it.map == null) "" else ", so this is as it was"}. The app tries again by itself.") }
+        false
     }
 
     /** Asks for the pieces of the map that are missing. The first one is the picture of the whole world. */

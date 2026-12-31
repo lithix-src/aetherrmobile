@@ -53,7 +53,7 @@ itself and no one-time code, so clear the window after scanning.
 | --- | --- |
 | **Now** | What arrives at the station, what is new there, the strongest signals, what this phone senses, and how things are. **Refresh** has the station look at everything once |
 | **Signals** | Every signal of the last 24 hours that the station lists, strongest first. [**Listen and watch**](#listen-and-watch) has the broadcasts that arrive, and a field for any other |
-| **Map** | Aircraft and ships at the last place they sent, squares where this phone had a network or none, and [where you are](#where-you-are). Looking at it never uses the radio |
+| **Map** | Aircraft, ships, and buoys and stations on land at the last place they sent, squares where this phone had a network or none, and [where you are](#where-you-are). Looking at it never uses the radio |
 | **Ask** | The station's agent. Only if the station has a [model](https://github.com/lithix-src/aethrf/blob/main/docs/MODELS.md) |
 | **Phone** | What this phone senses and [sends](PRIVACY.md), and its login |
 
