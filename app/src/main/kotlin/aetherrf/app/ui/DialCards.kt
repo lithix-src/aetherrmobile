@@ -4,7 +4,6 @@ import aetherrf.app.Desk
 import aetherrf.app.DeskShown
 import aetherrf.app.Shown
 import aetherrf.core.CellLook
-import aetherrf.core.ChannelKind
 import aetherrf.core.Dial
 import aetherrf.core.Dialed
 import aetherrf.core.Listed
@@ -19,10 +18,15 @@ import aetherrf.core.StationView
 import aetherrf.core.broadcasts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,9 +40,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,11 +53,79 @@ import androidx.compose.ui.unit.dp
 import java.time.Instant
 
 private const val MOST = 40
-private const val FIRST = 8
+private val KINDS = listOf(Triple(Dial.TELEVISION, "TV", "channels"), Triple(Dial.FM, "FM", "stations"), Triple(Dial.WEATHER, "Weather", "stations"))
+
+/** One kind of broadcast at a time, all of it as numbers in a grid. */
+@Composable
+fun ChooseCard(view: StationView, does: DeskShown, air: OnAir?, desk: Desk, now: Instant) = Card("", Ink.lime) {
+    val kinds = KINDS.filter { (type) -> (if (type == Dial.TELEVISION) does.rights.watch else does.rights.listen) != null }
+    // What plays when the screen opens is what someone wants to see first.
+    var chosen by rememberSaveable { mutableStateOf(air?.let { Dial.near(it.broadcast.frequencyHz)?.first }) }
+    val (type, _, many) = kinds.firstOrNull { it.first == chosen } ?: kinds.first()
+    if (kinds.size > 1) Segments(kinds.map { it.second }, kinds.indexOfFirst { it.first == type }) { chosen = kinds[it].first }
+    DialField(view, does, desk) { chosen = it }
+    val kind = view.channels.firstOrNull { it.type == type }
+    if (kind == null) return@Card Note(if (view.channels.isEmpty()) "This station does not list what arrives. Update it to choose here, or type a frequency." else "The station has no list of these.", Ink.soft)
+    val all = view.broadcasts(type).sortedBy { it.channel.frequency_hz } // People look for a number, not for the strongest.
+    if (all.isEmpty()) return@Card Note(kind.summary, Ink.soft)
+    if (kind.channels.isEmpty()) Note(kind.summary, Ink.soft)
+    Grid(all, type, air, desk)
+    val dim = all.any { it.dim }
+    val others = all.any { it.onlyOthers }
+    if (dim || others) Note(listOfNotNull("Dimmed: not in the station’s newest look.".takeIf { dim }, "With a phone: only another device found it.".takeIf { others }).joinToString(" "))
+    if (kind.more > 0) Note("${kind.more} weaker ones are only on the station’s page. You can type them above.")
+    WhoFound(all, many, now)
+}
+
+private val Listed.dim get() = station != "here" && !onlyOthers
+private fun number(one: Listed) = one.channel.channel?.toString() ?: exact(one.channel.frequency_hz)
+
+@Composable
+private fun Grid(all: List<Listed>, type: String, air: OnAir?, desk: Desk) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val across = (maxWidth / TILE.dp).toInt().coerceAtLeast(4)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (row in all.chunked(across)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+            for (one in row) Tile(one, type, air, desk, Modifier.weight(1f))
+            repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+private const val TILE = 58 // Five of them fit beside each other on a phone.
+
+@Composable
+private fun Tile(one: Listed, type: String, air: OnAir?, desk: Desk, modifier: Modifier) {
+    val channel = one.channel
+    val on = air != null && air.phase != Phase.ENDED && Dial.near(air.broadcast.frequencyHz) == Dial.near(channel.frequency_hz)
+    val names = one.others.filter { it.state == Seen.FOUND }.map { it.name }
+    val label = listOfNotNull(channel.title, channel.name, if (one.onlyOthers) "found by ${names.joinToString()}" else if (one.dim) "not in the station’s newest look" else null).joinToString(", ")
+    val shape = RoundedCornerShape(10.dp)
+    Column(
+        modifier.height(48.dp).clip(shape).background(if (on) Ink.limeOn else if (one.dim) Ink.card else Ink.raised).border(1.dp, if (on) Ink.lime else if (one.dim) Ink.line else Ink.line2, shape)
+            .clickable(role = Role.Button) { desk.listen(broadcast(channel, type)) }.semantics { contentDescription = label; if (on) selected = true }.padding(horizontal = 3.dp),
+        Arrangement.Center, Alignment.CenterHorizontally,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (one.onlyOthers) Icon(Icons.phone, Ink.teal, 12)
+            OneLine(number(one), Type.text(15, 600, if (one.dim && !on) Ink.dim else Ink.ink))
+        }
+        channel.name?.let { OneLine(it, Type.text(10, color = Ink.soft)) }
+    }
+}
+
+/** Who found what, closed until someone asks. Only what differs has a line of its own. */
+@Composable
+private fun WhoFound(all: List<Listed>, many: String, now: Instant) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Small(if (open) "Hide who found them" else "Who found them") { open = !open }
+    if (!open) return
+    for ((state, these) in all.groupBy { it.station }.entries.sortedBy { it.key != "here" }) Note("${station(state)}: ${if (state == "here") "${these.size} $many" else these.joinToString { number(it) }}", Ink.soft)
+    for (one in all) if (one.others.isNotEmpty()) Line(one.channel.name ?: one.channel.title, one.others.joinToString("\n") { witness(it, now) })
+}
 
 /** Any broadcast, also one that no list has. */
 @Composable
-fun DialCard(view: StationView, does: DeskShown, desk: Desk) = Card("ANY OTHER", Ink.lime) {
+private fun DialField(view: StationView, does: DeskShown, desk: Desk, opened: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     var said by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = LocalFocusManager.current
@@ -62,18 +137,17 @@ fun DialCard(view: StationView, does: DeskShown, desk: Desk) = Card("ANY OTHER",
             read is Dialed.Cannot -> read.words
             what == null -> null
             !may -> if (what.medium == Medium.WATCH) "This is a television channel, and this login cannot watch at this station." else "This is a radio station, and this login cannot listen at this station."
-            else -> { focus.clearFocus(); desk.listen(what); null }
+            else -> { focus.clearFocus(); text = ""; Dial.near(what.frequencyHz)?.let { opened(it.first) }; desk.listen(what); null }
         }
     }
-    Title("Type a frequency or a channel")
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         BasicTextField(
             text, { text = it.take(MOST); said = null }, Modifier.weight(1f).semantics { contentDescription = "Frequency or channel" }, textStyle = Type.text(15), singleLine = true, cursorBrush = SolidColor(Ink.lime),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { go() }),
             decorationBox = { field ->
                 val shape = RoundedCornerShape(8.dp)
-                Box(Modifier.background(Ink.ground, shape).border(1.dp, Ink.line2, shape).heightIn(min = 46.dp).padding(horizontal = 12.dp, vertical = 10.dp), Alignment.CenterStart) {
-                    if (text.isEmpty()) Words("98.5 or 25", Type.text(15, color = Ink.dim))
+                Box(Modifier.background(Ink.ground, shape).border(1.dp, Ink.line2, shape).heightIn(min = 44.dp).padding(horizontal = 12.dp, vertical = 9.dp), Alignment.CenterStart) {
+                    if (text.isEmpty()) OneLine("Any other: 98.5 or 25", Type.text(15, color = Ink.dim))
                     field()
                 }
             },
@@ -82,38 +156,11 @@ fun DialCard(view: StationView, does: DeskShown, desk: Desk) = Card("ANY OTHER",
         Small(if (what == null) "Play" else if (watch) "Watch" else "Listen", Kind.MAIN, enabled = text.isNotBlank(), label = "Play what you typed") { go() }
     }
     val problem = said
-    when {
-        problem != null -> Note(problem, Ink.amberInk)
-        what != null -> Note(if (what.medium == Medium.WATCH) "Television, ${listOfNotNull(Dial.channel(Dial.TELEVISION, what.frequencyHz).title, what.title.takeIf { it != Dial.channel(Dial.TELEVISION, what.frequencyHz).title }).joinToString(", ")}" else "Radio, ${exact(what.frequencyHz)} MHz", Ink.soft)
-        else -> Note("MHz for FM and weather radio, such as 98.5 or 162.55. For television the channel on the air, 2 to 36, or a number such as 9.1 that the station has received.")
+    if (problem != null) Note(problem, Ink.amberInk)
+    else if (what != null) {
+        val plain = Dial.near(what.frequencyHz)!!.let { Dial.channel(it.first, it.second).title }
+        Note((if (what.medium == Medium.WATCH) "Television, " else "Radio, ") + listOfNotNull(plain, what.title.takeIf { it != plain }).joinToString(", "), Ink.soft)
     }
-}
-
-/** The broadcasts of one type, each with who found it. */
-@Composable
-fun Arrives(view: StationView, kind: ChannelKind, title: String, label: String, air: OnAir?, desk: Desk, now: Instant) = Card(label, Ink.lime) {
-    var open by rememberSaveable(kind.type) { mutableStateOf(false) }
-    val all = view.broadcasts(kind.type)
-    Title(title)
-    if (all.isEmpty()) return@Card Note(kind.summary, Ink.soft)
-    if (kind.channels.isEmpty()) Note(kind.summary, Ink.soft)
-    // What only another device found is never hidden behind a press.
-    val first = all.filterIndexed { i, one -> i < FIRST || one.onlyOthers }
-    if (!open) Flow { for (one in first) Play(one, kind.type, air, desk) }
-    else for (one in all) Line(one.channel.name ?: one.channel.title, (listOf(station(one.station)) + one.others.map { witness(it, now) }).joinToString("\n")) { Play(one, kind.type, air, desk) }
-    Small(if (open) "Show less" else if (all.size > first.size) "All ${all.size}, and who found them" else "Who found them") { open = !open }
-    if (open && kind.more > 0) Note("${kind.more} weaker ones are only on the station’s page. You can type them above.")
-}
-
-@Composable
-private fun Play(one: Listed, type: String, air: OnAir?, desk: Desk) {
-    val channel = one.channel
-    val what = broadcast(channel, type)
-    val on = air != null && air.phase != Phase.ENDED && Dial.near(air.broadcast.frequencyHz) == Dial.near(channel.frequency_hz)
-    val names = one.others.filter { it.state == Seen.FOUND }.map { it.name }
-    val only = names.takeIf { one.onlyOthers }
-    val label = listOfNotNull(channel.title.takeIf { what.medium == Medium.WATCH || only != null }, only?.let { "found by ${it.joinToString()}" }).joinToString(", ").ifEmpty { null }
-    Small(channel.name ?: channel.channel?.toString() ?: exact(channel.frequency_hz), icon = if (only != null) Icons.phone else null, on = on, label = label) { desk.listen(what) }
 }
 
 /** What this phone and other devices find themselves. None of it can be played, so none of it has a button. */

@@ -65,7 +65,10 @@ itself and no one-time code, so clear the window after scanning.
 
 ### Listen and watch
 
-It is under **Signals**, if this phone's login may use the radio.
+It is under **Signals**, if this phone's login may use the radio. Choose **TV**, **FM** or **Weather**, and press a number. The player opens on top at once and stays there while you look for another one. Where the picture will be, it says what it
+waits for, or why there is none. On a phone that lies on its side, the player scrolls with the rest.
+
+A **dimmed** number was not in the station's newest look, and can still work. One with a small **phone** was found only by another device, so the station may play nothing there. For what is in no list, use the field:
 
 | You type | You get |
 | --- | --- |
@@ -77,8 +80,7 @@ It is under **Signals**, if this phone's login may use the radio.
 
 Everything else is refused, because it may be private. A broadcast that is not in the list may be only static where the station is.
 
-**Who found them** opens the list, with a line for the station and one for each other device that [reported](https://github.com/lithix-src/aethrf/blob/main/docs/MESH.md) the same frequency. A small phone on a button means that only another device
-found it, so the station may play nothing there. “Did not find it” and “has not looked” are two different answers.
+**Who found them** says how many the station found, which ones it missed, and what each other device that [reported](https://github.com/lithix-src/aethrf/blob/main/docs/MESH.md) the same frequency says. “Did not find it” and “has not looked” are two different answers.
 
 **Found, with nothing to play** has what this phone counts now, and what others counted in the last 24 hours. Mobile networks, Wi-Fi and Bluetooth are private, and [no app can use a phone's own FM or television receiver](ANDROID.md#sound-television-and-the-microphone).
 So this phone adds counts, and no stations.

@@ -78,10 +78,10 @@ class ReadmePicturesTest {
 
     @Test fun listening() {
         ready()
-        press("Signals"); press("Listen and watch"); press("98.5")
+        press("Signals"); press("Listen and watch"); press("FM"); press("98.5")
         sees("Heard, in stereo")
         sees("A song, by An artist")
-        picture("listen", top = "Listen and watch")
+        picture("listen")
     }
 
     @Test fun `asking the agent`() {

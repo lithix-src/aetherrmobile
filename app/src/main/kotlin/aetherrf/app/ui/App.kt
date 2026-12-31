@@ -8,6 +8,7 @@ import aetherrf.core.Broadcast
 import aetherrf.core.Medium
 import aetherrf.core.OnAir
 import aetherrf.core.Phase
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -59,14 +60,15 @@ fun App(shown: Shown, model: AppModel, clock: () -> Instant = Instant::now) {
     }
 }
 
-/** A screen that scrolls under the top bar. */
+/** A screen that scrolls under the top bar. What is in pinned stays where it is, above everything that scrolls. */
 @Composable
-fun Screen(shown: Shown, content: @Composable ColumnScope.() -> Unit) {
+fun Screen(shown: Shown, scroll: ScrollState = rememberScrollState(), pinned: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val (dot, words) = reach(shown)
     Column(Modifier.fillMaxSize().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Top(dot, words)
+        pinned?.invoke()
         Column(
-            Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp),
+            Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth().verticalScroll(scroll).padding(14.dp),
             Arrangement.spacedBy(12.dp), content = content,
         )
     }

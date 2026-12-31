@@ -13,6 +13,8 @@ class SimulatedShows(
     val sourceId: String = "phone-made-up",
     /** How many FM stations arrive beside the usual four. With any, one more is on the air and could not be received. */
     val moreFm: Int = 0,
+    /** A list of television as long as in a big city. Some of it was not in the newest look, and one has a name. */
+    val manyTv: Boolean = false,
     /** What the station says about its own place. An older one has no such call. */
     val station: StationPlace = StationPlace.NotSaid,
     /** Whether others than ships were heard on the ships' channels too: a mark on charts, a station on land, and so on. */
@@ -48,9 +50,10 @@ class SimulatedShows(
 
     fun channels(now: Instant): String {
         fun fm(hz: Long) = """{"above_noise_db":30,"frequency_hz":$hz,"kept":false,"observation_id":"obs_fm","received":false,"receiver_id":"main","seen_at":"$now","state":"here","title":"${hz / 1e6} MHz"}"""
-        fun tv(n: Int, hz: Long) = """{"above_noise_db":26,"channel":$n,"frequency_hz":$hz,"kept":false,"observation_id":"obs_tv","received":false,"receiver_id":"main","seen_at":"$now","state":"here","title":"Channel $n"}"""
+        fun tv(n: Int, hz: Long) = """{"above_noise_db":26,"channel":$n,"frequency_hz":$hz,"kept":false,"observation_id":"obs_tv","received":false,"receiver_id":"main","seen_at":"$now","state":"${if (n in listOf(26, 21, 9)) "missed" else "here"}"${if (n == 28) ""","name":"Local news"""" else ""},"title":"Channel $n"}"""
+        val tv = if (!manyTv) listOf(25, 15, 33) else listOf(32, 16, 22, 11, 20, 27, 34, 6, 25, 15, 33, 28, 30, 36, 7, 13, 18, 19, 31, 35, 24, 29, 26, 21, 9)
         return """{"as_of":"$now","kinds":[
-            {"type":"tv_broadcast","title":"Television","can_play":true,"summary":"3 arrive here now.","looked_at":"$now","more":0,"look_with":[],"unreadable":[],"channels":[${tv(25, 539_000_000)},${tv(15, 479_000_000)},${tv(33, 587_000_000)}]},
+            {"type":"tv_broadcast","title":"Television","can_play":true,"summary":"${tv.size} arrive here now.","looked_at":"$now","more":0,"look_with":[],"unreadable":[],"channels":[${tv.joinToString(",") { tv(it, (Dial.read("$it", emptyList()) as Dialed.Plays).broadcast.frequencyHz) }}]},
             {"type":"fm_broadcast","title":"FM radio","can_play":true,"summary":"4 arrive here now.","looked_at":"$now","more":${maxOf(0, fm.size - 50)},"look_with":[],"unreadable":[${if (moreFm > 0) fm(107_100_000) else ""}],"channels":[${fm.take(50).joinToString(",", transform = ::fm)}]},
             {"type":"weather_radio","title":"NOAA weather radio","can_play":true,"summary":"Nobody has looked.","more":0,"look_with":[],"unreadable":[],"channels":[]}]}"""
     }
