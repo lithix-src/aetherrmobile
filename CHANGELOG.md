@@ -5,7 +5,9 @@ Back to the [README](README.md) and the [index](docs/INDEX.md).
 ## 0.6.0-beta.1, not released yet
 
 - **Listen and watch** has a field for [any other broadcast](docs/USE.md#listen-and-watch): type a frequency such as 98.5, or a television channel such as 25. What cannot be played is said before the station is asked.
-- The list has everything that the station lists, not only the first 8 of a kind, and **Who found them** says for each what the station and other devices found. A broadcast that only another device found is in the list too.
+- It shows television, FM or weather radio as a grid of numbers in their order, with everything that the station lists and not only the first 8. A big city's television fits on one screen.
+- The player stays on top while you go through the grid, and appears with the first press. Where the picture will be, it says what it waits for, or why there is none.
+- **Who found them** says what the station and other devices found. A broadcast that only another device found is in the grid too.
 - Below it stands what this phone and other devices count: cell towers, Wi-Fi and Bluetooth. There is nothing to play in those.
 - The **Map** shows [where you are](docs/USE.md#where-you-are), how exactly the phone knows it, and a button that centers on you. The exact place stays on the phone.
 - Buoys, beacons and stations on land are drawn and named as what they are on the **Map**, and no longer as ships.
