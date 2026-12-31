@@ -23,11 +23,15 @@ It needs Android 12 or newer, and a station of `main` from 2026-12-31 or newer. 
 
 Everything in these pictures is made up: the station, its address, the levels and the places.
 
+## Install
+
+Open `main` in Android Studio, connect the phone, and press **Run**. [Install](docs/INSTALL.md) has every step, also with an APK file, and what to do when it does not work.
+
 ## Documents
 
 | For | Read |
 | --- | --- |
-| Putting it on your phone, with Android Studio, by cable or without | [Install](docs/INSTALL.md) |
+| Putting it on your phone for the first time, updating and removing it | [Install](docs/INSTALL.md) |
 | What the screens say, and what to do when it does not work | [Use](docs/USE.md) |
 | What leaves the phone, and what never does | [Privacy](docs/PRIVACY.md) |
 | Your signing key, which updates need | [Signing](docs/SIGNING.md) |
