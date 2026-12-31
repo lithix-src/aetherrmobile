@@ -8,7 +8,9 @@ Back to the [README](README.md) and the [index](docs/INDEX.md).
 - The list has everything that the station lists, not only the first 8 of a kind, and **Who found them** says for each what the station and other devices found. A broadcast that only another device found is in the list too.
 - Below it stands what this phone and other devices count: cell towers, Wi-Fi and Bluetooth. There is nothing to play in those.
 - The **Map** shows [where you are](docs/USE.md#where-you-are), how exactly the phone knows it, and a button that centers on you. The exact place stays on the phone.
-- It also shows where the station is, how far away and in which direction, once the station says so. No station can yet.
+- Buoys, beacons and stations on land are drawn and named as what they are on the **Map**, and no longer as ships.
+- The **Map** is read only while you look at it. What failed out of sight no longer stands there as “the station does not answer” when you come back, and a map that could not be read is tried again after 5 seconds.
+- The **Map** also shows where the station is, how far away and in which direction, once the station says so. No station can yet.
 
 Not tried: this version on a real phone, and a station that says where it is.
 

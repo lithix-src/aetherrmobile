@@ -56,6 +56,9 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -65,6 +68,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 
 private const val AGAIN_MS = 30_000L
+private const val SOON_MS = 5_000L
 private const val EARTH_ROUND_M = 40_075_017.0
 private val BLUE = Color(0xFF8FA0FF)
 private val RED = Color(0xFFE5636B)
@@ -79,7 +83,17 @@ fun MapScreen(shown: Shown, does: DeskShown, desk: Desk, now: Instant, whereabou
     var asked by remember { mutableStateOf(false) } // Until someone leaves the map.
     val wanted = shown.phone.on || asked
     val own = ownPlace(wanted, whereabouts)
-    LaunchedEffect(desk) { while (true) { desk.readMap(); delay(AGAIN_MS) } }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(desk, lifecycle) {
+        // Out of sight Android may cut the network, so nothing is read then, and what is under way ends.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val reading = desk.readMap()
+                val read = try { reading.await() } finally { reading.cancel() }
+                delay(if (read) AGAIN_MS else SOON_MS)
+            }
+        }
+    }
     Title("Map", Type.head(22))
     Flow {
         Small("Aircraft and ships", on = senders) { senders = !senders }
@@ -137,9 +151,11 @@ private fun Key() {
     val here = Instant.EPOCH
     sign("You", "A circle around it says how far off it may be. Pale after 2 minutes without news") { me(center, 0f, false) }
     sign("The station", "Once someone told it where it is") { station(center, 0f) }
-    fun one(ship: Boolean) = Sender(ship, "", 0.0, 0.0, here, 45.0, "")
-    sign("An aircraft", "It points where it flies. Pale after 5 minutes") { marker(one(false), center, true, words) }
-    sign("A ship", "It points where it goes") { marker(one(true), center, true, words) }
+    fun one(kind: Sender.Kind) = Sender(kind, "", 0.0, 0.0, here, 45.0, "")
+    sign("An aircraft", "It points where it flies. Pale after 5 minutes") { marker(one(Sender.Kind.AIRCRAFT), center, true, words) }
+    sign("A ship", "It points where it goes") { marker(one(Sender.Kind.SHIP), center, true, words) }
+    sign("A buoy or beacon", "It marks a place for ships. Some are only on charts, and nothing floats there") { marker(one(Sender.Kind.MARK), center, true, words) }
+    sign("A station on land", "It speaks on the ships’ channels, such as one of the coast guard") { marker(one(Sender.Kind.LAND), center, true, words) }
     sign("Reaches the station", "This phone reported from this square") { square(center, size.width * .7f, true) }
     sign("No network", "This phone had none there") { square(center, size.width * .7f, false) }
 }
@@ -168,7 +184,8 @@ private fun WorldMap(senders: List<Sender>, squares: List<Square>, own: Own.At?,
     }
     val shape = RoundedCornerShape(10.dp)
     Box(Modifier.fillMaxWidth().height(320.dp).clip(shape).background(Ink.card).onSizeChanged { size = it }) {
-        val said = "Map with ${count(senders.count { !it.ship }, "aircraft", "aircraft")}, ${count(senders.count { it.ship }, "ship", "ships")} and ${count(squares.size, "square", "squares")} of this phone" +
+        val planes = senders.count { it.kind == Sender.Kind.AIRCRAFT }; val ships = senders.count { it.kind == Sender.Kind.SHIP }; val others = senders.size - planes - ships
+        val said = "Map with ${count(planes, "aircraft", "aircraft")}, ${count(ships, "ship", "ships")}${if (others > 0) ", ${count(others, "other", "others")}" else ""} and ${count(squares.size, "square", "squares")} of this phone" +
             listOfNotNull(", and you".takeIf { own != null }, ", and the station".takeIf { station != null }).joinToString("")
         Canvas(Modifier.fillMaxSize().clipToBounds().semantics { contentDescription = said }.pointerInput(Unit) {
             detectTransformGestures { middle, pan, zoom, _ ->
@@ -209,15 +226,19 @@ private fun DrawScope.square(at: Offset, side: Float, network: Boolean) {
 }
 
 private fun DrawScope.marker(one: Sender, at: Offset, fresh: Boolean, words: TextMeasurer) {
-    val color = (if (one.ship) Ink.near else Ink.teal).copy(alpha = if (fresh) 1f else .5f)
+    val color = when (one.kind) { Sender.Kind.AIRCRAFT, Sender.Kind.RESCUE -> Ink.teal; Sender.Kind.BEACON -> Ink.redInk; Sender.Kind.MARK, Sender.Kind.LAND -> Ink.state; Sender.Kind.SHIP -> Ink.near }.copy(alpha = if (fresh) 1f else .5f)
     val u = 1.dp.toPx()
     val shape = Path().apply {
-        val points = if (one.ship) listOf(0f to -8f, 4.5f to -2f, 4.5f to 7f, -4.5f to 7f, -4.5f to -2f)
-            else listOf(0f to -10f, 1.6f to -3f, 9f to 2f, 9f to 4f, 1.6f to 2f, 1.2f to 6f, 4f to 8f, 4f to 9.5f, 0f to 8.5f, -4f to 9.5f, -4f to 8f, -1.2f to 6f, -1.6f to 2f, -9f to 4f, -9f to 2f, -1.6f to -3f)
+        val points = when (one.kind) {
+            Sender.Kind.SHIP -> listOf(0f to -8f, 4.5f to -2f, 4.5f to 7f, -4.5f to 7f, -4.5f to -2f)
+            Sender.Kind.MARK, Sender.Kind.BEACON -> listOf(0f to -6f, 6f to 0f, 0f to 6f, -6f to 0f)
+            Sender.Kind.LAND -> listOf(-5f to -5f, 5f to -5f, 5f to 5f, -5f to 5f)
+            else -> listOf(0f to -10f, 1.6f to -3f, 9f to 2f, 9f to 4f, 1.6f to 2f, 1.2f to 6f, 4f to 8f, 4f to 9.5f, 0f to 8.5f, -4f to 9.5f, -4f to 8f, -1.2f to 6f, -1.6f to 2f, -9f to 4f, -9f to 2f, -1.6f to -3f)
+        }
         points.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(at.x + x * u, at.y + y * u) else lineTo(at.x + x * u, at.y + y * u) }
         close()
     }
-    rotate((one.course ?: 0.0).toFloat(), at) { drawPath(shape, color) }
+    rotate(if (one.kind == Sender.Kind.MARK || one.kind == Sender.Kind.LAND) 0f else (one.course ?: 0.0).toFloat(), at) { drawPath(shape, color) }
     if (one.name.isEmpty()) return
     val text = words.measure(one.name, Type.mono(11, 600), softWrap = false, maxLines = 1)
     // It stands on the side where there is room.

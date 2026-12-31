@@ -15,6 +15,8 @@ class SimulatedShows(
     val moreFm: Int = 0,
     /** What the station says about its own place. An older one has no such call. */
     val station: StationPlace = StationPlace.NotSaid,
+    /** Whether others than ships were heard on the ships' channels too: a mark on charts, a station on land, and so on. */
+    val others: Boolean = false,
 ) {
     private val fm = listOf(94_900_000L, 103_700_000L, 98_500_000L, 92_500_000L) + (1..moreFm).map { 88_100_000L + it * 200_000L }
 
@@ -61,7 +63,10 @@ class SimulatedShows(
         val looked = if (listened) """{"records":1,"senders":2,"with_position":1,"last_ended_at":"$at"}""" else """{"records":0,"senders":0,"with_position":0}"""
         val list = if (!listened) "" else """{"kind":"aircraft","observation_id":"obs_aircraft","aircraft":{"address":"4840d6","address_kind":"icao","callsign":"KLM1023","altitude_ft":38000,"vertical_rate_fpm":-832,"on_ground":false,"track_deg":182.9,"latitude":52.2572,"longitude":3.91937,"position_at":"$at","messages":9}},
             {"kind":"ships","observation_id":"obs_ships","ship":{"mmsi":"235000000","kind":"class_a","name":"MADE UP","speed_kt":12.3,"course_deg":224,"latitude":51.5,"longitude":1.2,"position_at":"$at","messages":11}}"""
-        return """{"mode":"simulation","from":"${now.minusSeconds(3600)}","to":"$now","omitted":0,"looked":{"aircraft":$looked,"ships":$looked},"positions":[$list]}"""
+        fun other(kind: String, mmsi: String, lat: Double, more: String = "") = """,{"kind":"ships","observation_id":"obs_ships","ship":{"mmsi":"$mmsi","kind":"$kind"$more,"latitude":$lat,"longitude":1.5,"position_at":"$at","messages":3}}"""
+        val more = if (!others) "" else other("aid_to_navigation", "992350000", 51.3, ""","name":"MB","virtual":true""") + other("base_station", "002350000", 51.1) +
+            other("rescue_aircraft", "111235000", 51.7, ""","speed_kt":90.2,"course_deg":10""") + other("emergency_device", "972350000", 51.9) + other("class_b", "235000001", 52.0)
+        return """{"mode":"simulation","from":"${now.minusSeconds(3600)}","to":"$now","omitted":0,"looked":{"aircraft":$looked,"ships":$looked},"positions":[$list$more]}"""
     }
 
     /** What phones and others of this test reported, and the made-up places. */
