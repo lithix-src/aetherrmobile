@@ -22,7 +22,7 @@ class MapReaderTest {
         assertEquals(17, java.time.Duration.between(view.senders[0].at, view.now).seconds)
         assertEquals("38,000 ft, descending", view.senders[0].detail)
         assertEquals("12 kt", view.senders[1].detail)
-        assertEquals(1, view.aircraft?.heard?.minus(1))
+        assertEquals(2, view.aircraft?.heard)
     }
 
     @Test fun `nobody listened is not none heard`() {
