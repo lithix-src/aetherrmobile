@@ -11,65 +11,6 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 
-/** What the phone can sense. The app asks Android, and tests make it up. */
-interface Senses {
-    suspend fun cells(): CellLook
-    suspend fun nearby(kind: Nearby): NearbyLook
-    suspend fun field(): FieldLook
-    suspend fun network(): Network
-    fun fix(): Fix?
-
-    /** Asks for a fresh place, if the one that [fix] knows is getting old. */
-    suspend fun locate() = Unit
-}
-
-/** Whether the phone itself has a network, whatever the station does. */
-sealed interface Network {
-    data class Has(val via: Via, val speedKbps: Long?) : Network
-    data object None : Network
-}
-
-sealed interface ConnectionLook {
-    data class Reached(val via: Via, val delayMs: Long, val speedKbps: Long?, val at: Instant) : ConnectionLook
-    data class None(val since: Instant) : ConnectionLook
-
-    /** The phone has a network and the station does not answer. Nobody knows why, so it is not reported. */
-    data class Silent(val since: Instant) : ConnectionLook
-}
-
-enum class Ended(val words: String) {
-    REMOVED("The station removed this phone from its sources. Turn it on to take part again."),
-    LOGIN_ENDED("The login of this phone was ended at the station. Join again with a new code."),
-    NOT_ALLOWED("The station does not let this login report. Join again with a new code."),
-    FULL("As many sources as fit take part already, or this login is one already. Remove one at the station first."),
-}
-
-/** How often the phone reports, and how often it looks whether it moved while the app is out of sight. */
-enum class HowOften(val every: Duration, val places: Duration) {
-    SPARING(Duration.ofMinutes(15), Duration.ofMinutes(5)),
-    USUAL(Duration.ofMinutes(5), Duration.ofMinutes(2)),
-    OFTEN(Duration.ofMinutes(2), Duration.ofMinutes(1)),
-}
-
-data class Level(val at: Instant, val strongestDbm: Int?)
-
-data class PhoneState(
-    val on: Boolean = true,
-    val cells: CellLook? = null,
-    val nearby: Map<Nearby, NearbyLook> = emptyMap(),
-    val history: List<Level> = emptyList(),
-    val field: FieldLook? = null,
-    val fields: List<FieldAt> = emptyList(),
-    val connection: ConnectionLook? = null,
-    val place: Place? = null,
-    val waiting: Int = 0,
-    val dropped: Int = 0,
-    val sentAt: Instant? = null,
-    val lastSent: Report? = null,
-    val problem: String? = null,
-    val ended: Ended? = null,
-)
-
 /**
  * This phone as a source of the station. It looks once for each call of [round], and reports what changed. Reports
  * wait in the outbox while there is no network. Whoever calls it stops by not calling it any more.
@@ -80,18 +21,29 @@ class Participation(
     private val name: String,
     private val senses: Senses,
     private val clock: Clock,
-    private var off: Set<Sense> = emptySet(),
+    /** What the person switched off. */
+    private var chosen: Set<Sense> = emptySet(),
     private val outbox: Outbox = Outbox.InMemory(),
     private var often: HowOften = HowOften.USUAL,
+    /** Of the app, in numbers. */
+    private val version: String? = null,
+    private var offers: Offers = Offers(),
+    /** What the station asked for when the app last ran. */
+    less: Less = Less(),
 ) {
     /** One look around, and in which square it began. */
     private class Around(val look: NearbyLook, val at: Instant, val place: Place?)
     private class Said(val at: Instant, val connection: Any?, val place: Place?)
 
-    private val mutable = MutableStateFlow(PhoneState())
+    private val mutable = MutableStateFlow(PhoneState(less = less))
     val state: StateFlow<PhoneState> = mutable.asStateFlow()
 
+    private val less get() = state.value.less
+    private val off get() = chosen + less.senses
     private val queue = ArrayDeque<Report>()
+    /** When each sense looked, for the reports that wait and for the last one that arrived. */
+    private val looksIn = mutableMapOf<Report, Map<String, Looked>>()
+    private var arrived = emptyMap<String, Looked>()
     private val seen = sortedSetOf<String>()
     private val around = mutableMapOf<Nearby, Around>()
     private val looking = mutableMapOf<Sense, Job>()
@@ -99,21 +51,29 @@ class Participation(
     private var opened = false
     private var said: Said? = null
     private var checkedAt = Instant.MIN
+    private var cellsAt = Instant.MIN
     private var waitsUntil = Instant.MIN
+    private var told: DeviceSaid? = null
+    private var toldAt = Instant.MIN
+    private var tellsAgain = Instant.MIN
 
     /** inSight is false while nobody looks at the app. The phone may then lie still for long, so it asks for a fresh place. */
     suspend fun round(inSight: Boolean = true) {
         if (state.value.ended != null) return
         if (!opened) { queue += outbox.read(); opened = true }
-        if (!inSight) senses.locate()
-        look(inSight)
+        if (!inSight && Less.PLACE !in less.off) senses.locate()
+        val rests = less.paused && !inSight
+        if (!rests) look(inSight)
         val now = clock.instant()
         mutable.update { it.copy(place = square(now)) }
         val connection = connection(now)
         mutable.update { it.copy(connection = connection) }
+        if (connection is ConnectionLook.Reached) tell(now, inSight)
+        if (state.value.ended != null) return
+        if (rests && !less.paused) look(inSight)
         while (queue.isNotEmpty() && Duration.between(queue.first().foundAt, now) >= TAKES_WITHIN) { gone(); drop() }
         if (due(connection, now)) queue(connection, now)
-        if (connection is ConnectionLook.Reached) send()
+        if (connection is ConnectionLook.Reached && !less.paused) send()
         mutable.update { it.copy(waiting = queue.size) }
     }
 
@@ -136,6 +96,7 @@ class Participation(
         ask(Sense.CELLS) {
             val cells = senses.cells()
             val now = clock.instant()
+            cellsAt = now
             mutable.update { it.copy(cells = cells, place = square(now), history = remember(it.history, cells, now)) }
         }
     }
@@ -143,13 +104,29 @@ class Participation(
     fun often(often: HowOften) { this.often = often }
 
     /** How long until the next report is due, if nothing changes before. */
-    fun next(): Duration = said?.let { often.every - Duration.between(it.at, clock.instant()) }?.coerceIn(Duration.ofSeconds(1), often.every) ?: often.every
+    fun next(): Duration {
+        val last = said
+        // With less to report it still comes as often as usual, to hear whether that changed.
+        if (last == null || less.paused || every > often.every) return often.every
+        return (often.every - Duration.between(last.at, clock.instant())).coerceIn(Duration.ofSeconds(1), often.every)
+    }
+
+    /** The slower one of the person's pace and the station's. */
+    private val every: Duration get() = maxOf(often.every, Duration.ofSeconds(less.paceSeconds ?: 0))
+
+    /** Changes what the station may ask for. */
+    fun offer(offers: Offers) { this.offers = offers }
 
     /** Turns senses off and on. A look that is under way ends at once, and what it found before is not reported any more. */
     fun switch(off: Set<Sense>) {
+        val before = this.off
+        chosen = off
+        ends(this.off - before)
+    }
+
+    private fun ends(ends: Set<Sense>) {
+        if (ends.isEmpty()) return
         val now = clock.instant()
-        val ends = off - this.off
-        this.off = off
         ends.forEach { looking.remove(it)?.cancel() }
         around.keys.removeAll { it.sense in ends }
         mutable.update { was ->
@@ -173,7 +150,7 @@ class Participation(
 
     private fun elsewhere(a: Place?, b: Place?) = a != null && b != null && !a.sameSquare(b)
 
-    private fun square(now: Instant): Place? =
+    private fun square(now: Instant): Place? = if (Less.PLACE in less.off) null else
         senses.fix()?.takeIf { Duration.between(it.at, now) <= PLACE_LASTS }?.let { Place.of(it.latitude, it.longitude, it.accuracyM) }
 
     private fun remember(history: List<Level>, cells: CellLook, now: Instant) =
@@ -204,24 +181,44 @@ class Participation(
     }
 
     private fun due(connection: ConnectionLook, now: Instant): Boolean {
+        if (less.paused) return false
         val last = said ?: return true
         val key = key(connection)
         val since = Duration.between(last.at, now)
+        less.paceSeconds?.let { if (since < Duration.ofSeconds(it)) return false }
         val moved = state.value.place.let { it != null && last.place?.sameSquare(it) != true }
-        return key != null && key != last.connection || moved && since >= MOVES_EVERY || since >= often.every
+        return key != null && key != last.connection || moved && since >= MOVES_EVERY || since >= every
     }
 
     private suspend fun queue(connection: ConnectionLook, now: Instant) {
         val place = state.value.place
-        val all = listOfNotNull(finding(connection)) + around(place) + state.value.cells?.let(::findings).orEmpty()
+        val reached = finding(connection).takeIf { Less.CONNECTION !in less.off }
+        val near = around(place)
+        val cells = state.value.cells
+        val all = listOfNotNull(reached) + near.map { (kind, one) -> Finding.nearby(kind, one.look) } + cells?.let(::findings).orEmpty()
         if (all.isEmpty()) return // Every sense is off and the station is silent, so there is nothing to say yet.
-        Report(now, all, place).let { queue.addLast(it); outbox.add(it) }
-        while (queue.size > MOST_WAITING) { gone(); drop() }
+        looksIn[waits(Report(now, all, place))] = looks(connection, now)
         said = Said(now, key(connection) ?: said?.connection, place)
     }
 
+    /** When each sense found what a report would have now. */
+    private fun looks(connection: ConnectionLook, now: Instant): Map<String, Looked> = listOfNotNull(
+        (Less.CONNECTION to Looked(if (connection is ConnectionLook.Reached) connection.at else now, null)).takeIf { Less.CONNECTION !in less.off && connection !is ConnectionLook.Silent },
+        state.value.cells?.let { "cellular" to Looked(cellsAt, (it as? CellLook.NotLooked)?.why) },
+    ).toMap() + around(state.value.place).map { (kind, one) -> kind.kind to Looked(one.at, (one.look as? NearbyLook.NotLooked)?.why) }
+
+    /** Two reports never have the same time, because that is what tells them apart. */
+    private suspend fun waits(report: Report): Report {
+        val last = queue.lastOrNull()?.foundAt
+        val one = if (last != null && last >= report.foundAt) report.copy(foundAt = last.plusMillis(1)) else report
+        queue.addLast(one)
+        outbox.add(one)
+        while (queue.size > MOST_WAITING) { gone(); drop() }
+        return one
+    }
+
     /** A count belongs to the square where the phone looked. In another one it is left out until the phone looked there. */
-    private fun around(place: Place?) = Nearby.entries.mapNotNull { kind -> around[kind]?.takeUnless { elsewhere(it.place, place) }?.let { Finding.nearby(kind, it.look) } }
+    private fun around(place: Place?) = Nearby.entries.mapNotNull { kind -> around[kind]?.takeUnless { elsewhere(it.place, place) }?.let { kind to it } }
 
     private fun finding(connection: ConnectionLook) = when (connection) {
         is ConnectionLook.Reached -> Finding.connection(connection.via, connection.delayMs, connection.speedKbps)
@@ -241,7 +238,66 @@ class Participation(
         }
     }
 
-    private suspend fun gone() = outbox.remove(queue.removeFirst())
+    private suspend fun gone() { val one = queue.removeFirst(); looksIn -= one; outbox.remove(one) }
+
+    /** Says what this phone is, and hears what the station asks it to leave out. A station from before that is asked again after an hour. */
+    private suspend fun tell(now: Instant, inSight: Boolean) {
+        var again = !inSight || Duration.between(maxOf(toldAt, Instant.EPOCH), now) >= CHECKS_EVERY
+        repeat(TELLS) {
+            if (now < maxOf(tellsAgain, waitsUntil)) return
+            val can = state.value.trusted != null
+            val what = DeviceSaid("app", version, every.seconds, less.paused, sensesSaid(state.value, off, less, can && offers.ask), offers.said().takeIf { can })
+            if (what == told && !again) return
+            again = false
+            val answer = try {
+                station.say(what)
+            } catch (_: NoAnswer) { return } catch (e: Refused) {
+                if (e.status in listOf(401, 403)) return ended(e)
+                if (e.status == 429) waits(e) else tellsAgain = now + ASKS_AGAIN
+                return mutable.update { it.copy(trusted = null) }
+            }
+            told = what
+            toldAt = now
+            val before = off
+            mutable.update { it.copy(less = Less(answer.paused, answer.pace_seconds, answer.off), trusted = answer.trusted) }
+            if (Less.PLACE in answer.off) mutable.update { it.copy(place = null) }
+            ends(off - before)
+        }
+    }
+
+    private fun waits(e: Refused) { waitsUntil = clock.instant().plusSeconds((e.waitSeconds ?: 0).coerceAtMost(LONGEST_WAIT_S)) }
+
+    /** Reports now what these senses found, unless a report of that arrived already. It comes right after a [round], which looked. */
+    suspend fun lookAgain(senses: Set<String>, newerThan: Instant): Again {
+        val wanted = senses.filter { (it == Less.CONNECTION || it in Less.SENSES) && it !in less.off && Less.SENSES[it].let { sense -> sense == null || sense !in off } }
+        if (wanted.isEmpty()) return Again.Cannot(reason(emptyList()))
+        fun enough(looks: Map<String, Looked>) = wanted.all { one -> looks[one]?.let { it.at >= newerThan } == true }
+        val connection = state.value.connection
+        if (!enough(arrived)) {
+            if (connection !is ConnectionLook.Reached) return Again.Later
+            val now = clock.instant()
+            // A look can belong to the square that the phone just left. The next round looks again.
+            if (looksIn.values.none(::enough)) { if (enough(looks(connection, now))) queue(connection, now) else return Again.Later }
+            send()
+            mutable.update { it.copy(waiting = queue.size) }
+            // Neither here nor there: the station refused the report, and would refuse the next one like it.
+            if (!enough(arrived)) return if (looksIn.values.any(::enough)) Again.Later else Again.Cannot("try_later")
+        }
+        val (could, not) = wanted.map(arrived::getValue).partition { it.why == null }
+        return if (could.isEmpty()) Again.Cannot(reason(not.mapNotNull { it.why })) else Again.Done(could.minOf { it.at })
+    }
+
+    /** What the person said about a frequency where they are. */
+    suspend fun witness(frequencyHz: Long, comesIn: Boolean): Report {
+        val now = clock.instant()
+        val report = waits(Report(now, listOf(Finding.signal(frequencyHz, comesIn)), square(now)))
+        if (state.value.connection is ConnectionLook.Reached) send()
+        mutable.update { it.copy(waiting = queue.size) }
+        return report
+    }
+
+    /** Whether a report does not wait any more. */
+    fun arrived(report: Report) = report !in queue
 
     private suspend fun send() {
         if (clock.instant() < waitsUntil) return
@@ -260,10 +316,11 @@ class Participation(
     private suspend fun sent(next: Report): Boolean {
         try {
             station.report(sourceId, next)
+            looksIn[next]?.let { arrived = it }
             mutable.update { it.copy(sentAt = clock.instant(), lastSent = next, problem = null) }
         } catch (e: Refused) {
             if (e.status in listOf(401, 403, 404)) throw e
-            if (e.status == 429) waitsUntil = clock.instant().plusSeconds((e.waitSeconds ?: 0).coerceAtMost(LONGEST_WAIT_S))
+            if (e.status == 429) waits(e)
             if (e.status >= 500 || e.status == 429) return false
             mutable.update { it.copy(problem = "The station refused a report: ${e.detail}") }
         }
@@ -279,6 +336,7 @@ class Participation(
             else -> { if (e.status < 500) mutable.update { it.copy(problem = "The station refused: ${e.detail}") }; return }
         }
         queue.clear()
+        looksIn.clear()
         outbox.clear()
         mutable.update { it.copy(on = false, ended = why, waiting = 0) }
     }
@@ -289,6 +347,8 @@ class Participation(
         private val LOOKS_AROUND_EVERY: Duration = Duration.ofMinutes(1)
         private val LOOKS_AROUND_AGAIN: Duration = Duration.ofSeconds(30)
         private val CHECKS_EVERY: Duration = Duration.ofMinutes(1)
+        private val ASKS_AGAIN: Duration = Duration.ofHours(1)
+        private const val TELLS = 3 // Once to hear what is wanted, once to say that it is done, and once for what became possible.
         private val MOVES_EVERY: Duration = Duration.ofMinutes(1)
         private val PLACE_LASTS: Duration = Duration.ofMinutes(2)
         private val REMEMBERS: Duration = Duration.ofHours(1)

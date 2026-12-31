@@ -42,14 +42,19 @@ fun StationView.broadcasts(type: String): List<Listed> {
     val kind = channels.firstOrNull { it.type == type } ?: return emptyList()
     val reported = elsewhere?.signals.orEmpty().mapNotNull { one -> Dial.near(one.frequencyHz)?.takeIf { it.first == type }?.let { it.second to one } }.groupBy({ it.first }, { it.second })
     // Several reports can be about one channel. Of each device only the newest counts.
-    fun others(hz: Long) = reported[hz].orEmpty().flatMap { it.witnesses }.sortedByDescending { it.at }.distinctBy { it.source }
-    fun listed(one: Channel, state: String) = Listed(one, state, others(Dial.near(one.frequency_hz)?.second ?: one.frequency_hz))
+    fun others(hz: Long, said: List<Witness> = emptyList()) = (said + reported[hz].orEmpty().flatMap { it.witnesses }).sortedByDescending { it.at }.distinctBy { it.source }
+    fun listed(one: Channel, state: String) = Listed(one, state, others(Dial.near(one.frequency_hz)?.second ?: one.frequency_hz, one.witnesses()))
     val known = kind.all.mapNotNull { Dial.near(it.frequency_hz)?.second }.toSet()
     val only = reported.keys.filter { hz -> hz !in known && others(hz).any { it.state == Seen.FOUND } }.sorted().map { hz ->
         val looks = reported.getValue(hz).map { it.station }
         Listed(Dial.channel(type, hz), if (looks.any { it != Seen.NOT_LOOKED }) if (Seen.FOUND in looks) "weak" else "nothing" else "not_looked", others(hz))
     }
     return kind.channels.map { listed(it, it.state) } + only + kind.unreadable.map { listed(it, "unreadable") }
+}
+
+/** What the station itself says about who else found it. It looks further back than the reports that the app reads. */
+private fun Channel.witnesses() = detected_by.mapNotNull { one ->
+    if (one.source_id == null || one.found_at == null) null else Witness(one.source_id, one.name, seen(one.state), one.basis == "person", Instant.parse(one.found_at))
 }
 
 /** null at a station that knows no other sources. It never uses the station's receiver. */

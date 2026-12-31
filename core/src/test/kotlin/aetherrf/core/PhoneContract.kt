@@ -55,7 +55,7 @@ abstract class PhoneContract {
         requests.press(requests.state.value.single().id, Press.YES)
         turn()
         newest(id).let { assertTrue("done" in it && "yes" in it, it) }
-        ask(id, """{"kind":"show","show":{"screen":"record","observation_id":"obs_1"}}""")
+        ask(id, """{"kind":"show","show":{"screen":"map"}}""")
         turn()
         newest(id).let { assertTrue("cannot" in it && "not_known" in it, it) }
         assertTrue("98500000" in owner.get("/v1/mesh?hours=1"))

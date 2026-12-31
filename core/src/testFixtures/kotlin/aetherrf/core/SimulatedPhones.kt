@@ -7,6 +7,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * What a made-up station knows of the devices themselves, and what it asks them for. The rules are from internal/mesh/device.go and
@@ -38,21 +41,22 @@ class SimulatedPhones(private val now: () -> Instant) {
     val replies: MutableList<String> = java.util.concurrent.CopyOnWriteArrayList()
     /** wait_seconds of each time that a phone came for its requests. */
     val waits: MutableList<Int> = java.util.concurrent.CopyOnWriteArrayList()
-    private val lock = Object()
+    private val lock = ReentrantLock()
+    private val more = lock.newCondition()
 
     fun senses() = said.last()["senses"]!!.jsonArray.associate { it.jsonObject.text("sense")!! to it.jsonObject.text("state")!! }
     fun offers() = said.last()["offers"]?.jsonArray?.associate { it.jsonObject.text("offer")!! to it.jsonObject.text("how")!! }.orEmpty()
 
     /** An owner, or the agent for its owner, asks for something. details is what stands in the field of that kind. */
-    fun ask(kind: String, details: String = "", by: String = "owner"): Asked = synchronized(lock) {
+    fun ask(kind: String, details: String = "", by: String = "owner"): Asked = lock.withLock {
         val id = "req_${asked.size + 1}"
         val at = now()
         val how = said.lastOrNull()?.let { offers()[kind] }
-        val more = if (kind == "look" && details.isEmpty()) """{"senses":["connection","cellular","wifi","bluetooth"],"newer_than":"${at.minusSeconds(120)}"}""" else details.replace("NEWER", "${at.minusSeconds(120)}")
-        Asked(id, kind, more, tap = how != "itself" || !trusted, by, at, at.plusSeconds(3600)).also { asked[id] = it; lock.notifyAll() }
+        val what = if (kind == "look" && details.isEmpty()) """{"senses":["connection","cellular","wifi","bluetooth"],"newer_than":"${at.minusSeconds(120)}"}""" else details.replace("NEWER", "${at.minusSeconds(120)}")
+        Asked(id, kind, what, tap = how != "itself" || !trusted, by, at, at.plusSeconds(3600)).also { asked[id] = it; more.signalAll() }
     }
 
-    private fun open() = asked.values.filter { it.open && now().isBefore(it.until) }.sortedBy { it.madeAt }
+    private fun open() = asked.values.filter { it.open && now().isBefore(it.until) }.sortedWith(compareBy({ it.madeAt }, { it.id }))
 
     /** null if this station does not know the call. */
     fun answer(line: String, path: String, query: String?, body: () -> JsonObject): Pair<Int, String>? = when {
@@ -62,7 +66,7 @@ class SimulatedPhones(private val now: () -> Instant) {
         line == "GET /v1/me/device/requests" -> {
             val wait = query?.removePrefix("wait_seconds=")?.toInt() ?: 0
             waits += wait
-            synchronized(lock) { if (wait > 0 && open().none { it.state == "waiting" }) lock.wait(wait * 1000L) }
+            lock.withLock { if (wait > 0 && open().none { it.state == "waiting" }) more.await(wait.toLong(), TimeUnit.SECONDS) }
             200 to """{"requests":[${open().joinToString(",") { it.json() }}]}"""
         }
         line.startsWith("POST /v1/me/device/requests/") -> reply(asked[path.substringAfterLast("/")] ?: throw SimulatedControls.Problem(404, "not_found"), body())
@@ -97,7 +101,7 @@ class SimulatedPhones(private val now: () -> Instant) {
         said += body
     }
 
-    fun close() = synchronized(lock) { lock.notifyAll() }
+    fun close() = lock.withLock { more.signalAll() }
     private fun JsonObject.text(name: String) = this[name]?.jsonPrimitive?.content
 
     private companion object {

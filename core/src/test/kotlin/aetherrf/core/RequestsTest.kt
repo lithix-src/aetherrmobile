@@ -32,6 +32,7 @@ class RequestsTest {
 
     @Test fun `a trusted phone looks again by itself, reports, and then says when it looked`() {
         trusted()
+        clock.pass(Duration.ofMinutes(3)) // What arrived before is too old for it now.
         val one = phones.ask("look")
         turn(Duration.ofSeconds(20), inSight = false)
         assertEquals("done", one.state)
@@ -81,6 +82,7 @@ class RequestsTest {
 
     @Test fun `a look without a network is not done until its report arrived`() {
         trusted()
+        clock.pass(Duration.ofMinutes(3)) // What arrived before is too old for it now.
         val one = phones.ask("look")
         station.refuse["POST /v1/mesh"] = SimulatedStation.Refusal(503, "shutting_down")
         turn(Duration.ofMinutes(3))
