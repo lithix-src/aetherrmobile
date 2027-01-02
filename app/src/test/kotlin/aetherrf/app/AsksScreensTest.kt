@@ -145,4 +145,17 @@ class AsksScreensTest {
         sees("Your station cannot ask yet")
         assertEquals(LookAgain.TAP, it.model.shown.value.offers.look)
     }
+
+    @Test fun `after someone ended a search a card says that no other can begin, and allows it again`() {
+        phones.trusted = true
+        ready(Offers(find = true))
+        phones.search()
+        sees("THIS PHONE IS BEING LOOKED FOR")
+        press("End the search")
+        sees("NOBODY CAN LOOK FOR THIS PHONE")
+        picture("46-not-searched")
+        press("Allow searches again")
+        it.until("it is allowed", { it.pass(java.time.Duration.ofSeconds(2)); rule.waitForIdle() }) { it.model.shown.value.offers.searches == aetherrf.core.Searches.ALLOWED }
+        rule.onNodeWithText("NOBODY CAN LOOK FOR THIS PHONE").assertDoesNotExist()
+    }
 }

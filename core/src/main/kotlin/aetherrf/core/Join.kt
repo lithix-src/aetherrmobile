@@ -101,12 +101,12 @@ class Joiner(private val connect: Connect) {
     suspend fun use(half: Joining, keep: suspend (Login) -> Unit): Joined = try {
         val link = half.link
         val made = connect(link).useCode(half.secret)
-        if (made.kind == "standalone") {
+        if (made.kind == "standalone" && made.scopes.none { it in TOO_MUCH }) {
             val login = Login(link.station, half.secret, made.name, made.scopes.toSet(), link.certificate)
             keep(login)
             Joined.Done(login, ownerEnded = true, ownerName = null)
         } else {
-            // It is of no use here, and nobody should find an owner's login on a phone.
+            // It is of no use here, and nobody should find a login on a phone that manages the station.
             try { connect(link, half.secret).endOwnLogin() } catch (_: Refused) { } catch (_: NoAnswer) { }
             Joined.Failed(JoinProblem.WRONG_LOGIN)
         }
@@ -189,6 +189,8 @@ class Joiner(private val connect: Connect) {
         val SCOPES = setOf("observe", "locate", "report")
         /** With refreshing, listening, watching and asking. Never “manage”: the phone changes no setting, schedule or login. */
         val WANTED = SCOPES + setOf("submit", "cancel", "live", "discuss")
+        /** What no login of a phone has. One that the station adds later, and that the app does not know, is no reason to refuse. */
+        private val TOO_MUCH = setOf("manage", "audit", "override_rf_params")
         /** Stands for all recipes that the station brings along. */
         const val FINDER = "finder"
         private const val TRIES = 3

@@ -1,6 +1,7 @@
 package aetherrf.app
 
 import aetherrf.app.ui.App
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -17,6 +18,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         super.onCreate(savedInstanceState)
+        // The list of recent apps gets no picture, because the map can show exactly where this phone is. Before Android 13 the map itself sees to that.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         setContent {
             val shown by model.shown.collectAsStateWithLifecycle()
             // While joining, the owner's login is in the app. No screenshot and no list of recent apps gets that screen.

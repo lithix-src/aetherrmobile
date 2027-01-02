@@ -24,9 +24,9 @@ data class Wish(
 enum class Press { YES, NO, UNSURE }
 
 @Serializable
-private data class ARequest(val request_id: String, val kind: String, val tap: Boolean = true, val `for`: String = "owner", val until: String, val look: ALook? = null, val show: AShow? = null, val ask: AQuestion? = null, val find: AFind? = null) {
+private data class ARequest(val request_id: String, val kind: String, val tap: Boolean = true, val `for`: String = "owner", val until: Moment, val look: ALook? = null, val show: AShow? = null, val ask: AQuestion? = null, val find: AFind? = null) {
     @Serializable data class AFind(val every_seconds: Long, val ring: Int? = null)
-    @Serializable data class ALook(val senses: List<String>, val newer_than: String)
+    @Serializable data class ALook(val senses: List<String>, val newer_than: Moment)
     @Serializable data class AShow(val screen: String, val frequency_hz: Long? = null)
     @Serializable data class AQuestion(val question: String, val frequency_hz: Long)
 }
@@ -95,7 +95,7 @@ class Requests(
     /** Does what can be done now. It comes after a round of [part], so that what was looked for is new. */
     suspend fun work(inSight: Boolean) {
         val now = clock.instant()
-        open.filter { !now.isBefore(Instant.parse(it.until)) }.forEach(::ends)
+        open.filter { !now.isBefore(it.until) }.forEach(::ends)
         try {
             for (one in open.toList()) if (clock.instant() >= waitsUntil) step(one, inSight)
         } catch (_: NoAnswer) { // The same is said again next time.
@@ -115,6 +115,7 @@ class Requests(
     }
 
     private suspend fun step(one: ARequest, inSight: Boolean) {
+        if (!one.tap && one.request_id !in taken) part.trusts()
         if (one.kind == "find" && one.find != null && search != null && !one.tap) return search.step(one.request_id, one.find.ring, one.find.every_seconds) { said ->
             reply(one, Reply(said.state, reason = said.reason, found = said.found, rang = said.rang))
             open.firstOrNull { it.request_id == one.request_id }?.let { it.find?.ring ?: 0 }
@@ -131,7 +132,7 @@ class Requests(
         if (one.look == null) return reply(one, Reply("done"))
         if (one.request_id !in taken) reply(one, Reply("taken"))
         if (open.none { it.request_id == one.request_id }) return // The station has ended it meanwhile.
-        when (val got = part.lookAgain(one.look.senses.toSet(), Instant.parse(one.look.newer_than))) {
+        when (val got = part.lookAgain(one.look.senses.toSet(), one.look.newer_than)) {
             is Again.Done -> reply(one, Reply("done", looked_at = got.at.toString()))
             is Again.Cannot -> reply(one, Reply("cannot", reason = got.reason))
             Again.Later -> Unit
@@ -159,7 +160,7 @@ class Requests(
     }
 
     private fun ARequest.screen() = show?.let { of -> Screen.entries.firstOrNull { it.name.lowercase() == of.screen } }?.takeIf { it in opens() }
-    private fun ARequest.taps() = kind != "look" || tap || offers().look != LookAgain.ITSELF
+    private fun ARequest.taps() = kind != "look" || tap || offers().look != LookAgain.ITSELF || part.state.value.trusted != true
     /** While the station asks for no reports, looks and questions wait. */
     private fun ARequest.holds() = part.state.value.less.paused && kind != "show"
 
@@ -181,7 +182,7 @@ class Requests(
 
     private fun show() {
         mutable.value = open.filter { it.kind != "find" && it.request_id in taken && cannot(it) == null && !it.holds() && it.taps() }.map {
-            Wish(it.request_id, when (it.kind) { "look" -> Wish.Kind.LOOK; "show" -> Wish.Kind.SHOW; else -> Wish.Kind.ASK }, it.`for` == "agent", Instant.parse(it.until),
+            Wish(it.request_id, when (it.kind) { "look" -> Wish.Kind.LOOK; "show" -> Wish.Kind.SHOW; else -> Wish.Kind.ASK }, it.`for` == "agent", it.until,
                 it.look?.senses.orEmpty(), it.screen(), it.show?.frequency_hz ?: it.ask?.frequency_hz, busy = it.request_id in pressed)
         }
     }

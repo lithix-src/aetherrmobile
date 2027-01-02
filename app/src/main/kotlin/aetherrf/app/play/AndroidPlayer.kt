@@ -58,7 +58,7 @@ class AndroidPlayer(private val context: Context, private val onInterrupted: () 
         val head = this.first ?: return
         if (paused) return
         // Too far behind, after a gap in the network: it starts anew with the newest picture.
-        if ((video?.totalBufferedDuration ?: 0) > TOO_FAR_MS) closeVideo()
+        if ((video?.totalBufferedDuration ?: 0) > TOO_FAR_MS || pipe?.full == true) closeVideo()
         val to = pipe ?: openVideo(head)
         fragments.next(data)?.let(to::add)
         video?.let { it.setPlaybackSpeed(if (it.totalBufferedDuration > BEHIND_MS) CATCH_UP else 1f) }

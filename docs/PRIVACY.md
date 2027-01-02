@@ -6,6 +6,7 @@ Back to the [README](../README.md) and the [index](INDEX.md). Only your own stat
 
 - [A whole report](#a-whole-report)
 - [What the phone says about itself](#what-the-phone-says-about-itself)
+- [When it joins](#when-it-joins)
 - [The exact place](#the-exact-place)
 - [What the phone measures](#what-the-phone-measures)
 - [What stays on the phone](#what-stays-on-the-phone)
@@ -61,16 +62,22 @@ It has no model, number or Android version. `offers` is what you [allow the stat
 | Where it is, for root | [The exact place](#the-exact-place), or one word for why there is none. That it rang, or that you ended the search |
 | To show something | That you pressed **Open**, or **Not now** |
 
+## When it joins
+
+The name that you gave the phone, such as “My phone”, goes to your station, which shows it beside what the phone reported. Choose one that says no more than you like.
+
 ## The exact place
 
-It leaves the phone in two cases, both only if you turned on [**Can be found**](USE.md#find-a-lost-phone) and an owner trusts this phone. Everywhere else a place is rounded.
+It leaves the phone in two cases, both only if you turned on [**Can be found**](USE.md#find-a-lost-phone) and the station says that it trusts this phone. Everywhere else a place is rounded.
 
 | When | What your station gets |
 | --- | --- |
-| Somebody who unlocked root looks for the phone | The place, how exact it is, when it was measured and how full the battery is, about once a minute for up to 30 minutes. The phone shows it all the time, and you can end it |
+| Somebody who unlocked root looks for the phone | The place, how exact it is, when it was measured and how full the battery is, about once a minute for up to 30 minutes in each search. The phone shows it all the time, and you can end it. Then it refuses every other search until you allow it again |
 | The battery falls to 10 percent | The same, once, without anybody asking. The station keeps it for up to 24 hours, for root only. The phone says that it did, and when |
 
-The phone keeps only the time of the last one, encrypted with the login. A place that arrives after the search ended is thrown away.
+The station forgets it when you turn **Can be found** off, delete what the phone reported, or disconnect. An older one forgets it only after 24 hours or when you disconnect, and the app says so.
+
+The phone keeps only the times at which it sent one last, encrypted with the login. A place that arrives after the search ended is thrown away.
 
 ## What the phone measures
 
@@ -88,12 +95,12 @@ The phone keeps only the time of the last one, encrypted with the login. A place
 
 | | |
 | --- | --- |
-| The login | Encrypted with a key in the Android Keystore, in a folder that is never backed up. The phone makes the secret itself, and a station that knows one-time codes gets only its SHA-256 when it joins. If no answer comes, the code and the secret wait encrypted in the same folder, because only both together work again. The owner's login of an older code is only in memory |
+| The login | Encrypted with a key in the Android Keystore, in a folder that is never backed up. The phone makes the secret itself, and a station that knows one-time codes gets only its SHA-256 when it joins. If no answer comes, the code and the secret wait encrypted in the same folder, because only both together work again. The owner's login of an older code is only in memory. If it could not be ended, its name is kept, to remind you |
 | The camera | Only [to join](USE.md#join), on the first screen, to read the code on the phone itself. No picture is kept |
-| Reports that [wait](USE.md#with-the-screen-off) | Each in a file of its own, encrypted with the same key, in a folder that is never backed up. They have the square, never the exact place. They are deleted once sent, after 24 hours, and when you turn the phone off |
+| Reports that [wait](USE.md#with-the-screen-off) | Each in a file of its own, encrypted with the same key, in a folder that is never backed up. They have the square, never the exact place. They are deleted once sent, and when you turn the phone off. What is older than 24 hours is deleted too, by the running app. So if Android or a restart ended it, they wait until you open it again |
 | The notification | Counts, the strongest level, and the time of the last report. Another one says [what your station asks](USE.md#when-your-station-asks), such as a frequency, or that somebody looks for the phone. They can be on the lock screen, so none has a place or the station's address |
 | Logs | The app writes none |
-| Screenshots | Blocked while joining, because a code or an owner's login is in the app then |
+| Screenshots | Blocked while joining, because a code or an owner's login is in the app then. From Android 13 on, the list of recent apps gets no picture of the app. Before that it gets none of the map, which also cannot be captured then |
 
 ## What you use at the station
 

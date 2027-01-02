@@ -115,4 +115,12 @@ class DeviceCodeTest {
         assertFalse(station.logins.last().active)
         assertTrue(station.sources.isEmpty())
     }
+
+    @Test fun `a login that could manage the station is not for a phone, and is ended`() {
+        for (more in listOf("manage", "audit", "override_rf_params")) {
+            assertEquals(JoinProblem.WRONG_LOGIN, problem(use(half(station.invite("report", "observe", more)))), more)
+            assertFalse(station.logins.last().active, more)
+        }
+        assertTrue(kept.isEmpty())
+    }
 }

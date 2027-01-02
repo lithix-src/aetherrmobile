@@ -10,6 +10,7 @@ import aetherrf.core.Requests
 import aetherrf.core.Rights
 import aetherrf.core.Screen
 import aetherrf.core.Search
+import aetherrf.core.Searches
 import aetherrf.core.StationClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -34,11 +35,12 @@ class Answers(
     opens: () -> Set<Screen>,
     private val finder: Finder,
     lastPlaceAt: Instant?,
+    placed: (Instant) -> Unit,
     sentLast: (Instant) -> Unit,
     /** Something new came, so the phone looks now. */
     private val news: () -> Unit,
 ) {
-    val search = Search(station, finder, clock, { offers().find }, { part.state.value.trusted == true }, lastPlaceAt, sentLast)
+    val search = Search(station, finder, clock, { offers().find }, { part.state.value.trusted == true }, lastPlaceAt, { offers().searches == Searches.REFUSED }, placed, sentLast)
     private val requests = Requests(station, part, clock, offers, opens, keeper::mayTell, search)
     val state get() = requests.state
     private var waiting: Job? = null

@@ -12,12 +12,13 @@ import kotlinx.serialization.Serializable
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.time.Instant
 import java.time.ZoneId
 
 /** A discussion with the owner's model. What the model said is no evidence, and the screens say so. */
 @Serializable
 data class Talk(val id: String, val state: String, val turns: List<Turn>, val sources: List<Source> = emptyList()) {
-    @Serializable data class Source(val number: Int, val title: String, val at: String)
+    @Serializable data class Source(val number: Int, val title: String, private val at: String) { val time: Instant get() = moment(at); init { time } }
 }
 
 @Serializable
@@ -142,7 +143,7 @@ class Asker(private val station: StationClient, private val scope: CoroutineScop
             delay(againMs)
             talk = patient { asking.read(talk.id) }
         }
-        val turn = talk.turns.last()
+        val turn = talk.turns.lastOrNull() ?: throw unknown()
         turn.action?.takeIf { it.starts }?.let(act)
         if (!spoken || turn.say.isEmpty()) return
         mutable.update { it.copy(voice = Voice.SPEAKING, busy = false) }

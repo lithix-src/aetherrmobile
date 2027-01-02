@@ -15,7 +15,17 @@ Back to the [README](README.md) and the [index](docs/INDEX.md).
 - The **Map** also shows where the station is, how far away and in which direction, once the station says so. No station can yet.
 - Your station can ask this phone [to look again, to show you something, or what you receive](docs/USE.md#when-your-station-asks). Everything is off until you turn it on under **Phone**, and a card or a notification asks you first.
 - The phone tells a station that lists its devices [its version, what it senses and how often](docs/PRIVACY.md#what-the-phone-says-about-itself), and [does less](docs/USE.md#when-it-asks-for-less) when an owner asks for that.
-- [Find a lost phone](docs/USE.md#find-a-lost-phone): with **Can be found**, whoever unlocks root at your station gets its exact place for up to 30 minutes and can let it ring. The phone shows it and you can end it. At 10 percent battery it sends its exact place once. Off until you turn it on.
+- [Find a lost phone](docs/USE.md#find-a-lost-phone): with **Can be found**, whoever unlocks root at your station gets its exact place for up to 30 minutes in each search and can let it ring. The phone shows it and you can end it. At 10 percent battery it sends its exact place once. Off until you turn it on.
+- Ending a search holds: every other one is refused until you [allow it again](docs/USE.md#find-a-lost-phone), and a card says so. The last place with a low battery still comes.
+- **Stop** and **End the search** in a notification ask for the screen lock first. **Stop ringing** does not.
+- The phone tells its exact place, and looks again without a tap, only while its station says that it trusts this phone.
+- What the app says after **Delete what this phone reported**, and when **Can be found** is turned off, names the exact place that an older station may still keep.
+- Joining refuses a login that could manage the station, and ends it.
+- If the owner's login of an older code could not be ended, the app says so until it ended, also after it was closed.
+- From Android 13 on, the list of recent apps shows no picture of the app. Before that it shows none of the map, and screenshots of the map do not work.
+- An answer of the station that is not as it should be, or has no end, is an answer that the app does not know. It does not end the app.
+- [Install](docs/INSTALL.md#for-every-day) says how to use a release signed with your own key for every day, and leaves the debug build for trying things. Changing from one to the other means joining again once.
+- For who builds it: a newer wrapper of Gradle, which checks what it downloads, kotlinx.serialization 1.13.0, and each action of the workflow is named by its commit.
 - **Who found them** goes back 7 days, if the station says itself who found a broadcast. No station of its `main` can do any of these four yet, and the app goes on without.
 
 Not tried: this version on a real phone, a station that says where it is, and how much battery **Answer at once** takes. Finding a real phone, with its screen off, in battery saver or by its ringing.

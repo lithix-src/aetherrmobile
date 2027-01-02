@@ -102,7 +102,7 @@ class Tuner(station: StationClient, private val player: Player, private val scop
                         lost = 0
                         when (line.type) {
                             "status" -> { recorded = recorded || line.recording || line.recorded_seconds > 0; shows { it.copy(phase = Phase.PLAYING, status = line) } }
-                            "audio" -> player.sound(line.bytes(), mutable.value?.status?.sample_rate_hz ?: return@collect)
+                            "audio" -> player.sound(line.bytes(), mutable.value?.status?.sample_rate_hz?.takeIf(::playable) ?: return@collect)
                             "video" -> player.video(line.first, line.media_type, line.bytes())
                             "end" -> { over = true; ends(why(line.reason)) }
                         }

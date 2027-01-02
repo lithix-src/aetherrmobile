@@ -1,8 +1,11 @@
 package aetherrf.app
 
+import aetherrf.app.ui.clock
 import aetherrf.core.NoAnswer
 import aetherrf.core.Refused
 import aetherrf.core.StationClient
+import java.time.Duration
+import java.time.Instant
 
 /** What came of ending the login of this phone at the station. */
 internal sealed interface Left {
@@ -24,6 +27,13 @@ internal suspend fun StationClient.endLogin(loginName: String): Left = try {
 } catch (_: NoAnswer) {
     Left.Stays("The station does not answer. So the login of this phone is still valid there, and what it reported is still there.")
 }
+
+/** An exact place that left the phone so long ago is gone at every station. */
+internal fun mayBeKept(exactAt: Instant?, now: Instant) = exactAt != null && Duration.between(exactAt, now) < Duration.ofHours(24)
+
+/** What is true after that at every station. An older one keeps the exact place until its time is over. */
+internal fun deletedWords(exactAt: Instant?, now: Instant) = "The station deleted what this phone reported." +
+    if (mayBeKept(exactAt, now)) " An older station may keep the exact place that this phone sent at ${clock(exactAt!!)}, for up to 24 hours. Disconnect removes that too." else ""
 
 /** Deletes what the phone reported. Returns what is wrong, or null. */
 internal suspend fun StationClient.deleteReported(sourceId: String): String? = try {

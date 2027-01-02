@@ -12,6 +12,7 @@ The app is in no app store, and there is no download on GitHub yet.
 - [With Android Studio](#with-android-studio)
   - [Without a cable](#without-a-cable)
 - [Build the package, and install it with adb](#build-the-package-and-install-it-with-adb)
+- [For every day](#for-every-day)
 - [An APK that you were given](#an-apk-that-you-were-given)
 - [An APK without a computer](#an-apk-without-a-computer)
 - [Is it the right one?](#is-it-the-right-one)
@@ -28,7 +29,7 @@ The app is in no app store, and there is no download on GitHub yet.
 
 | Way | Choose it if |
 | --- | --- |
-| [Press **Run**](#with-android-studio) | You want the fewest steps, and to see what goes wrong. Android Studio builds the app and installs it. **The best one to begin with** |
+| [Press **Run**](#with-android-studio) | You want the fewest steps, and to see what goes wrong. It is a debug app, so change to [a release](#for-every-day) once you carry it with you. Android Studio builds the app and installs it. **The best one to begin with** |
 | [Build the package, and install it with `adb`](#build-the-package-and-install-it-with-adb) | You want the APK file itself, or prefer commands |
 | [An APK that someone gave you, by cable](#an-apk-that-you-were-given) | You do not want to build anything. It needs no Android Studio |
 | [The APK on the phone](#an-apk-without-a-computer) | You have an APK file and no cable. Android may make you wait a day |
@@ -124,7 +125,18 @@ The package is one file, an APK. Do [Prepare the computer](#prepare-the-computer
 
 **To update:** `git pull`, and then the steps 1 to 4 again. You stay joined.
 
-This is the debug package, which is right for your own phone. A [release](SIGNING.md) needs a key of yours.
+This is the debug package, which is right for trying it and for finding mistakes. [For every day](#for-every-day) use a release.
+
+## For every day
+
+**Run** and the steps above install a debug app. Whoever can use `adb` on the phone may look into such an app, also at its login. That is what it is for. On the phone that you carry, install a release that is signed with your own key:
+
+1. [Make the key](SIGNING.md#make-the-key), once.
+2. [Build a release and sign it](SIGNING.md#build-a-release), or [sign one that you were given](SIGNING.md#sign-an-apk-that-you-were-given), and install it.
+3. The release is an app of its own beside the debug one. In the debug app press **Disconnect from the station**, uninstall it, and [join](USE.md#join) with the release. That is needed once: later releases install over the last one.
+4. Turn **USB debugging** off in the phone's developer options. Turn it on only to install.
+
+A debug APK that you sign again with your key is still a debug app.
 
 ## An APK that you were given
 

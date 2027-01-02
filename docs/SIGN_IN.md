@@ -34,7 +34,7 @@ The code of **Add a device** is a link such as `https://station.example.ts.net/#
 1. The app reads the address, the code and `cert`. It takes only `https`, and refuses a link whose `cert` it cannot read.
 2. It makes a secret of 160 random bits, and keeps it encrypted before the first try.
 3. It sends the SHA-256 of that secret to `POST /v1/me/secret`, with the code as the bearer credential.
-4. After `200` it forgets the code. From then on the secret is the login.
+4. After `200` it looks at [what the login may do](#what-the-login-may-do). Then it forgets the code, and from then on the secret is the login.
 
 | Answer | It means | What the app does |
 | --- | --- | --- |
@@ -42,6 +42,7 @@ The code of **Add a device** is a link such as `https://station.example.ts.net/#
 | `410 code_used` | Somebody else used the code | Tells you to revoke that login at once |
 | `410 code_expired` | It is older than 15 minutes, or an owner cancelled it | Asks for a new code |
 | `401` | The station does not know the code | Asks for a new code |
+| `200`, with a login of an owner or a broker, or with `manage`, `audit` or `override_rf_params` | The code was made for something else | Ends that login, keeps nothing, and asks for a code of **Add a device** |
 
 Two commands at the station print other codes:
 
@@ -50,7 +51,7 @@ Two commands at the station print other codes:
 | `task phone:link` | A one-time code that signs a **browser** in as the owner | Refused. Use **Add a device** |
 | `task phone:app` | The login itself, for reporting and viewing, over Tailscale only. It is no one-time code, so clear the window afterwards | Taken |
 
-A station from before one-time codes is [joined as before](USE.md#with-a-station-that-has-no-add-a-device).
+A station from before one-time codes is [joined as before](USE.md#with-a-station-that-has-no-add-a-device). If the app cannot end the owner's login of such a code, it keeps the name of that login, never its secret, and says **Still valid** until you ended it.
 
 ## What the login may do
 
@@ -62,7 +63,7 @@ Whoever makes the code chooses, and the station checks it with every request. No
 | **Report and view** | `report`, `observe`, `locate` |
 | **Report, view and control** | Those, and `submit`, `cancel`, `live`, `discuss` |
 
-What the app shows for each is in [Join](USE.md#join). More than that needs a new code, and never comes by itself.
+What the app shows for each is in [Join](USE.md#join). More than that needs a new code, and never comes by itself. A scope that the app does not know is taken, and nothing is done with it.
 
 ## The station's certificate
 

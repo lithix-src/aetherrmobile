@@ -14,17 +14,18 @@ env:
   # The station that the tests run against. See docs/DEVELOP.md.
   STATION: d701e45
 
+# Each action is named by its commit, because a tag can be moved.
 jobs:
   core:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with: { repository: lithix-src/aethrf, path: station, fetch-depth: 0 }
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with: { distribution: temurin, java-version: "21", cache: gradle }
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with: { go-version-file: station/go.mod, cache-dependency-path: station/go.sum }
       - name: Build the station's own test program
         run: git checkout --quiet "$STATION" && go build -o "$RUNNER_TEMP/station" ./tests/ui/station
@@ -38,8 +39,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with: { distribution: temurin, java-version: "21", cache: gradle }
       - name: Test the app and its screens, and look for mistakes
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --continue
@@ -61,10 +62,10 @@ jobs:
           cp app/build/outputs/apk/debug/*.apk out/apk/aetherrf-debug.apk || true
           cp app/build/outputs/apk/release/app-release.apk out/apk/aetherrf.apk || true
           (cd out/apk && sha256sum -- *.apk | tee -a "$GITHUB_STEP_SUMMARY") || true
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with: { name: apk, path: out/apk, if-no-files-found: ignore }
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: reports

@@ -24,6 +24,8 @@ Which file does what, with its tests, is in the [index by subject](INDEX.md#by-s
 
 ## Build and test
 
+Gradle checks its own download against the SHA-256 in `gradle/wrapper/gradle-wrapper.properties`. For a newer Gradle run `./gradlew wrapper` with `--gradle-version` and `--gradle-distribution-sha256-sum`, twice, so that the wrapper itself is renewed too. The workflow names each action by its commit, with the version behind it.
+
 What has to be installed: [prepare the computer](INSTALL.md#prepare-the-computer).
 
 ```sh

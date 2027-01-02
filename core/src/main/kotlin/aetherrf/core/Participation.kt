@@ -117,6 +117,16 @@ class Participation(
     /** Changes what the station may ask for. */
     fun offer(offers: Offers) { this.offers = offers }
 
+    /** What the station has heard of last. */
+    var offered: Offers? = null
+        private set
+
+    /** Whether the station trusts this phone. If it did not, it is asked again, because an owner may have changed that just now. */
+    internal suspend fun trusts(): Boolean {
+        if (state.value.trusted != true) { told = null; tell(clock.instant(), inSight = true) }
+        return state.value.trusted == true
+    }
+
     /** Turns senses off and on. A look that is under way ends at once, and what it found before is not reported any more. */
     fun switch(off: Set<Sense>) {
         val before = this.off
@@ -247,8 +257,9 @@ class Participation(
             if (now < maxOf(tellsAgain, waitsUntil)) return
             val can = state.value.trusted != null
             val what = DeviceSaid("app", version, every.seconds, less.paused, sensesSaid(state.value, off, less, can && offers.ask), offers.said().takeIf { can })
-            if (what == told && !again) return
+            if (what == told && !again) { offered = offers; return } // It knows this already.
             again = false
+            val offers = offers
             val answer = try {
                 station.say(what)
             } catch (_: NoAnswer) { return } catch (e: Refused) {
@@ -257,6 +268,7 @@ class Participation(
                 return mutable.update { it.copy(trusted = null) }
             }
             told = what
+            offered = offers
             toldAt = now
             val before = off
             mutable.update { it.copy(less = Less(answer.paused, answer.pace_seconds, answer.off), trusted = answer.trusted) }

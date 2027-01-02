@@ -45,6 +45,9 @@ class SimulatedPhones(private val now: () -> Instant) {
     val lastPlaces: MutableList<JsonObject> = java.util.concurrent.CopyOnWriteArrayList()
     /** Whether root is on. Without it no phone can be found. */
     @Volatile var root = true
+    /** A newer station begins no search after the person refused one, until the phone offered none once. An older one does. */
+    @Volatile var holds = false
+    @Volatile var refusedAt: Instant? = null
     /** Every answer to a request, as "id state". */
     val replies: MutableList<String> = java.util.concurrent.CopyOnWriteArrayList()
     /** wait_seconds of each time that a phone came for its requests. */
@@ -66,7 +69,7 @@ class SimulatedPhones(private val now: () -> Instant) {
 
     /** Root looks for the phone, or lets it ring once more. */
     fun search(ring: Boolean = false): Asked = lock.withLock {
-        check(root && trusted && "find" in offers()) { "409 invalid_state" }
+        check(root && trusted && "find" in offers() && refusedAt == null) { "409 invalid_state" }
         val one = asked.values.firstOrNull { it.kind == "find" && it.open } ?: Asked("req_${asked.size + 1}", "find", "", false, "owner", now(), now().plusSeconds(86_400)).also { asked[it.id] = it }
         if (ring) one.ring++
         more.signalAll()
@@ -111,6 +114,7 @@ class SimulatedPhones(private val now: () -> Instant) {
         if (at != null) { found += at; if (one.firstAt == null) { one.firstAt = now(); one.until = now().plusSeconds(1800) } }
         body.text("rang")?.let { one.rang = it.toInt() }
         replies += "${one.id} $state"
+        if (holds && one.kind == "find" && state == "refused") refusedAt = now()
         one.state = state!!; one.open = state == "taken" || one.kind == "find" && body.text("reason") in setOf("location_off", "battery_saver", "screen_off", "try_later"); one.reason = body.text("reason"); one.answer = body.text("answer"); one.lookedAt = lookedAt
         return 200 to if (one.open) """{"open":true,"request":${one.json()}}""" else """{"open":false}"""
     }
@@ -133,6 +137,7 @@ class SimulatedPhones(private val now: () -> Instant) {
         val hows = mapOf("look" to setOf("itself", "tap"), "find" to setOf("itself"), "show" to setOf("tap"), "tell" to setOf("itself"), "ask" to setOf("tap"))
         if (body["offers"]?.jsonArray?.any { it.jsonObject.text("how") !in hows[it.jsonObject.text("offer")].orEmpty() } == true) bad()
         said += body
+        if ("find" !in offers()) refusedAt = null
     }
 
     fun close() = lock.withLock { more.signalAll() }

@@ -30,6 +30,7 @@ Each document opens with its contents, and ends with **See also**, which leads t
 | Repair something | [Installing](INSTALL.md#when-it-does-not-work), [joining](USE.md#join), [in the background](USE.md#with-the-screen-off) | [What it says](USE.md#what-it-says) |
 | Know how the phone and the station prove who they are | [How a sign-in is confirmed](SIGN_IN.md) | [What comes next](SIGN_IN.md#what-comes-next) |
 | Know what the station learns about you | [What leaves the phone](PRIVACY.md) | [Turn it off](USE.md#turn-it-off) |
+| Carry it with you every day | [A release with your own key](INSTALL.md#for-every-day) | [Your signing key](SIGNING.md) |
 | Install a new version over the old one | [One key for every update](INSTALL.md#one-key-for-every-update) | [Your signing key](SIGNING.md) |
 | Know what works, and what nobody tried on a phone | [README](../README.md) | [Changelog](../CHANGELOG.md) |
 | Change the app, as a person or an agent | [Rules](DEVELOP.md#rules) | [By subject](#by-subject), [Build and test](DEVELOP.md#build-and-test) |
@@ -51,6 +52,8 @@ Each document opens with its contents, and ends with **See also**, which leads t
 | Network and dead spots | [The network](ANDROID.md#the-network-and-installing), [the map](USE.md#the-screens) | [`NetworkSense`](../app/src/main/kotlin/aetherrf/app/sense/NetworkSense.kt), [`Participation`](../core/src/main/kotlin/aetherrf/core/Participation.kt) | [`ParticipationTest`](../core/src/test/kotlin/aetherrf/core/ParticipationTest.kt), [`PhoneSensesTest`](../app/src/test/kotlin/aetherrf/app/PhoneSensesTest.kt) |
 | Reports: what and when | [A whole report](PRIVACY.md#a-whole-report), [how often](USE.md#with-the-screen-off) | [`Finding`](../core/src/main/kotlin/aetherrf/core/Finding.kt), [`Participation`](../core/src/main/kotlin/aetherrf/core/Participation.kt) | [`ParticipationTest`](../core/src/test/kotlin/aetherrf/core/ParticipationTest.kt), [`TooManyTest`](../core/src/test/kotlin/aetherrf/core/TooManyTest.kt) |
 | Reports that wait | [What stays on the phone](PRIVACY.md#what-stays-on-the-phone) | [`Outbox`](../core/src/main/kotlin/aetherrf/core/Outbox.kt), [`ReportStore`](../app/src/main/kotlin/aetherrf/app/store/ReportStore.kt) | [`BackgroundTest`](../core/src/test/kotlin/aetherrf/core/BackgroundTest.kt), [`ReportStoreTest`](../app/src/test/kotlin/aetherrf/app/ReportStoreTest.kt) |
+| An answer that is not as it should be | [What it says](USE.md#what-it-says) | [`StationClient`](../core/src/main/kotlin/aetherrf/core/StationClient.kt), [`Finding`](../core/src/main/kotlin/aetherrf/core/Finding.kt), [`Fragments`](../core/src/main/kotlin/aetherrf/core/Fragments.kt), [`PhoneEars`](../app/src/main/kotlin/aetherrf/app/play/PhoneEars.kt) | [`OddAnswersTest`](../core/src/test/kotlin/aetherrf/core/OddAnswersTest.kt), [`PicturesTest`](../app/src/test/kotlin/aetherrf/app/PicturesTest.kt) |
+| Screenshots and the list of recent apps | [What stays on the phone](PRIVACY.md#what-stays-on-the-phone) | [`MainActivity`](../app/src/main/kotlin/aetherrf/app/MainActivity.kt), [`OwnPlace`](../app/src/main/kotlin/aetherrf/app/ui/OwnPlace.kt) | [`PicturesTest`](../app/src/test/kotlin/aetherrf/app/PicturesTest.kt) |
 | What the station asks this phone for | [When your station asks](USE.md#when-your-station-asks), [what it learns](PRIVACY.md#what-the-phone-says-about-itself) | [`Requests`](../core/src/main/kotlin/aetherrf/core/Requests.kt), [`Answers`](../app/src/main/kotlin/aetherrf/app/Answers.kt), [`AskedCards`](../app/src/main/kotlin/aetherrf/app/ui/AskedCards.kt) | [`RequestsTest`](../core/src/test/kotlin/aetherrf/core/RequestsTest.kt), [`PhoneContract`](../core/src/test/kotlin/aetherrf/core/PhoneContract.kt), [`AsksModelTest`](../app/src/test/kotlin/aetherrf/app/AsksModelTest.kt), [`AsksScreensTest`](../app/src/test/kotlin/aetherrf/app/AsksScreensTest.kt) |
 | Finding a lost phone, and its last place | [Find a lost phone](USE.md#find-a-lost-phone), [the exact place](PRIVACY.md#the-exact-place) | [`Search`](../core/src/main/kotlin/aetherrf/core/Search.kt), [`PhoneFinder`](../app/src/main/kotlin/aetherrf/app/sense/PhoneFinder.kt) | [`SearchTest`](../core/src/test/kotlin/aetherrf/core/SearchTest.kt), [`PhoneContract`](../core/src/test/kotlin/aetherrf/core/PhoneContract.kt), [`PhoneFinderTest`](../app/src/test/kotlin/aetherrf/app/PhoneFinderTest.kt), [`AsksModelTest`](../app/src/test/kotlin/aetherrf/app/AsksModelTest.kt) |
 | What the phone says about itself, and doing less when asked | [When it asks for less](USE.md#when-it-asks-for-less), [what it says](PRIVACY.md#what-the-phone-says-about-itself) | [`Device`](../core/src/main/kotlin/aetherrf/core/Device.kt), [`Participation`](../core/src/main/kotlin/aetherrf/core/Participation.kt) | [`DeviceSaysTest`](../core/src/test/kotlin/aetherrf/core/DeviceSaysTest.kt), [`PhoneContract`](../core/src/test/kotlin/aetherrf/core/PhoneContract.kt) |
@@ -80,6 +83,7 @@ What all of it comes together in is [`AppModel`](../app/src/main/kotlin/aetherrf
 - [Prepare the computer](INSTALL.md#prepare-the-computer)
 - [With Android Studio](INSTALL.md#with-android-studio), also [without a cable](INSTALL.md#without-a-cable)
 - [Build the package, and install it with adb](INSTALL.md#build-the-package-and-install-it-with-adb)
+- [For every day](INSTALL.md#for-every-day): a release with your own key, not the debug app
 - [An APK that you were given](INSTALL.md#an-apk-that-you-were-given)
 - [An APK without a computer](INSTALL.md#an-apk-without-a-computer)
 - [Is it the right one?](INSTALL.md#is-it-the-right-one)
@@ -111,6 +115,7 @@ What all of it comes together in is [`AppModel`](../app/src/main/kotlin/aetherrf
 
 - [A whole report](PRIVACY.md#a-whole-report), word for word
 - [What the phone says about itself](PRIVACY.md#what-the-phone-says-about-itself): its version, its senses and what you allow
+- [When it joins](PRIVACY.md#when-it-joins): the name that you gave the phone
 - [The exact place](PRIVACY.md#the-exact-place): the only two cases in which it leaves the phone
 - [What the phone measures](PRIVACY.md#what-the-phone-measures), and what is left of it when it is sent
 - [What stays on the phone](PRIVACY.md#what-stays-on-the-phone): the login, reports that wait, the camera
@@ -120,6 +125,7 @@ What all of it comes together in is [`AppModel`](../app/src/main/kotlin/aetherrf
 ### [Signing](SIGNING.md)
 
 - [Make the key](SIGNING.md#make-the-key)
+- [Build a release](SIGNING.md#build-a-release)
 - [Sign an APK that you were given](SIGNING.md#sign-an-apk-that-you-were-given)
 - [Let GitHub sign](SIGNING.md#let-github-sign)
 

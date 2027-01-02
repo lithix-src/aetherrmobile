@@ -181,4 +181,13 @@ class AndroidKeeperTest {
         notifications.setNotificationsEnabled(false)
         assertFalse(keeper.mayTell())
     }
+
+    @Test fun `what turns something off asks for the screen lock, and silence does not`() {
+        takesPart()
+        fun locked(one: Notification) = one.actions.filter { a -> a.isAuthenticationRequired }.map { a -> a.title.toString() }
+        assertEquals(listOf("Stop"), locked(app.notices.goesOn(it.model.shown.value)))
+        app.notices.search(aetherrf.core.Searching("req_1", ringing = true))
+        assertEquals(listOf("End the search"), locked(notifications.getNotification(Notices.SEARCH_ID)))
+        app.notices.search(null)
+    }
 }

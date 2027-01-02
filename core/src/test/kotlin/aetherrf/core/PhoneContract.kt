@@ -50,6 +50,10 @@ abstract class PhoneContract {
     protected abstract suspend fun find(id: String, ring: Boolean)
     protected abstract suspend fun found(id: String): String
 
+    /** Whether the station keeps to a no, and whether it has no exact place any more. */
+    protected abstract suspend fun holds(id: String): Boolean
+    protected abstract suspend fun forgot(id: String): Boolean
+
     @Test fun `root finds it and lets it ring, and it ends that itself`() = runBlocking<Unit> {
         start()
         turn()
@@ -68,6 +72,32 @@ abstract class PhoneContract {
         turn()
         newest(id).let { assertTrue("refused" in it, it) }
         assertTrue("51.4779" !in owner.get("/v1/mesh?hours=1"))
+    }
+
+    @Test fun `after the person ended a search none begins until they allow it again, and then it does`() = runBlocking<Unit> {
+        start()
+        turn()
+        trust(id)
+        rootOn()
+        turn()
+        find(id, ring = false)
+        turn()
+        search.stop()
+        turn()
+        assumeTrue(holds(id), "This station lets another search begin at once. The phone refuses it")
+        assertFailsWith<Exception> { find(id, ring = false) }
+        part.offer(offers.refused())
+        turn()
+        assertFailsWith<Exception> { find(id, ring = false) }
+        part.offer(offers.anew())
+        turn()
+        assertEquals(Searches.ANEW, part.offered?.searches)
+        assertTrue(forgot(id))
+        part.offer(offers)
+        turn()
+        find(id, ring = false)
+        turn()
+        assertTrue("51.4779" in found(id), found(id))
     }
 
     @Test fun `it says where it is before its battery is empty`() = runBlocking<Unit> {
@@ -125,7 +155,7 @@ abstract class PhoneContract {
 }
 
 class SimulatedPhoneContract : PhoneContract() {
-    private val station = SimulatedStation().apply { phones.knows = SimulatedPhones.Knows.REQUESTS }
+    private val station = SimulatedStation().apply { phones.knows = SimulatedPhones.Knows.REQUESTS; phones.holds = true }
     override val url get() = station.url
     override val ownerSecret get() = station.owner.secret
     override suspend fun ask(id: String, body: String) { val kind = Regex(""""kind":"(\w+)"""").find(body)!!.groupValues[1]; station.phones.ask(kind, body.substringAfter(""""$kind":""", "").dropLast(1)) }
@@ -134,6 +164,8 @@ class SimulatedPhoneContract : PhoneContract() {
     override suspend fun less(id: String, body: String) { station.phones.less = body }
     override suspend fun rootOn() { station.phones.root = true }
     override suspend fun find(id: String, ring: Boolean) { station.phones.search(ring) }
+    override suspend fun holds(id: String) = true
+    override suspend fun forgot(id: String) = station.phones.refusedAt == null
     override suspend fun found(id: String) = station.phones.run { "$found ${if (lastPlaces.isEmpty()) "" else "low_battery $lastPlaces"}" }
     @AfterTest fun close() = station.close()
 }
@@ -150,6 +182,8 @@ class RealPhoneContract : PhoneContract() {
     override suspend fun rootOn() { station!!.ownComputer.run { post("/v1/admin/root/recovery-codes", """{"replace":true}"""); post("/v1/admin/root") } }
     override suspend fun find(id: String, ring: Boolean) { station!!.ownComputer.put("/v1/admin/device-logins/$id/find", """{"ring":$ring}""") }
     override suspend fun found(id: String) = station!!.ownComputer.get("/v1/admin/device-logins/$id/find")
+    override suspend fun holds(id: String) = "refused_at" in found(id)
+    override suspend fun forgot(id: String) = "51.4779" !in found(id)
 
     @BeforeTest fun start() {
         assumeTrue(RealStation.program != null, "AETHERRF_TEST_STATION is not set, so the station's own program was not tried")

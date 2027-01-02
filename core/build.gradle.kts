@@ -18,11 +18,11 @@ kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17; allWarningsAsErrors = t
 
 dependencies {
     api("com.squareup.okhttp3:okhttp:5.5.1")
-    api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     // Makes certificates for the simulated station.
     testFixturesApi("com.squareup.okhttp3:okhttp-tls:5.5.1")
-    testFixturesImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    testFixturesImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     testImplementation(kotlin("test"))
 }
 

@@ -57,6 +57,10 @@ class Search(
     private val trusted: () -> Boolean,
     /** When the last place was sent, if the app sent it before it was closed. */
     lastSent: Instant?,
+    /** Whether the person ended a search, and did not allow another one since. */
+    private val refuses: () -> Boolean = { false },
+    /** An exact place leaves the phone now. Whether it arrives is not known yet. */
+    private val placed: (Instant) -> Unit = {},
     private val sent: (Instant) -> Unit,
 ) {
     private val mutable = MutableStateFlow<Searching?>(null)
@@ -73,12 +77,12 @@ class Search(
     private var waits: FixSaid? = null
     private var lastAgain = Instant.MIN
 
-    /** One step of a search, which the station asks for only while root trusts this phone. say tells the station, and returns the search as it is then, or null once it is over. */
+    /** One step of a search. The station asks for it only while root trusts this phone, and the phone checks that too. say tells the station, and returns the search as it is then, or null once it is over. */
     internal suspend fun step(id: String, ring: Int?, every: Long, say: suspend (Said) -> Int?) {
         if (mine != id) begins(id) // It stays the same one while the app is closed and opened.
-        val why = when { !offered() -> "not_offered"; !finder.mayShow() -> "no_permission"; else -> null }
+        val why = when { !offered() || !trusted() -> "not_offered"; !finder.mayShow() -> "no_permission"; else -> null }
         if (why != null) { over(); say(Said("cannot", reason = why)); return }
-        if (stopped == id) { say(Said("refused")); return }
+        if (stopped == id || refuses()) { over(); say(Said("refused")); return }
         show((state.value ?: Searching(id)))
         firstAt?.let { if (Duration.between(it, clock.instant()) >= LASTS) { say(Said("done")); return over() } }
         rings(ring)
@@ -86,7 +90,8 @@ class Search(
         if (Duration.between(maxOf(triedAt, Instant.EPOCH), clock.instant()) < Duration.ofSeconds(every.coerceIn(30, 900))) return
         val now = finder.exact()
         // Android can need half a minute, and the person may have ended it meanwhile.
-        if (state.value?.id != id || !offered() || !finder.mayShow()) return
+        if (state.value?.id != id || !offered() || !trusted() || !finder.mayShow()) return
+        if (now is Exact.At) placed(clock.instant())
         val next = when (now) {
             is Exact.Not -> say(Said("cannot", reason = now.reason))
             is Exact.At -> say(Said("taken", found = FixSaid(now.fix, finder.battery()))).also { if (it != null) { firstAt = firstAt ?: clock.instant(); show(state.value?.copy(sentAt = clock.instant())) } }
@@ -128,6 +133,7 @@ class Search(
         val fix = waits ?: FixSaid((finder.exact() as? Exact.At ?: return).fix, percent).also { waits = it }
         if (!may()) { waits = null; return }
         try {
+            placed(clock.instant())
             station.put("/v1/me/device/last-place", json.encodeToString(fix))
             told = true
             waits = null

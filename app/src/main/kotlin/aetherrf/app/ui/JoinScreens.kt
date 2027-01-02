@@ -174,7 +174,7 @@ fun AllowScreen(shown: Shown, endOwner: () -> Unit, answered: (Boolean) -> Unit)
         Button("Take part", Kind.MAIN) { answered(true) }
         Button(if (shown.reads) "Only look, do not take part" else "Not now") { answered(false) }
     }) {
-        shown.ownerStays?.let { OwnerStays(it, shown.said, endOwner) }
+        shown.ownerStays?.let { OwnerStays(it, shown.ownerHere, shown.said, endOwner) }
         Note("The station gave this phone a login. It may ${may(shown.scopes)}.", Ink.soft)
         Words("You can say no. The app then says “could not look”, and never “nothing found”.", Type.text(15, color = Ink.soft))
         Card("YOUR CHOICE", Ink.lime) {
@@ -214,11 +214,11 @@ private fun ColumnScope.Choice(icon: ImageVector, title: String, below: String, 
 
 /** The owner's login of the code could not be ended, and whoever has the code still controls the station. */
 @Composable
-fun OwnerStays(name: String, said: String?, endOwner: () -> Unit) = Card("STILL VALID", Ink.amber) {
+fun OwnerStays(name: String, here: Boolean, said: String?, endOwner: () -> Unit) = Card("STILL VALID", Ink.amber) {
     Title("The code is still an owner’s login")
-    Note("This phone has its own login now, but the station did not end the one of the code. Try again, or end “$name” on the station’s page, under Settings, Access & agents.", Ink.soft)
+    Note("This phone has its own login now, but the station did not end the one of the code. ${if (here) "Try again, or end" else "The app does not have it any more, so end"} “$name” on the station’s page, under Settings, Access & agents.", Ink.soft)
     said?.let { Note(it, Ink.amberInk) }
-    Button("End it now", Kind.MAIN, press = endOwner)
+    Button(if (here) "End it now" else "I ended it there", Kind.MAIN, press = endOwner)
 }
 
 /** The station ends the login of this phone. If it does not, the person decides. */

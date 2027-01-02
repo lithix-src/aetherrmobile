@@ -10,8 +10,9 @@ data class Here(
     val as_of: String, val kinds: List<KindHere>, val news: List<News> = emptyList(), val news_summary: String = "",
     val looked_at: String? = null, val every_seconds: Int = 0, val round: Round? = null,
 ) {
-    val now: Instant get() = Instant.parse(as_of)
-    val lookedAt: Instant? get() = looked_at?.let(Instant::parse)
+    val now: Instant get() = moment(as_of)
+    val lookedAt: Instant? get() = looked_at?.let(::moment)
+    init { now; lookedAt } // So that no screen has to read one that is none.
 }
 
 @Serializable
@@ -50,7 +51,7 @@ data class Channel(val frequency_hz: Long, val title: String, val channel: Int? 
     val detected_by: List<Detected> = emptyList(),
 ) {
     /** by is station, or source for another device. found_at is absent if nobody knows. */
-    @Serializable data class Detected(val by: String, val name: String, val state: String, val source_id: String? = null, val basis: String? = null, val found_at: String? = null)
+    @Serializable data class Detected(val by: String, val name: String, val state: String, val source_id: String? = null, val basis: String? = null, val found_at: String? = null) { init { found_at?.let(::moment) } }
     /** channel is what a television shows, such as 9.1. */
     @Serializable data class Program(val number: Int, val channel: String? = null, val name: String? = null)
 }
