@@ -1,6 +1,6 @@
 # Proposed changes to the station's API
 
-Back to the [README](../README.md) and the [index](INDEX.md). For whoever builds the station. Read at commit `d701e45`. Nothing there was changed, and the app works without all of them. What the station's project agreed to on 2026-12-31 says so, and none of it is on its `main` yet.
+Back to the [README](../README.md) and the [index](INDEX.md). For whoever builds the station. Read at commit `d701e45`. Nothing there was changed, and the app works without all of them. What the station's project agreed to on 2026-12-31 says so, and none of it was on its `main` on 2027-01-02.
 
 ## Contents
 
@@ -32,8 +32,14 @@ The app says `nothing` for each technology that it saw before and that is gone.
 
 ## 3. A connection says when a new certificate is coming
 
-Agreed in another form, and not built yet: the code will also name the key of the certificate, which stays the same. The station makes a new certificate of its own when its addresses change, and before the old one ends. A phone that joined with the old fingerprint then
+Agreed in another form, and not built yet: the code will also name the [key](SIGN_IN.md#what-comes-next) of the certificate, which stays the same. The station makes a new certificate of its own when its addresses change, and before the old one ends. A phone that joined with the old fingerprint then
 trusts nothing at that address, which is right, and has to [join again](USE.md#join). While the old one is still valid, the station could tell a login the fingerprint of the next one.
+
+The station's draft of 2027-01-02 has `key` beside `cert`: the SHA-256 of the public key in its usual form (SubjectPublicKeyInfo, DER), as 64 lowercase hexadecimal digits. It fits Android. The app needs these three things written down:
+
+- `key` is only for the station's own port, and never for an address with a usual certificate such as Tailscale's.
+- A phone that joined before can take the key from the certificate that it trusts already. So it does not have to join again.
+- Another key at the address does not mean that the login ended. The app then sends nothing, and tries again later.
 
 ## 4. A channel says who found it
 
@@ -59,6 +65,7 @@ The station's one-time codes brought what stood here before: a code only for a d
 
 ## See also
 
+- [How a sign-in is confirmed](SIGN_IN.md): what the app and the station do today.
 - [A whole report](PRIVACY.md#a-whole-report): what the app sends today.
 - [Against the station's own program](DEVELOP.md#against-the-stations-own-program): how to try a changed station with the app.
 - At the station: [reports from a program](https://github.com/lithix-src/aethrf/blob/main/docs/MESH.md#from-a-program) and its [contract](https://github.com/lithix-src/aethrf/blob/main/docs/specs/CONTRACT.md).
