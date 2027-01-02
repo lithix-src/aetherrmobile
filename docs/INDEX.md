@@ -11,6 +11,7 @@ Each document opens with its contents, and ends with **See also**, which leads t
 - [By document](#by-document): everything that there is
   - [Install](#install)
   - [Use](#use)
+  - [How a sign-in is confirmed](#how-a-sign-in-is-confirmed)
   - [Privacy](#privacy)
   - [Signing](#signing)
   - [Branches and releases](#branches-and-releases)
@@ -27,6 +28,7 @@ Each document opens with its contents, and ends with **See also**, which leads t
 | Get the app on your phone | [Install](INSTALL.md) | [Join](USE.md#join) |
 | Know what a screen or a message means | [What it says](USE.md#what-it-says) | [What Android allows](ANDROID.md) |
 | Repair something | [Installing](INSTALL.md#when-it-does-not-work), [joining](USE.md#join), [in the background](USE.md#with-the-screen-off) | [What it says](USE.md#what-it-says) |
+| Know how the phone and the station prove who they are | [How a sign-in is confirmed](SIGN_IN.md) | [What comes next](SIGN_IN.md#what-comes-next) |
 | Know what the station learns about you | [What leaves the phone](PRIVACY.md) | [Turn it off](USE.md#turn-it-off) |
 | Install a new version over the old one | [One key for every update](INSTALL.md#one-key-for-every-update) | [Your signing key](SIGNING.md) |
 | Know what works, and what nobody tried on a phone | [README](../README.md) | [Changelog](../CHANGELOG.md) |
@@ -38,9 +40,10 @@ Each document opens with its contents, and ends with **See also**, which leads t
 
 | Subject | Read | Code | Tests |
 | --- | --- | --- | --- |
-| Joining, one-time codes, the certificate | [Join](USE.md#join), [the login](PRIVACY.md#what-stays-on-the-phone), [certificates](ANDROID.md#the-network-and-installing) | [`Join`](../core/src/main/kotlin/aetherrf/core/Join.kt), [`OneCertificate`](../core/src/main/kotlin/aetherrf/core/OneCertificate.kt), [`LoginStore`](../app/src/main/kotlin/aetherrf/app/store/LoginStore.kt), [`JoinScreens`](../app/src/main/kotlin/aetherrf/app/ui/JoinScreens.kt), [`Scanner`](../app/src/main/kotlin/aetherrf/app/ui/Scanner.kt) | [`JoinTest`](../core/src/test/kotlin/aetherrf/core/JoinTest.kt), [`DeviceCodeTest`](../core/src/test/kotlin/aetherrf/core/DeviceCodeTest.kt), [`CertificateTest`](../core/src/test/kotlin/aetherrf/core/CertificateTest.kt), [`DeviceModelTest`](../app/src/test/kotlin/aetherrf/app/DeviceModelTest.kt) |
-| What the login may do | [The three choices](USE.md#join) | [`Rights`](../core/src/main/kotlin/aetherrf/core/Rights.kt), [`PhoneScreen`](../app/src/main/kotlin/aetherrf/app/ui/PhoneScreen.kt) | [`DeviceContract`](../core/src/test/kotlin/aetherrf/core/DeviceContract.kt), [`DeviceScreensTest`](../app/src/test/kotlin/aetherrf/app/DeviceScreensTest.kt) |
-| Leaving the station | [Turn it off](USE.md#turn-it-off), [Remove it](INSTALL.md#remove-it), [what the station keeps](PRIVACY.md#what-the-station-keeps) | [`Leaving`](../app/src/main/kotlin/aetherrf/app/Leaving.kt), [`StationClient`](../core/src/main/kotlin/aetherrf/core/StationClient.kt) | [`DeviceModelTest`](../app/src/test/kotlin/aetherrf/app/DeviceModelTest.kt) |
+| Joining, one-time codes, the certificate | [Join](USE.md#join), [from a code to a login](SIGN_IN.md#from-a-code-to-a-login), [the certificate](SIGN_IN.md#the-stations-certificate), [the login](PRIVACY.md#what-stays-on-the-phone), [certificates](ANDROID.md#the-network-and-installing) | [`Join`](../core/src/main/kotlin/aetherrf/core/Join.kt), [`OneCertificate`](../core/src/main/kotlin/aetherrf/core/OneCertificate.kt), [`LoginStore`](../app/src/main/kotlin/aetherrf/app/store/LoginStore.kt), [`JoinScreens`](../app/src/main/kotlin/aetherrf/app/ui/JoinScreens.kt), [`Scanner`](../app/src/main/kotlin/aetherrf/app/ui/Scanner.kt) | [`JoinTest`](../core/src/test/kotlin/aetherrf/core/JoinTest.kt), [`DeviceCodeTest`](../core/src/test/kotlin/aetherrf/core/DeviceCodeTest.kt), [`CertificateTest`](../core/src/test/kotlin/aetherrf/core/CertificateTest.kt), [`DeviceModelTest`](../app/src/test/kotlin/aetherrf/app/DeviceModelTest.kt) |
+| What the login may do | [The three choices](USE.md#join), [their scopes](SIGN_IN.md#what-the-login-may-do) | [`Rights`](../core/src/main/kotlin/aetherrf/core/Rights.kt), [`PhoneScreen`](../app/src/main/kotlin/aetherrf/app/ui/PhoneScreen.kt) | [`DeviceContract`](../core/src/test/kotlin/aetherrf/core/DeviceContract.kt), [`DeviceScreensTest`](../app/src/test/kotlin/aetherrf/app/DeviceScreensTest.kt) |
+| Leaving the station, and a login that ended | [Turn it off](USE.md#turn-it-off), [when the login ends](SIGN_IN.md#when-the-login-ends), [Remove it](INSTALL.md#remove-it), [what the station keeps](PRIVACY.md#what-the-station-keeps) | [`Leaving`](../app/src/main/kotlin/aetherrf/app/Leaving.kt), [`StationClient`](../core/src/main/kotlin/aetherrf/core/StationClient.kt) | [`DeviceModelTest`](../app/src/test/kotlin/aetherrf/app/DeviceModelTest.kt) |
+| Root, which the app cannot unlock yet | [A second proof](SIGN_IN.md#root-a-second-proof) |  |  |
 | Cell towers | [What the counts mean](USE.md#what-the-counts-mean), [limits](ANDROID.md#what-the-phone-may-sense), [a proposal](API_PROPOSALS.md#2-one-answer-about-cell-towers-for-each-square) | [`Cells`](../core/src/main/kotlin/aetherrf/core/Cells.kt), [`PhoneSenses`](../app/src/main/kotlin/aetherrf/app/sense/PhoneSenses.kt) | [`CellsTest`](../core/src/test/kotlin/aetherrf/core/CellsTest.kt), [`PhoneSensesTest`](../app/src/test/kotlin/aetherrf/app/PhoneSensesTest.kt) |
 | Wi-Fi and Bluetooth | [What the counts mean](USE.md#what-the-counts-mean), [limits](ANDROID.md#what-the-phone-may-sense) | [`Nearby`](../core/src/main/kotlin/aetherrf/core/Nearby.kt), [`WifiSense`](../app/src/main/kotlin/aetherrf/app/sense/WifiSense.kt), [`BluetoothSense`](../app/src/main/kotlin/aetherrf/app/sense/BluetoothSense.kt) | [`NearbyTest`](../core/src/test/kotlin/aetherrf/core/NearbyTest.kt), [`NearbySensesTest`](../app/src/test/kotlin/aetherrf/app/NearbySensesTest.kt) |
 | Magnetic field | [What the counts mean](USE.md#what-the-counts-mean), [why it is not sent](API_PROPOSALS.md#1-a-kind-for-the-magnetic-field) | [`Sense`](../core/src/main/kotlin/aetherrf/core/Sense.kt), [`FieldSense`](../app/src/main/kotlin/aetherrf/app/sense/FieldSense.kt) | [`SwitchesTest`](../core/src/test/kotlin/aetherrf/core/SwitchesTest.kt), [`FieldSenseTest`](../app/src/test/kotlin/aetherrf/app/FieldSenseTest.kt) |
@@ -93,6 +96,16 @@ What all of it comes together in is [`AppModel`](../app/src/main/kotlin/aetherrf
 - [When your station asks](USE.md#when-your-station-asks), also [to find a lost phone](USE.md#find-a-lost-phone), and [for less](USE.md#when-it-asks-for-less)
 - [With the screen off](USE.md#with-the-screen-off)
 - [Turn it off](USE.md#turn-it-off)
+
+### [How a sign-in is confirmed](SIGN_IN.md)
+
+- [What proves what](SIGN_IN.md#what-proves-what): the phone to the station, the station to the phone, and you to both
+- [From a code to a login](SIGN_IN.md#from-a-code-to-a-login)
+- [What the login may do](SIGN_IN.md#what-the-login-may-do)
+- [The station's certificate](SIGN_IN.md#the-stations-certificate)
+- [When the login ends](SIGN_IN.md#when-the-login-ends)
+- [Root: a second proof](SIGN_IN.md#root-a-second-proof), which the app does not have yet
+- [What comes next](SIGN_IN.md#what-comes-next)
 
 ### [Privacy](PRIVACY.md)
 
@@ -158,6 +171,7 @@ The station is another repository. These are the ones that the app depends on, o
 | Phones and others as sources, and what is done with their data | [MESH.md](https://github.com/lithix-src/aethrf/blob/main/docs/MESH.md) |
 | Reaching it with Tailscale or at home | [PHONE.md](https://github.com/lithix-src/aethrf/blob/main/docs/PHONE.md) |
 | Logins, and codes that work once | [CLIENTS.md](https://github.com/lithix-src/aethrf/blob/main/docs/CLIENTS.md), [the authority matrix](https://github.com/lithix-src/aethrf/blob/main/docs/specs/AUTH_MATRIX.md) |
+| Root: the fingerprint before what only an owner may do | [ROOT.md](https://github.com/lithix-src/aethrf/blob/main/docs/ROOT.md) |
 | What each answer means | [CONTRACT.md](https://github.com/lithix-src/aethrf/blob/main/docs/specs/CONTRACT.md), [openapi.yaml](https://github.com/lithix-src/aethrf/blob/main/api/openapi.yaml) |
 | Refreshing, channels and television | [REFRESH.md](https://github.com/lithix-src/aethrf/blob/main/docs/REFRESH.md), [CHANNELS.md](https://github.com/lithix-src/aethrf/blob/main/docs/CHANNELS.md), [TELEVISION.md](https://github.com/lithix-src/aethrf/blob/main/docs/TELEVISION.md) |
 | Its agent, its model and its voice | [DISCUSS.md](https://github.com/lithix-src/aethrf/blob/main/docs/DISCUSS.md), [MODELS.md](https://github.com/lithix-src/aethrf/blob/main/docs/MODELS.md), [VOICE.md](https://github.com/lithix-src/aethrf/blob/main/docs/VOICE.md) |

@@ -36,8 +36,9 @@ New here? [Install](INSTALL.md) it first.
 - **The code works once.** The phone makes a secret of its own, and the station gets only its SHA-256. If the answer gets lost, press **Join** again, also later or after the app was closed. The same phone gets the same login.
 - **“Somebody used this code before this phone”?** If that was not you, revoke this login at the station at once, under Settings, Access & agents. Then make a new code.
 - **Which address?** With [Tailscale](https://github.com/lithix-src/aethrf/blob/main/docs/PHONE.md#tailscale), turn it on, on the phone and on the station's computer. The code for the station's own port works only in the same network, such as your Wi-Fi at home.
-  It names the station's own certificate, and the app takes no other. If the station makes a new one, for example for a new address, join again.
+  It names the station's own certificate, and the app takes no other. If the station makes [a new one](SIGN_IN.md#the-stations-certificate), for example for a new address, join again.
 - **To change what a phone may do**, disconnect it and join again with another code.
+- **What makes this safe** is in [How a sign-in is confirmed](SIGN_IN.md).
 
 ### With a station that has no “Add a device”
 
@@ -191,6 +192,7 @@ It also reports sooner, after you moved to another square or the network changed
 
 ## See also
 
+- [How a sign-in is confirmed](SIGN_IN.md): what the code, the login and the certificate prove.
 - [Install](INSTALL.md): updating, another computer, and [removing it](INSTALL.md#remove-it).
 - [What leaves the phone](PRIVACY.md): a whole report, word for word.
 - [What Android allows](ANDROID.md): why the app says “could not look”.

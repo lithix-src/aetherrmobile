@@ -32,7 +32,7 @@ What each “could not look” is on the screen: [what the app says](USE.md#what
 | --- | --- | --- |
 | VPN | Tailscale stays up when the network under it is gone | Looks at the networks under the VPN to know whether there is one |
 | Local network | [Android 17 wants a permission](https://developer.android.com/privacy-and-security/local-network-permission) from apps made for it | Is made for Android 16 (`targetSdk` 36), which needs none |
-| The station's own certificate | Android trusts none that a station made itself, and an app may [bring a check of its own](https://developer.android.com/privacy-and-security/security-ssl) | Takes exactly the certificate whose SHA-256 is in the [code](USE.md#join), and no other. Everywhere else Android checks as usual |
+| The station's own certificate | Android trusts none that a station made itself, and an app may [bring a check of its own](https://developer.android.com/privacy-and-security/security-ssl) | Takes exactly the certificate whose SHA-256 is in the [code](SIGN_IN.md#the-stations-certificate), and no other. Everywhere else Android checks as usual |
 | Developer registration | [Installing by cable stays as it is](https://developer.android.com/developer-verification/guides). Without one, Android [may make you wait](INSTALL.md#an-apk-without-a-computer) | Nothing for now |
 
 ## Sound, television and the microphone
