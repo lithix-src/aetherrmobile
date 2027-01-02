@@ -10,6 +10,9 @@ import java.util.Base64
 
 enum class Medium { LISTEN, WATCH }
 
+/** Whether a phone can play sound with so many samples each second. Android ends an app that asks it for less or more. */
+fun playable(rateHz: Int) = rateHz in 4_000..192_000
+
 @Serializable
 data class LiveJob(val id: String, val state: String, val reason: String? = null)
 

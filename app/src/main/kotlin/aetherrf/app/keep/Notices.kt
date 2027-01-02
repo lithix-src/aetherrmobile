@@ -34,7 +34,7 @@ class Notices(private val context: Context) {
         val (title, text) = notice(shown)
         return notification(GOES_ON, title, text).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setCategory(Notification.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(action("Open", open())).addAction(action("Stop", service(1, KeepService.STOP))).build()
+            .addAction(action("Open", open())).addAction(behindLock("Stop", service(1, KeepService.STOP))).build()
     }
 
     fun update(shown: Shown) = show(ID, goesOn(shown))
@@ -55,9 +55,9 @@ class Notices(private val context: Context) {
     /** It stands there for as long as the station gets the exact place, because a search is never secret. */
     fun search(searching: Searching?) {
         if (searching == null) return manager.cancel(SEARCH_ID)
-        val one = notification(SEARCH, "This phone is being looked for", "Your station gets its exact place, for at most 30 minutes.").setOngoing(true).setOnlyAlertOnce(true)
+        val one = notification(SEARCH, "This phone is being looked for", "Your station gets its exact place, for at most 30 minutes in each search.").setOngoing(true).setOnlyAlertOnce(true)
         if (searching.ringing) one.addAction(action("Stop ringing", service(2, KeepService.HUSH)))
-        show(SEARCH_ID, one.addAction(action("End the search", service(3, KeepService.END_SEARCH))).build())
+        show(SEARCH_ID, one.addAction(behindLock("End the search", service(3, KeepService.END_SEARCH))).build())
     }
 
     fun sentLast(at: Instant) = show(LAST_ID, notification(SEARCH, "The battery is low", "At ${clock(at)} this phone sent its exact place to your station, once. It is kept there for up to 24 hours.").setAutoCancel(true).build())
@@ -74,6 +74,9 @@ class Notices(private val context: Context) {
     private fun service(code: Int, what: String) = PendingIntent.getService(context, code, Intent(context, KeepService::class.java).setAction(what), PendingIntent.FLAG_IMMUTABLE)
     private fun open(): PendingIntent = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
     private fun action(name: String, does: PendingIntent) = Notification.Action.Builder(null as Icon?, name, does).build()
+
+    /** For what only the person with the key to this phone may do. Android asks for the screen lock first. */
+    private fun behindLock(name: String, does: PendingIntent) = Notification.Action.Builder(null as Icon?, name, does).setAuthenticationRequired(true).build()
 
     companion object {
         const val ID = 1

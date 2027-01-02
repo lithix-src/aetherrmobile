@@ -6,6 +6,9 @@ import java.time.Instant
 /** Whether the station may have this phone look again: never, after a tap, or by itself. For the last one the station has to trust the phone too. */
 enum class LookAgain { OFF, TAP, ITSELF }
 
+/** What becomes of a search of root: it may begin, or the person ended one and no other may begin. ANEW is from when they allow it again until the station knows. */
+enum class Searches { ALLOWED, REFUSED, ANEW }
+
 /** What the person lets the station ask for. Everything is off until they turn it on. */
 @Serializable
 data class Offers(
@@ -14,8 +17,15 @@ data class Offers(
     val atOnce: Boolean = false,
     /** Root may look for the phone, and gets its exact place then, and once before the battery is empty. */
     val find: Boolean = false,
+    val searches: Searches = Searches.ALLOWED,
 ) {
     val any get() = look != LookAgain.OFF || show || ask || find
+
+    /** The person ended a search. The phone stays one that can be found, so that its last place still comes before the battery is empty. */
+    fun refused() = copy(searches = Searches.REFUSED)
+    fun anew() = copy(searches = Searches.ANEW)
+    /** Turning it off and on again allows it too. */
+    fun after(was: Offers) = if (find && !was.find && searches == Searches.REFUSED) anew() else this
 }
 
 /** What the station asks this phone to leave out. It stands beside what the person chose, and never replaces it: of both, the smaller one counts. */
@@ -49,9 +59,10 @@ internal data class DeviceAnswer(val paused: Boolean = false, val pace_seconds: 
 
 internal suspend fun StationClient.say(what: DeviceSaid): DeviceAnswer = json.decode(put("/v1/me/device", json.encodeToString(what)))
 
+/** A station that was refused begins no search until find was missing once. So it is left out of one check when the person allows it again. */
 internal fun Offers.said(): List<OfferSaid>? = listOfNotNull(
     when (look) { LookAgain.OFF -> null; LookAgain.TAP -> OfferSaid("look", "tap"); LookAgain.ITSELF -> OfferSaid("look", "itself") },
-    OfferSaid("show", "tap").takeIf { show }, OfferSaid("ask", "tap").takeIf { ask }, OfferSaid("find", "itself").takeIf { find },
+    OfferSaid("show", "tap").takeIf { show }, OfferSaid("ask", "tap").takeIf { ask }, OfferSaid("find", "itself").takeIf { find && searches != Searches.ANEW },
 ).ifEmpty { null }
 
 /** What the phone can find now. One that it does not have is left out, and one that Android does not allow just now is not off. */

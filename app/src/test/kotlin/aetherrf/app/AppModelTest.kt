@@ -177,4 +177,18 @@ class AppModelTest {
         it.until("it ended") { shown.ownerStays == null }
         assertFalse(it.station.owner.active)
     }
+
+    @Test fun `it still says so after the app was closed, without having kept that login`() {
+        it.station.refuse["POST /v1/admin/clients/cli_owner/revoke"] = aetherrf.core.SimulatedStation.Refusal(503, "shutting_down")
+        it.joined(takePart = false)
+        assertTrue(shown.ownerHere)
+        assertFalse(it.station.owner.secret in kotlinx.serialization.json.Json.encodeToString(it.store.read()!!))
+        it.end()
+        val again = it.open()
+        assertEquals(it.station.owner.name, again.shown.value.ownerStays)
+        assertFalse(again.shown.value.ownerHere)
+        again.endOwner() // The person ended it at the station.
+        assertNull(again.shown.value.ownerStays)
+        assertNull(it.open().shown.value.ownerStays)
+    }
 }

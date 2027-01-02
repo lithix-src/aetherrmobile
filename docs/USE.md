@@ -44,7 +44,7 @@ New here? [Install](INSTALL.md) it first.
 
 Its owner's codes still work. Run `task phone:link` on the station's computer, with Tailscale on both, and scan the code. That code is an owner's login, so whoever has it controls the station.
 The app makes a login for the phone that may read, see places and report (`observe`, `locate`, `report`), use the radio and ask (`submit`, `cancel`, `live`, `discuss`), and never change a setting, a schedule or a login. If the
-station has no recipe for listening or television yet, the app adds one, as the station's own page does. It then checks the new login, keeps it encrypted, and ends the owner's. If ending it fails, the app says **Still valid** until it worked.
+station has no recipe for listening or television yet, the app adds one, as the station's own page does. It then checks the new login, keeps it encrypted, and ends the owner's. If ending it fails, the app says **Still valid** until it worked. Once the app was closed it cannot end it any more, so end it on the station's page, and say so in the app.
 
 A newer station prints a one-time code for a browser with that command, which the app refuses. Use **Add a device**, or `task phone:app` for a login that reports and views. What `task phone:app` prints today is the login
 itself and no one-time code, so clear the window after scanning.
@@ -135,7 +135,7 @@ An owner of your station, or its agent while it answers them, can ask this phone
 | You turn on | Then |
 | --- | --- |
 | **Look again**, after a tap | A card asks you. Press **Look now**, and the phone looks and reports |
-| **Look again**, by itself | The phone does it without a tap, once an owner said at the station that it trusts this phone. Until then a card asks you |
+| **Look again**, by itself | The phone does it without a tap, once an owner said at the station that it trusts this phone. Until then, and when that ends, a card asks you |
 | **Show me something** | A card offers to open **Now**, **Signals**, the **Map** or **Ask**. Nothing opens by itself, and nothing plays |
 | **Ask me what I receive** | A card asks whether a broadcast comes in where you are. **Yes** and **No** go to the station with your square of about 1 km, and **Not sure** without one |
 | **Can be found** | Whoever unlocks root at your station can [find this phone](#find-a-lost-phone) and let it ring |
@@ -151,11 +151,13 @@ An owner of your station, or its agent while it answers them, can ask this phone
 Turn on **Can be found** before you lose it. It is off until then. It also needs notifications, and an owner who said at the station that it trusts this phone.
 
 - **Who can look:** only somebody who [unlocked root](https://github.com/lithix-src/aethrf/blob/main/docs/ROOT.md) at your station. The agent cannot.
-- **What they get:** the exact place, about once a minute, for up to 30 minutes after the first one. It is [the only time that it leaves the phone](PRIVACY.md#the-exact-place).
+- **What they get:** the exact place, about once a minute, for up to 30 minutes after the first one of each search. It is [the only time that it leaves the phone](PRIVACY.md#the-exact-place).
 - **Ringing:** as loud as an alarm can be, also when the phone is silent, for up to 2 minutes. Then the volume is as before.
-- **It is never secret.** A notification stands there all the time, and a card on every screen. Both have **Stop ringing** and **End the search**.
-- **When the battery falls to 10 percent,** the phone sends its exact place once. A notification and **Now** say so, with the time.
+- **It is never secret.** A notification stands there all the time, and a card on every screen. Both have **Stop ringing** and **End the search**. On a locked phone, ending it in the notification asks for the screen lock first, so that nobody who only holds the phone can do it.
+- **Ending a search holds.** The phone refuses every other one until you press **Allow searches again** on **Now** or **Phone**, or turn **Can be found** off and on. So if it was you who found the phone, press **Stop ringing** instead.
+- **When the battery falls to 10 percent,** the phone sends its exact place once, also after somebody ended a search. A notification and **Now** say so, with the time.
 - **It starts late with the screen off:** with the next check, so after about 5 minutes with **Usual**. **Answer at once** is quicker.
+- **Turning it off** ends a search, and the station forgets the exact place. An older station keeps the place for up to 24 hours, or until you **Disconnect**.
 - **It cannot be found** while it is off or without a network, after a restart until you tap its notification, with location turned off, or with the switch on top off. Battery saver [can prevent it too](ANDROID.md#with-the-screen-off).
 
 ### When it asks for less
@@ -184,8 +186,8 @@ It also reports sooner, after you moved to another square or the network changed
 ## Turn it off
 
 - **One sense:** under **Phone**, each of cell towers, Wi-Fi, Bluetooth and the magnetic field has a switch of its own, which stays as you left it. Connection and place go on.
-- **The switch** on top, or **Stop** in the notification, stops the sensors and the reports at once. Reports that still waited are deleted. What was reported [stays at the station](PRIVACY.md#what-the-station-keeps) for up to 7 days.
-- **Delete what this phone reported** removes that at once, and turns the phone off.
+- **The switch** on top, or **Stop** in the notification, stops the sensors and the reports at once. On a locked phone, the notification asks for the screen lock first. Reports that still waited are deleted. What was reported [stays at the station](PRIVACY.md#what-the-station-keeps) for up to 7 days.
+- **Delete what this phone reported** removes that at once, and turns the phone off. An older station may keep [the exact place](PRIVACY.md#the-exact-place) of a search for up to 24 hours. The app says so if one was sent.
 - **Disconnect** has the station end the login of this phone and delete what it reported. Then the phone forgets the station. If the station does not answer, you can try again, stay connected, or forget it anyway. Then the login
   stays valid until its owner ends it under Settings, Access & agents. The same holds for a station from before one-time codes.
 - **Lost the phone?** First [look for it](#find-a-lost-phone), if you allowed that. If it is gone, revoke its login at the station, under Settings, Access & agents. **Phone** shows its name.

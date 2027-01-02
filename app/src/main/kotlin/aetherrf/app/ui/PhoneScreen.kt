@@ -12,10 +12,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import java.time.Instant
 import java.util.Locale
 
 @Composable
-fun PhoneScreen(shown: Shown, does: DeskShown, model: AppModel) = Screen(shown) {
+fun PhoneScreen(shown: Shown, does: DeskShown, now: Instant, model: AppModel) = Screen(shown) {
     val phone = shown.phone
     var sure by remember { mutableStateOf(false) }
     if (shown.reports) SwitchBar(if (phone.on) "This phone takes part" else "This phone is not taking part", "The switch stops everything at once", phone.on,
@@ -25,7 +26,8 @@ fun PhoneScreen(shown: Shown, does: DeskShown, model: AppModel) = Screen(shown) 
         AskedForLess(phone)
         WhatItSenses(shown, model)
         Background(shown, model)
-        WhenItAsks(shown, model)
+        NotSearched(shown, model)
+        WhenItAsks(shown, model, now)
         WhatLeft(phone)
     }
     Card("STATION", Ink.near) {

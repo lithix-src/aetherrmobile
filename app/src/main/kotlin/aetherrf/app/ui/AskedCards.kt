@@ -2,9 +2,11 @@ package aetherrf.app.ui
 
 import aetherrf.app.AppModel
 import aetherrf.app.Shown
+import aetherrf.app.mayBeKept
 import aetherrf.core.LookAgain
 import aetherrf.core.PhoneState
 import aetherrf.core.Press
+import aetherrf.core.Searches
 import aetherrf.core.Searching
 import aetherrf.core.Wish
 import androidx.compose.foundation.background
@@ -43,7 +45,7 @@ fun Asked(all: List<Wish>, open: (aetherrf.core.Screen) -> Unit, answer: (String
 fun LookedFor(search: Searching, hush: () -> Unit, end: () -> Unit) =
     Column(Modifier.fillMaxWidth().background(Ink.amberGround).padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(6.dp)) {
         Label("THIS PHONE IS BEING LOOKED FOR", Ink.amberInk, search.sentAt?.let { "sent ${clock(it)}" }.orEmpty())
-        Note("Somebody unlocked root at your station. It gets the exact place of this phone about once a minute, for at most 30 minutes.", Ink.soft)
+        Note("Somebody unlocked root at your station. It gets the exact place of this phone about once a minute, for at most 30 minutes in each search.", Ink.soft)
         Flow {
             if (search.ringing) Small("Stop ringing", Kind.MAIN, press = hush)
             Small("End the search", Kind.DANGER, press = end)
@@ -56,13 +58,22 @@ fun LastPlace(at: Instant?, now: Instant) {
     if (at != null && Duration.between(at, now) < Duration.ofHours(24)) Note("With a low battery, this phone sent its exact place to your station at ${clock(at)}, once.", Ink.amberInk)
 }
 
+/** Somebody ended a search on the phone, and that holds until they allow it again. */
+@Composable
+fun NotSearched(shown: Shown, model: AppModel) {
+    if (shown.offers.run { find && searches == Searches.REFUSED }) Card("NOBODY CAN LOOK FOR THIS PHONE", Ink.amber) {
+        Note("Someone ended a search here, so the phone refuses every other one. It still sends its exact place once when the battery runs low.", Ink.soft)
+        Button("Allow searches again") { model.offer(shown.offers.anew()) }
+    }
+}
+
 /** What an owner asked this phone to do less. The person's own switches stay as they are. */
 @Composable
 fun AskedForLess(phone: PhoneState) { if (phone.on) less(phone.less)?.let { Note(it, Ink.amberInk) } }
 
 /** What the station may ask for. Everything is off until someone turns it on here. */
 @Composable
-fun WhenItAsks(shown: Shown, model: AppModel) {
+fun WhenItAsks(shown: Shown, model: AppModel, now: Instant) {
     val offers = shown.offers
     val phone = shown.phone
     Card("WHEN YOUR STATION ASKS", Ink.lime) {
@@ -88,10 +99,11 @@ fun WhenItAsks(shown: Shown, model: AppModel) {
             }
         }
         if (offers.find) {
-            Note("Whoever unlocks root at your station can then see exactly where this phone is, for at most 30 minutes, and let it ring. The phone shows it each time, and you can end it. When the battery falls to 10 percent, the phone also sends its exact place once, and the station keeps it for up to 24 hours.")
+            Note("Whoever unlocks root at your station can then see exactly where this phone is, for at most 30 minutes in each search, and let it ring. The phone shows it each time, and you can end it. Then it refuses every other search until you allow it again. When the battery falls to 10 percent, the phone also sends its exact place once, and the station keeps it for up to 24 hours.")
             if (phone.trusted == false) Note("Not yet: an owner first has to trust this phone, on the station’s page under Settings, Devices.", Ink.amberInk)
             if (!shown.searchable) { Note("Not yet: this phone may not show notifications. A search is never secret, so without them it cannot be found.", Ink.amberInk); AllowNotice() }
         }
+        if (!offers.find && mayBeKept(shown.exactAt, now)) Note("This phone sent its exact place at ${clock(shown.exactAt!!)}. Your station forgets it now that this is off. An older station may keep it for up to 24 hours, and Disconnect removes it there too.", Ink.amberInk)
         if (offers.any) {
             if (phone.on && phone.trusted == null) Note("Your station cannot ask yet. It may need an update.", Ink.amberInk)
             Note(when {

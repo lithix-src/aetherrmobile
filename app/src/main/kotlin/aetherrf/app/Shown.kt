@@ -1,6 +1,8 @@
 package aetherrf.app
 
+import aetherrf.app.store.Saved
 import aetherrf.core.HowOften
+import aetherrf.core.JoinLink
 import aetherrf.core.Offers
 import aetherrf.core.PhoneState
 import aetherrf.core.Searching
@@ -45,6 +47,8 @@ data class Shown(
     val scopes: Set<String> = emptySet(),
     /** The owner's login of the code, if it could not be ended. */
     val ownerStays: String? = null,
+    /** Whether the app still has that login, and so can end it. It does not after it was closed. */
+    val ownerHere: Boolean = false,
     val said: String? = null,
     /** The senses that are switched off by themselves. */
     val off: Set<Sense> = emptySet(),
@@ -59,11 +63,23 @@ data class Shown(
     val search: Searching? = null,
     val searchable: Boolean = true,
     val lastPlaceAt: Instant? = null,
+    /** When an exact place last left this phone. */
+    val exactAt: Instant? = null,
 ) {
     val reports get() = "report" in scopes
     val reads get() = "observe" in scopes
     val seesPlaces get() = reads && "locate" in scopes
 }
+
+/** The question whether to join the station of a code. */
+internal fun confirm(at: JoinLink, ready: Boolean = false, problem: String? = null, busy: Boolean = false, over: Boolean = false) =
+    Stage.Confirm(at.host, ready, problem, busy, at.once, at.certificate != null, over)
+
+/** What the app remembers, after a start or once it has joined. */
+internal fun Shown.remembers(it: Saved) = copy(
+    stage = if (it.asked) Stage.Home else Stage.Allow, host = it.login.station.substringAfter("://"), loginName = it.login.name, scopes = it.login.scopes, off = it.off, background = it.background, often = it.often,
+    offers = it.offers, lastPlaceAt = it.lastPlaceAt?.let(Instant::ofEpochSecond), exactAt = it.exactAt?.let(Instant::ofEpochSecond), ownerStays = it.ownerStays,
+)
 
 // What the first screens say when a code does not help.
 internal const val NO_CODE = "This is not the code of a station. It starts with https://, and the station makes it for a device."

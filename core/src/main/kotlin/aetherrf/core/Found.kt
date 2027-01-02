@@ -54,7 +54,7 @@ fun StationView.broadcasts(type: String): List<Listed> {
 
 /** What the station itself says about who else found it. It looks further back than the reports that the app reads. */
 private fun Channel.witnesses() = detected_by.mapNotNull { one ->
-    if (one.source_id == null || one.found_at == null) null else Witness(one.source_id, one.name, seen(one.state), one.basis == "person", Instant.parse(one.found_at))
+    if (one.source_id == null || one.found_at == null) null else Witness(one.source_id, one.name, seen(one.state), one.basis == "person", moment(one.found_at))
 }
 
 /** null at a station that knows no other sources. It never uses the station's receiver. */
@@ -66,14 +66,14 @@ private data class AMesh(val sources: List<ASource> = emptyList(), val signals: 
         val names = sources.associate { it.id to it.name }
         val counts = places.flatMap { it.findings }.filter { it.finding.kind in COUNTED }.groupBy { it.source_id }
         return Elsewhere(
-            signals.map { one -> FoundSignal(one.frequency_hz, one.title, seen(one.station.state), one.sources.map { Witness(it.source_id, names[it.source_id] ?: it.source_id, seen(it.state), it.basis == "person", Instant.parse(it.found_at)) }) },
+            signals.map { one -> FoundSignal(one.frequency_hz, one.title, seen(one.station.state), one.sources.map { Witness(it.source_id, names[it.source_id] ?: it.source_id, seen(it.state), it.basis == "person", it.found_at) }) },
             sources.mapNotNull { source -> counts[source.id]?.let { Device(source.id, source.name, newest(it)) } },
         )
     }
 
     /** One report has every technology of cell towers. So of each kind only the findings of the newest report count. */
     private fun newest(all: List<Kept>) = COUNTED.flatMap { kind ->
-        val these = all.filter { it.finding.kind == kind }.map { Counted(kind, it.finding.technology, it.finding.state, it.finding.count, it.finding.level_dbm?.let(Math::round)?.toInt(), Instant.parse(it.found_at)) }
+        val these = all.filter { it.finding.kind == kind }.map { Counted(kind, it.finding.technology, it.finding.state, it.finding.count, it.finding.level_dbm?.let(Math::round)?.toInt(), it.found_at) }
         val last = these.maxOfOrNull { it.at }
         these.filter { it.at == last }.sortedByDescending { it.technology.orEmpty() }
     }
@@ -84,7 +84,7 @@ private fun seen(state: String) = when (state) { "found" -> Seen.FOUND; "nothing
 @Serializable private data class ASource(val id: String, val name: String)
 @Serializable private data class ASignal(val frequency_hz: Long, val title: String, val station: AState, val sources: List<ASaid>)
 @Serializable private data class AState(val state: String)
-@Serializable private data class ASaid(val source_id: String, val state: String, val basis: String, val found_at: String)
+@Serializable private data class ASaid(val source_id: String, val state: String, val basis: String, val found_at: Moment)
 @Serializable private data class APlace(val findings: List<Kept>)
-@Serializable private data class Kept(val source_id: String, val found_at: String, val finding: AFinding)
+@Serializable private data class Kept(val source_id: String, val found_at: Moment, val finding: AFinding)
 @Serializable private data class AFinding(val kind: String, val state: String, val technology: String? = null, val count: Int? = null, val level_dbm: Double? = null)

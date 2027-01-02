@@ -204,4 +204,14 @@ class RequestsTest {
         assertEquals("done", one.state)
         assertTrue(cards.isEmpty())
     }
+
+    @Test fun `it looks by itself only for a station that trusts it, whatever the request says`() {
+        turn()
+        phones.trusted = true
+        val one = phones.ask("look") // Made while the phone was trusted, and read after that ended.
+        phones.trusted = false
+        repeat(2) { turn() }
+        assertEquals("taken", one.state)
+        assertEquals(1, cards.size)
+    }
 }

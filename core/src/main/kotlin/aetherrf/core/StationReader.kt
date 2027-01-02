@@ -56,9 +56,9 @@ class StationReader(private val station: StationClient) {
         val elsewhere = async { station.elsewhere() }
         val at = about.await()
         val all = found.await()
-        val signals = all.signals.sortedByDescending { it.above_noise_db }.map { Signal(it.frequency_hz, it.above_noise_db, it.title, it.type, Instant.parse(it.measured_at)) }
+        val signals = all.signals.sortedByDescending { it.above_noise_db }.map { Signal(it.frequency_hz, it.above_noise_db, it.title, it.type, it.measured_at) }
         StationView(
-            at.mode == "simulation", at.radio(), look(all.looked, signals, Instant.parse(at.now)), Instant.parse(at.now), signals, maxOf(all.signals_total, signals.size),
+            at.mode == "simulation", at.radio(), look(all.looked, signals, at.now), at.now, signals, maxOf(all.signals_total, signals.size),
             all.messages.map { HeardOf(it.title, it.senders.takeIf { _ -> it.at != null }) }, here.await(), channels.await().orEmpty(), situation.await().orEmpty(), elsewhere.await(),
         )
     }
@@ -79,11 +79,11 @@ class StationReader(private val station: StationClient) {
         }
         val own = own(best)
         return Look(best.band ?: "${best.from_hz / 1_000_000} to ${best.to_hz / 1_000_000} MHz", best.from_hz, best.to_hz, own.size, own.take(3), curve,
-            Duration.between(Instant.parse(best.at), now).toMinutes().coerceAtLeast(0))
+            Duration.between(best.at, now).toMinutes().coerceAtLeast(0))
     }
 
     @Serializable
-    private data class AStation(val mode: String, val now: String, val receiver: AReceiver? = null, val hold: AHold? = null) {
+    private data class AStation(val mode: String, val now: Moment, val receiver: AReceiver? = null, val hold: AHold? = null) {
         fun radio() = when {
             hold != null -> RadioState.HELD
             receiver?.state == "ok" -> RadioState.OK
@@ -96,8 +96,8 @@ class StationReader(private val station: StationClient) {
     @Serializable private data class AReceiver(val state: String)
     @Serializable private data class AHold(val since: String)
     @Serializable private data class ASignals(val signals: List<ASignal>, val looked: List<ALook>, val messages: List<AMessage> = emptyList(), val signals_total: Int = 0)
-    @Serializable private data class ASignal(val frequency_hz: Long, val above_noise_db: Double, val title: String, val type: String, val measured_at: String)
-    @Serializable private data class ALook(val observation_id: String, val band: String? = null, val from_hz: Long, val to_hz: Long, val at: String)
+    @Serializable private data class ASignal(val frequency_hz: Long, val above_noise_db: Double, val title: String, val type: String, val measured_at: Moment)
+    @Serializable private data class ALook(val observation_id: String, val band: String? = null, val from_hz: Long, val to_hz: Long, val at: Moment)
     @Serializable private data class AMessage(val title: String, val at: String? = null, val senders: Int? = null)
     @Serializable private data class AnOutline(val points: List<APoint?>)
     @Serializable private data class APoint(val high_db: Double? = null)

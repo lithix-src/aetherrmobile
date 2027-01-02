@@ -3,6 +3,7 @@ package aetherrf.app
 import aetherrf.core.LookAgain
 import aetherrf.core.Offers
 import aetherrf.core.Press
+import aetherrf.core.Searches
 import aetherrf.core.Sense
 import aetherrf.core.SimulatedPhones
 import aetherrf.core.Wish
@@ -180,5 +181,50 @@ class AsksModelTest {
         it.until("a report") { shown.phone.sentAt != null }
         it.pass(Duration.ofMinutes(2))
         assertEquals(0, it.station.requests.count { one -> "/device/requests" in one })
+    }
+
+    private fun offered() = phones.said.map { said -> "find" in said["offers"].toString() }
+
+    @Test fun `who ended a search is asked for no other, until they allow it again`() {
+        findable()
+        phones.search()
+        it.until("it is looked for") { phones.found.isNotEmpty() && shown.search != null }
+        it.model.endSearch()
+        it.until("the station knows") { phones.asked.values.all { one -> one.state == "refused" } }
+        assertEquals(Searches.REFUSED, it.open().shown.value.offers.searches)
+        val places = phones.found.size
+        val two = phones.search(ring = true)
+        it.until("it is refused too", { it.pass(Duration.ofSeconds(2)) }) { two.state == "refused" }
+        assertEquals(places, phones.found.size)
+        assertEquals(0, it.finder.rings)
+        assertTrue("find" in phones.offers()) // The last place still comes, whoever ended the search.
+        val before = phones.said.size
+        it.model.offer(shown.offers.anew())
+        it.until("the station heard no and yes", { it.pass(Duration.ofSeconds(2)) }) { offered().drop(before).let { all -> all.indexOf(false) in 0..all.lastIndexOf(true) } }
+        assertEquals(Searches.ALLOWED, it.store.read()!!.offers.searches)
+        phones.search()
+        it.until("it can be found", { it.pass(Duration.ofSeconds(2)) }) { phones.found.size > places }
+    }
+
+    @Test fun `turning it off and on again allows it too, and off is said at once`() {
+        findable()
+        it.model.endSearch()
+        it.model.offer(shown.offers.copy(find = false))
+        it.until("the station knows") { "find" !in phones.offers() }
+        it.model.offer(shown.offers.copy(find = true))
+        assertEquals(Searches.ANEW, shown.offers.searches)
+        it.until("it can be found again", { it.pass(Duration.ofSeconds(2)) }) { shown.offers.searches == Searches.ALLOWED && "find" in phones.offers() }
+    }
+
+    @Test fun `what is deleted is said so that it is true at an older station too`() {
+        findable()
+        phones.search()
+        it.until("it is looked for") { phones.found.isNotEmpty() }
+        assertEquals(shown.exactAt!!.epochSecond, it.open().shown.value.exactAt!!.epochSecond)
+        it.model.deleteReports()
+        it.until("the answer") { shown.said?.contains("may keep the exact place") == true }
+        it.clock.pass(Duration.ofHours(25))
+        it.model.deleteReports()
+        it.until("the answer") { shown.said == "The station deleted what this phone reported." }
     }
 }

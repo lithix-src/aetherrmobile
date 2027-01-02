@@ -5,7 +5,11 @@ import aetherrf.core.StationPlace
 import aetherrf.core.Way
 import aetherrf.core.Whereabouts
 import aetherrf.core.WhyNot
+import android.os.Build
+import android.view.WindowManager
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +43,16 @@ fun ownPlace(wanted: Boolean, whereabouts: Whereabouts): Own? {
         while (wanted) { own = whereabouts.now(); delay(1_000) }
     }
     return own
+}
+
+/** Before Android 13 only this keeps the exact place out of the list of recent apps. It also prevents screenshots of the map. */
+@Composable
+fun Unpictured(on: Boolean) {
+    val window = LocalActivity.current?.window
+    if (on && window != null && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) DisposableEffect(window) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    }
 }
 
 /** Where this phone is, and where the station is from there. station is null while it is asked. */

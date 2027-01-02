@@ -29,9 +29,15 @@ class Saved(val login: Login, val sourceId: String, val phoneName: String, val t
     val offers: Offers = Offers(), val less: Less = Less(),
     /** When the phone last sent its place with a low battery, in seconds. Never where it was. */
     val lastPlaceAt: Long? = null,
+    /** When an exact place last left the phone, for whatever reason. Never where it was. */
+    val exactAt: Long? = null,
+    /** What the station calls the owner's login of the code, while that is still valid. Never the login itself. */
+    val ownerStays: String? = null,
 ) {
     fun with(takesPart: Boolean = this.takesPart, asked: Boolean = this.asked, off: Set<Sense> = this.off, background: Boolean = this.background, often: HowOften = this.often,
-        offers: Offers = this.offers, less: Less = this.less, lastPlaceAt: Long? = this.lastPlaceAt) = Saved(login, sourceId, phoneName, takesPart, asked, off, background, often, offers, less, lastPlaceAt)
+        offers: Offers = this.offers, less: Less = this.less, lastPlaceAt: Long? = this.lastPlaceAt,
+        exactAt: Long? = this.exactAt, ownerStays: String? = this.ownerStays) = Saved(login, sourceId, phoneName, takesPart, asked, off, background, often, offers, less, lastPlaceAt, exactAt, ownerStays)
+    fun withoutOwner() = Saved(login, sourceId, phoneName, takesPart, asked, off, background, often, offers, less, lastPlaceAt, exactAt)
     override fun toString() = "Saved"
 }
 

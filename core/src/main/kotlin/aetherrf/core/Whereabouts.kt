@@ -60,5 +60,5 @@ class Way private constructor(val metres: Double, val atMost: Double, val direct
 
 suspend fun StationClient.ownPlace(): StationPlace {
     val said = newer { json.decode<Said>(get("/v1/station/place")) } ?: return StationPlace.NotSaid
-    return said.place?.takeIf { said.known }?.let { StationPlace.At(it.latitude, it.longitude, it.accuracy_m) } ?: StationPlace.Unknown
+    return said.place?.takeIf { said.known && somewhere(it.latitude, it.longitude) }?.let { StationPlace.At(it.latitude, it.longitude, it.accuracy_m) } ?: StationPlace.Unknown
 }

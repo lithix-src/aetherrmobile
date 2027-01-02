@@ -2,6 +2,7 @@ package aetherrf.app.play
 
 import aetherrf.core.Asker
 import aetherrf.core.Ears
+import aetherrf.core.playable
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -93,9 +94,9 @@ class PhoneEars(private val context: Context) : Ears {
                     val size = b.getInt(at + 4)
                     when (wav.decodeToString(at, at + 4)) {
                         "fmt " -> if (at + 24 <= wav.size) rate = b.getInt(at + 12)
-                        "data" -> return if (rate <= 0) null else wav.copyOfRange(at + 8, if (size < 0) wav.size else minOf(wav.size, at + 8 + size)).takeIf { it.isNotEmpty() }?.let { Sound(rate, it) }
+                        "data" -> return if (!playable(rate)) null else wav.copyOfRange(at + 8, if (size < 0 || size > wav.size - at - 8) wav.size else at + 8 + size).takeIf { it.isNotEmpty() }?.let { Sound(rate, it) }
                     }
-                    if (size < 0) return null
+                    if (size < 0 || size > wav.size - at - 8) return null
                     at += 8 + size + size % 2
                 }
                 return null

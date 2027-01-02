@@ -97,7 +97,7 @@ private fun Home(shown: Shown, model: AppModel, clock: () -> Instant) {
                 Tab.SIGNALS -> SignalsScreen(shown, does, air, desk, now, plays, { plays = it }, ways)
                 Tab.MAP -> MapScreen(shown, does, desk, now, model.whereabouts)
                 Tab.ASK -> AskScreen(shown, does, desk)
-                Tab.PHONE -> PhoneScreen(shown, does, model)
+                Tab.PHONE -> PhoneScreen(shown, does, now, model)
             }
         }
         air?.takeIf { tab != Tab.SIGNALS || !plays }?.let { Playing(it, { tab = Tab.SIGNALS; plays = true }, desk.tuner::stop) }

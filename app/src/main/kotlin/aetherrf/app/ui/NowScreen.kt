@@ -14,11 +14,12 @@ import java.time.Instant
 fun NowScreen(shown: Shown, does: DeskShown, now: Instant, model: AppModel, ways: Ways) = Screen(shown) {
     val phone = shown.phone
     if (shown.reports) TakesPart(phone, now, model::takePart)
-    shown.ownerStays?.let { OwnerStays(it, shown.said, model::endOwner) }
+    shown.ownerStays?.let { OwnerStays(it, shown.ownerHere, shown.said, model::endOwner) }
     phone.ended?.let { Problem(it.words) }
     phone.problem?.let { Problem(it) }
     AskedForLess(phone)
     LastPlace(shown.lastPlaceAt, now)
+    NotSearched(shown, model)
     TheStation(shown)
     val view = shown.station
     if (view != null) {

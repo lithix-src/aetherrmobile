@@ -3,10 +3,12 @@ package aetherrf.core
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import java.time.DateTimeException
 import java.time.Instant
 
 /** How a phone reaches the station. */
@@ -69,5 +71,15 @@ data class Report(
 internal object InstantAsText : KSerializer<Instant> {
     override val descriptor = PrimitiveSerialDescriptor("aetherrf.Instant", PrimitiveKind.STRING)
     override fun serialize(encoder: Encoder, value: Instant) = encoder.encodeString(value.toString())
-    override fun deserialize(decoder: Decoder): Instant = Instant.parse(decoder.decodeString())
+    override fun deserialize(decoder: Decoder): Instant = moment(decoder.decodeString())
 }
+
+/** A time as the station writes it. */
+internal typealias Moment = @Serializable(InstantAsText::class) Instant
+
+/** Reads one. What is none, or is further away than anything can be, is an answer that this app does not know. */
+internal fun moment(text: String): Instant = try {
+    Instant.parse(text).takeIf { it.epochSecond in 0..LAST_SECOND }
+} catch (_: DateTimeException) { null } ?: throw SerializationException("no time")
+
+private const val LAST_SECOND = 253_402_300_799L // The year 9999.

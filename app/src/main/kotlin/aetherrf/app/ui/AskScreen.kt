@@ -104,7 +104,7 @@ private fun OneTurn(turn: Turn, talk: Talk, last: Boolean, desk: Desk) {
         if (turn.cut) Note("The answer reached its limit, and ends too early.")
         val used = turn.parts.mapNotNull { it.source }.distinct()
         val sources = talk.sources.filter { it.number in used }
-        if (sources.isNotEmpty()) Flow { for (one in sources) Pill("${one.number} ${one.title}, ${clock(Instant.parse(one.at))}") }
+        if (sources.isNotEmpty()) Flow { for (one in sources) Pill("${one.number} ${one.title}, ${clock(one.time)}") }
         for (one in turn.scans) Note("Scan: ${one.title}, ${one.state}", Ink.soft)
         for (one in turn.proposals) Note("It suggests a scan: ${one.title}. ${one.why} Start it on the station’s page.", Ink.soft)
         // With starts, the app has done it already.

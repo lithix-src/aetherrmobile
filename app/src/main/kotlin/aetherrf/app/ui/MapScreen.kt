@@ -83,6 +83,7 @@ fun MapScreen(shown: Shown, does: DeskShown, desk: Desk, now: Instant, whereabou
     var asked by remember { mutableStateOf(false) } // Until someone leaves the map.
     val wanted = shown.phone.on || asked
     val own = ownPlace(wanted, whereabouts)
+    Unpictured(wanted)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(desk, lifecycle) {
         // Out of sight Android may cut the network, so nothing is read then, and what is under way ends.

@@ -22,7 +22,9 @@ class SearchTest {
     private val client = StationClient(station.url, station.owner.secret, timeoutMs = 400)
     private val part = Participation(client, "phone-1", "My phone", MadeUpSenses(clock), clock, version = "0.7.0", offers = offers)
     private var kept: Instant? = null
-    private fun search(before: Instant? = null) = Search(client, finder, clock, { offers.find }, { part.state.value.trusted == true }, before) { kept = it }
+    private var refuses = false
+    private var placed: Instant? = null
+    private fun search(before: Instant? = null) = Search(client, finder, clock, { offers.find }, { part.state.value.trusted == true }, before, { refuses }, { placed = it }) { kept = it }
     private var search = search()
     private var requests = Requests(client, part, clock, { offers }, { emptySet() }, { true }, search)
     private val reports get() = station.sources["phone-1"]?.reports.orEmpty().toString()
@@ -207,5 +209,47 @@ class SearchTest {
         phones.root = true
         turn(Duration.ofMinutes(10))
         assertEquals(1, phones.lastPlaces.size)
+    }
+
+    @Test fun `after the person ended one, a new search is refused until they allow it again`() {
+        turn()
+        phones.search()
+        turn()
+        search.stop()
+        refuses = true // The app keeps this, and shows it.
+        turn()
+        val two = phones.search(ring = true)
+        turn()
+        assertEquals("refused", two.state)
+        assertEquals(1, phones.found.size)
+        assertEquals(0, finder.rings)
+        assertNull(finder.shown)
+        refuses = false
+        phones.search()
+        turn()
+        assertEquals(2, phones.found.size)
+    }
+
+    @Test fun `no place leaves a phone that the station does not trust any more`() {
+        turn()
+        phones.search()
+        turn()
+        phones.trusted = false
+        repeat(3) { turn(Duration.ofMinutes(2)) }
+        assertEquals(1, phones.found.size)
+        assertNull(finder.shown)
+    }
+
+    @Test fun `it is known when an exact place may have left the phone`() {
+        turn()
+        assertNull(placed)
+        phones.search()
+        turn()
+        assertEquals(clock.instant(), placed)
+        phones.asked.values.forEach { it.open = false }
+        finder.percent = 9
+        turn(Duration.ofMinutes(5))
+        assertEquals(clock.instant(), placed)
+        assertEquals(placed, kept)
     }
 }

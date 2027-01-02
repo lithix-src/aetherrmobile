@@ -19,6 +19,7 @@ import aetherrf.core.Participation
 import aetherrf.core.PhoneState
 import aetherrf.core.Press
 import aetherrf.core.Refused
+import aetherrf.core.Searches
 import aetherrf.core.Sense
 import aetherrf.core.StationClient
 import aetherrf.core.Whereabouts
@@ -37,7 +38,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Clock
 import java.time.Duration
-import java.time.Instant
 
 /** The app without its screens: joining, taking part, in sight and out of it, and reading the station. */
 class AppModel(
@@ -79,12 +79,7 @@ class AppModel(
     private fun newDesk() = saved?.let { Desk(client(it.login), it.sourceId, scope, media) }
     private fun client(login: Login) = connect(login.station, login.secret, login.certificate)
 
-    private fun home(from: Shown): Shown = saved?.let {
-        from.copy(stage = if (it.asked) Stage.Home else Stage.Allow, host = it.login.station.substringAfter("://"), loginName = it.login.name, scopes = it.login.scopes, off = it.off, background = it.background, often = it.often, offers = it.offers, lastPlaceAt = it.lastPlaceAt?.let(Instant::ofEpochSecond))
-    } ?: Shown(link?.let { confirm(it, problem = HALF) } ?: Stage.Scan())
-
-    private fun confirm(at: JoinLink, ready: Boolean = false, problem: String? = null, busy: Boolean = false, over: Boolean = false) =
-        Stage.Confirm(at.host, ready, problem, busy, at.once, at.certificate != null, over)
+    private fun home(from: Shown): Shown = saved?.let(from::remembers) ?: Shown(link?.let { confirm(it, problem = HALF) } ?: Stage.Scan())
 
     // Joining
 
@@ -143,9 +138,9 @@ class AppModel(
                     mutable.update { it.copy(stage = confirm(at, ready = why == JoinProblem.NO_ANSWER || why == JoinProblem.NO_ANSWER_NEAR, problem = why.words, over = why.over)) }
                 }
                 is Joined.Done -> {
-                    if (joined.ownerEnded) link = null
+                    if (joined.ownerEnded) link = null else remember { it.with(ownerStays = joined.ownerName) }
                     desks.value = newDesk()
-                    mutable.update { home(it).copy(ownerStays = joined.ownerName.takeIf { !joined.ownerEnded }) }
+                    mutable.update { home(it).copy(ownerHere = link != null) }
                     if (inSight) read()
                 }
             }
@@ -155,11 +150,15 @@ class AppModel(
     private fun forgetHalf() { half = null; store.forgetJoining() }
 
     fun endOwner() {
-        val at = link ?: return
-        work {
-            if (Joiner(connect).endOwner(at)) { link = null; mutable.update { it.copy(ownerStays = null) } }
-            else say("The station did not end it. Try again.")
-        }
+        val at = link ?: return ownerEnded()
+        work { if (Joiner(connect).endOwner(at)) ownerEnded() else say("The station did not end it. Try again.") }
+    }
+
+    /** It is not valid any more, as the station or the person said. */
+    private fun ownerEnded() {
+        link = null
+        saved = saved?.withoutOwner()?.also(store::write)
+        mutable.update { it.copy(ownerStays = null, ownerHere = false) }
     }
 
     // Taking part
@@ -194,7 +193,8 @@ class AppModel(
     }
 
     /** Changes what the station may ask this phone for. */
-    fun offer(offers: Offers) {
+    fun offer(wanted: Offers) {
+        val offers = wanted.after(mutable.value.offers)
         remember { it.with(offers = offers) }
         mutable.update { it.copy(offers = offers) }
         changed()
@@ -205,7 +205,7 @@ class AppModel(
 
     /** The person found the phone, or does not want it to be looked for. */
     fun hush() { answers?.search?.hush(); changed() }
-    fun endSearch() { answers?.search?.stop(); changed() }
+    fun endSearch() { answers?.search?.stop(); offer(mutable.value.offers.refused()) }
 
     /** Something changed, such as the network, or the time is over. So the phone looks now. */
     fun changed() { changes.trySend(Unit) }
@@ -234,8 +234,9 @@ class AppModel(
         if (!inSight || looking?.isActive == true) return
         val part = current ?: Participation(client(my.login), my.sourceId, my.phoneName, sensors.senses, clock, my.off, outbox, my.often, version, my.offers, my.less).also { current = it }
         val answers = answers ?: Answers(client(my.login), part, keeper, clock, pace.askS, { mutable.value.offers }, { mutable.value.opens(desks.value?.state?.value?.rights) }, finder, mutable.value.lastPlaceAt, {
-            remember { my -> my.with(lastPlaceAt = it.epochSecond) }
-            mutable.update { now -> now.copy(lastPlaceAt = it) }
+            remember { my -> my.with(exactAt = it.epochSecond) }; mutable.update { now -> now.copy(exactAt = it) }
+        }, {
+            remember { my -> my.with(lastPlaceAt = it.epochSecond) }; mutable.update { now -> now.copy(lastPlaceAt = it) }
         }, ::changed).also { answers = it }
         sensors.start(IN_SIGHT)
         mutable.update { it.copy(phone = part.state.value) }
@@ -251,6 +252,7 @@ class AppModel(
                     part.offer(answers.able())
                     mutable.update { it.copy(searchable = finder.mayShow()) }
                     part.round(inSight)
+                    if (part.offered?.searches == Searches.ANEW) mutable.value.offers.let { if (it.searches == Searches.ANEW) offer(it.copy(searches = Searches.ALLOWED)) }
                     if (part.state.value.ended == null) answers.turn(inSight, this@launch)
                     // The alarm is set before the phone may fall asleep.
                     if (!inSight && part.state.value.ended == null) keeper.wakeAfter(answers.next(part.next()))
@@ -309,8 +311,7 @@ class AppModel(
     }
 
     private fun deleted() {
-        mutable.update { it.copy(phone = PhoneState(on = false)) }
-        say("The station has nothing from this phone any more.")
+        mutable.update { it.copy(phone = PhoneState(on = false), said = deletedWords(it.exactAt, clock.instant())) }
     }
 
     /** Has the station end the login of this phone and delete what it reported, and then forgets the station. */

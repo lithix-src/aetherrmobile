@@ -82,6 +82,7 @@ An owner sets these on GitHub. Cloud sessions of Claude cannot change settings, 
 | The same page, **Pull Requests** | **Automatically delete head branches** |
 | The same page, **Releases** | **Enable release immutability**. It covers GitHub releases and their tags from then on |
 | [Settings, Rules, Rulesets](https://github.com/lithix-src/aetherrmobile/settings/rules), a new **tag** ruleset | **Active**, target `v*`, with **Restrict updates**, **Restrict deletions** and **Block force pushes**. It covers tags without a GitHub release too |
+| The same page, a new **branch** ruleset | **Active**, target the default branch, with **Restrict deletions**, **Require a pull request before merging** and **Block force pushes**. Then nothing gets into `main` past a pull request |
 
 ## See also
 

@@ -11,9 +11,9 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
@@ -22,6 +22,7 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okio.Buffer
+import okio.BufferedSource
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
@@ -130,11 +131,15 @@ class StationClient(base: String, private val secret: String?, private val timeo
             override fun onResponse(call: Call, response: Response) {
                 try {
                     response.use {
-                        if (it.code !in 200..299) { close(refused(it, it.body.string())); return }
-                        while (true) trySendBlocking(it.body.source().readUtf8Line() ?: break).onFailure { return }
+                        val from = it.body.source()
+                        if (it.code !in 200..299) { close(refused(it, from.all().readUtf8())); return }
+                        while (true) {
+                            if (from.indexOf('\n'.code.toByte(), 0, MOST_BYTES.toLong()) < 0 && from.buffer.size >= MOST_BYTES) throw unknown()
+                            trySendBlocking(from.readUtf8Line() ?: break).onFailure { return }
+                        }
                     }
                     close()
-                } catch (_: IOException) { close(NoAnswer()) }
+                } catch (_: IOException) { close(NoAnswer()) } catch (e: Refused) { close(e) }
             }
         })
         awaitClose { call.cancel() }
@@ -147,7 +152,10 @@ class StationClient(base: String, private val secret: String?, private val timeo
             response.header("Retry-After")?.toLongOrNull()?.coerceAtLeast(0))
     }
 
-    private fun JsonObject?.text(name: String) = this?.get(name)?.jsonPrimitive?.contentOrNull
+    private fun JsonObject?.text(name: String) = (this?.get(name) as? JsonPrimitive)?.contentOrNull
+
+    /** All of an answer, as long as it is no longer than one can be. */
+    private fun BufferedSource.all() = Buffer().also { while (read(it, 8_192) >= 0) if (it.size > MOST_BYTES) throw unknown() }
 
     private suspend fun Call.await(): Pair<Response, Buffer> = suspendCancellableCoroutine { wait ->
         wait.invokeOnCancellation { cancel() }
@@ -156,9 +164,11 @@ class StationClient(base: String, private val secret: String?, private val timeo
             override fun onFailure(call: Call, e: IOException) = wait.resumeWithException(NoAnswer(badCertificate = e is SSLException))
             override fun onResponse(call: Call, response: Response) {
                 val answer = try {
-                    response.use { it to Buffer().apply { writeAll(it.body.source()) } }
+                    response.use { it to it.body.source().all() }
                 } catch (_: IOException) {
                     return wait.resumeWithException(NoAnswer())
+                } catch (e: Refused) {
+                    return wait.resumeWithException(e)
                 }
                 wait.resume(answer)
             }
@@ -166,6 +176,8 @@ class StationClient(base: String, private val secret: String?, private val timeo
     }
 
     companion object {
+        /** No answer, and no piece of a video, is nearly as long. */
+        internal const val MOST_BYTES = 16 * 1024 * 1024
         private const val SLOW_MS = 60_000L // The model of the speech program needs its time.
         private val type = "application/json".toMediaType()
         private val wavType = "audio/wav".toMediaType()
@@ -179,5 +191,7 @@ internal val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 internal inline fun <reified T> Json.decode(text: String): T = try {
     decodeFromString<T>(text)
 } catch (_: SerializationException) {
-    throw Refused(200, "unknown_answer", "The station answered in a way that this app does not know.")
+    throw unknown()
 }
+
+internal fun unknown() = Refused(200, "unknown_answer", "The station answered in a way that this app does not know.")

@@ -33,6 +33,7 @@ class Fragments {
     private class Time(val at: Int, val wide: Boolean, val ticks: Long, val scale: Long) { val seconds get() = ticks.toDouble() / scale }
 
     companion object {
+        private const val DEEPEST = 8 // A video has 4.
         private val parents = setOf("moov", "trak", "mdia", "moof", "traf")
 
         /** When a piece begins, in seconds. */
@@ -64,19 +65,20 @@ class Fragments {
         /** Calls each for every box, with where its content begins and how long that is. Returns false if the data ends too early. */
         private fun boxes(data: ByteArray, each: (kind: String, b: ByteBuffer, at: Int, size: Int) -> Unit): Boolean {
             val b = ByteBuffer.wrap(data)
-            fun walk(from: Int, to: Int): Boolean {
+            fun walk(from: Int, to: Int, depth: Int): Boolean {
+                if (depth > DEEPEST) return false
                 var at = from
                 while (at < to) {
                     if (to - at < 8) return false
                     val size = b.getInt(at)
                     if (size < 8 || size > to - at) return false
                     val kind = String(data, at + 4, 4, Charsets.ISO_8859_1)
-                    if (kind in parents) { if (!walk(at + 8, at + size)) return false } else each(kind, b, at + 8, size - 8)
+                    if (kind in parents) { if (!walk(at + 8, at + size, depth + 1)) return false } else each(kind, b, at + 8, size - 8)
                     at += size
                 }
                 return true
             }
-            return walk(0, data.size)
+            return walk(0, data.size, 0)
         }
     }
 }
